@@ -1,0 +1,35 @@
+defmodule Backend.Redis do
+  @moduledoc """
+  Publishes finished calculations to the Redis stream `calculations:results`.
+
+  Only `Backend.Server` calls this, and only after the row is committed to
+  PostgreSQL (durable ordering, SPECS FR-016). The connection is registered as
+  `Backend.RedisConnection` and configured from `config :backend, :redis`
+  (host and port from the runtime environment).
+  """
+
+  alias Backend.Job
+
+  @stream "calculations:results"
+
+  @doc """
+  Appends one result to the stream. Returns the Redix reply.
+  """
+  @spec publish(Job.t(), integer()) :: {:ok, String.t()} | {:error, term()}
+  def publish(%Job{} = job, result) when is_integer(result) do
+    fields = [
+      "correlation_id",
+      job.id,
+      "left_operand",
+      Integer.to_string(job.left),
+      "right_operand",
+      Integer.to_string(job.right),
+      "operator",
+      job.operator,
+      "result",
+      Integer.to_string(result)
+    ]
+
+    Redix.command(Backend.RedisConnection, ["XADD", @stream, "*" | fields])
+  end
+end

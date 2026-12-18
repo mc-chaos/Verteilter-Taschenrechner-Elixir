@@ -15,4 +15,17 @@ defmodule CalcMul do
   def hello do
     :world
   end
+
+  @doc """
+  Multiplies two integers and returns the exact product.
+
+  ## Examples
+
+      iex> CalcMul.multiply(2, 3)
+      6
+
+  """
+  def multiply(left, right) when is_integer(left) and is_integer(right) do
+    left * right
+  end
 end

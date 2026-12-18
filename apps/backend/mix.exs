@@ -18,7 +18,8 @@ defmodule Backend.MixProject do
   # Run "mix help compile.app" to learn about applications.
   def application do
     [
-      extra_applications: [:logger]
+      extra_applications: [:logger],
+      mod: {Backend.Application, []}
     ]
   end
 
@@ -28,7 +29,11 @@ defmodule Backend.MixProject do
       {:ecto_sql, "~> 3.15"},
       {:postgrex, "~> 0.23.1"},
       {:redix, "~> 1.10"},
-      {:jason, "~> 1.4"}
+      {:jason, "~> 1.4"},
+      {:calc_add, in_umbrella: true},
+      {:calc_sub, in_umbrella: true},
+      {:calc_mul, in_umbrella: true},
+      {:calc_div, in_umbrella: true}
     ]
   end
 end
