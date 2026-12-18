@@ -19,6 +19,8 @@ defmodule Frontend.BackendClient do
   within the 5 s budget.
   """
 
+  require Logger
+
   @default_timeout 4_500
 
   @doc """
@@ -40,13 +42,60 @@ defmodule Frontend.BackendClient do
     node = Keyword.get(opts, :node, backend_node())
     timeout = Keyword.get(opts, :timeout, @default_timeout)
 
-    case :rpc.call(node, Backend.Server, :calculate, [left, right, operator], timeout) do
-      {:ok, result} -> {:ok, result}
-      {:error, message} -> {:error, message}
-      {:badrpc, reason} -> {:error, "backend unreachable: #{inspect(reason)}"}
-      other -> {:error, "unexpected backend answer: #{inspect(other)}"}
-    end
+    attributes = %{"rpc.system" => "erlang", "rpc.service" => "Backend.Server"}
+
+    :otel_tracer.with_span(
+      :opentelemetry.get_tracer(),
+      "frontend.backend_call",
+      %{attributes: attributes},
+      fn span_ctx ->
+        # W3C trace context for the backend node. The backend extracts it from
+        # the :rpc arguments and continues the trace in its worker process.
+        traceparent = :otel_propagator_text_map.inject([])
+
+        Logger.metadata(trace_id: :otel_span.hex_trace_id(span_ctx))
+        Logger.info("frontend: sending calculation to #{node}")
+
+        result =
+          :rpc.call(
+            node,
+            Backend.Server,
+            :calculate,
+            [left, right, operator, traceparent],
+            timeout
+          )
+
+        log_result(result)
+        normalize(result)
+      end
+    )
   end
+
+  defp log_result({:ok, %{id: id}} = result) do
+    Logger.metadata(correlation_id: id)
+    Logger.info("frontend: calculation #{id} finished")
+    result
+  end
+
+  defp log_result({:error, message}) do
+    Logger.warning("frontend: calculation failed: #{message}")
+    {:error, message}
+  end
+
+  defp log_result({:badrpc, reason}) do
+    Logger.error("frontend: backend unreachable: #{inspect(reason)}")
+    {:badrpc, reason}
+  end
+
+  defp log_result(other) do
+    Logger.error("frontend: unexpected backend answer: #{inspect(other)}")
+    other
+  end
+
+  defp normalize({:ok, result}), do: {:ok, result}
+  defp normalize({:error, message}), do: {:error, message}
+  defp normalize({:badrpc, reason}), do: {:error, "backend unreachable: #{inspect(reason)}"}
+  defp normalize(other), do: {:error, "unexpected backend answer: #{inspect(other)}"}
 
   @doc """
   Returns the backend node used by `calculate/4`.
