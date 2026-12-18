@@ -1,9 +1,4 @@
-# AGENTS.md — Projektrichtlinien für {{projekt-name}}
-
-> **Ausfüllhinweis (nach dem Ausfüllen löschen):** Ersetze alle Platzhalter
-> in doppelten geschweiften Klammern (`{{…}}`). Lösche die Abschnitte, die
-> als optional markiert sind und die dieses Projekt nicht braucht. Entferne
-> danach diesen Hinweis.
+# AGENTS.md — Projektrichtlinien für Verteilter Taschenrechner (Elixir)
 
 Diese Datei ergänzt globale Agenten-Anweisungen. Sie gilt für **alle Agenten**
 und Mitwirkende in diesem Repository. Einstieg für Menschen:
@@ -284,7 +279,10 @@ Der Orchestrator liest davon nichts. Er fragt den Status ab und routet.
 - Nach jedem Feature `CHANGELOG.md` aktualisieren (Keep a Changelog).
 - Bei inhaltlichem Problem (z. B. falsches Schema, veraltetes Format): **sofort
   und vor dem PR** melden — nie erst nach dem Merge.
-- {{weitere Grundsätze, die für dieses Projekt gelten}}
+- Projektsprache Englisch für Doku, Code und Commits; Chat Deutsch
+  (Abschnitt 4).
+- Elixir-Konventionen: `lib/`, `test/`, `mix.exs`, `mix.lock`,
+  `.formatter.exs`; Mix-Befehle mit `MIX_HOME=.tools/mix`.
 
 ## 1. Goldene Regel: Änderungen nur über Feature-Branch und Pull Request
 
@@ -295,7 +293,7 @@ Der Orchestrator liest davon nichts. Er fragt den Status ab und routet.
   auf `main`. Worktrees liegen unter `worktrees/` (gitignored).
 
 ```bash
-git worktree add worktrees/{{branch-name}} -b {{branch-name}}
+git worktree add worktrees/M0-task-1-bootstrap -b M0/task-1-bootstrap
 ```
 
 - **Merge-Trailer:** Merge-Commits werden immer mit
@@ -322,7 +320,13 @@ Die `backlog`-CLI löst das Projekt per Aufwärtssuche vom aktuellen Verzeichnis
 auf: In einem Worktree trifft sie `<worktree>/backlog` statt des Backlogs der
 Git-Wurzel. Führe sie deshalb ausschließlich in der Git-Wurzel aus, am
 einfachsten über `scripts/backlog.sh`, und ändere `backlog/` nie in einem
-Worktree. Details: [docs/task-management.md](docs/task-management.md)
+Worktree.
+
+**Pflicht:** Die `backlog`-CLI wird **immer** über den Wrapper
+`scripts/backlog.sh` aufgerufen, nie direkt. Der Wrapper arbeitet in der
+Git-Wurzel, auch wenn der Aufrufer in einem Worktree steht; für ihn sind die
+passenden Berechtigungen gesetzt. Das gilt für alle Rollen und Agenten.
+Details: [docs/task-management.md](docs/task-management.md)
 Abschnitt 8.
 
 Am Ende des Arbeitstages, spätestens vor einer Übergabe, bringt `fast-generic`
@@ -355,7 +359,7 @@ Details: [docs/security.md](docs/security.md).
 ## 3. Ablage von Agents und Agent Skills
 
 - Agents und Agent Skills **ausschließlich** im Projektverzeichnis `.agents/`
-  ablegen (z. B. `.agents/skills/{{skill-name}}/`).
+  ablegen (z. B. `.agents/skills/mein-skill/`).
 - **Keine LLM-spezifischen Verzeichnisse** wie `.claude/`, `.cursor/`,
   `.github/copilot/` o. Ä. versionieren.
 - Lokale LLM-Konfiguration (`.claude/`, `.opencode/`) ist **nicht portabel**:
