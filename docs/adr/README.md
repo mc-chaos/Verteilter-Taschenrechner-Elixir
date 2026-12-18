@@ -23,10 +23,10 @@ Siehe [Task-Management](../task-management.md) und
 ## Namenskonvention
 
 ```text
-ADR-NNN-{{kurztitel}}.md
+ADR-NNNN-{{kurztitel}}.md
 ```
 
-- `NNN` dreistellig und fortlaufend (ADR-001, ADR-002, ...).
+- `NNNN` vierstellig und fortlaufend (ADR-0001, ADR-0002, ...).
 - `{{kurztitel}}` in kebab-case.
 - Nur Buchstaben, Ziffern und `-`.
 
@@ -45,7 +45,7 @@ ADR-NNN-{{kurztitel}}.md
 Neue ADR-Datei anhand dieser Vorlage anlegen:
 
 ````markdown
-# ADR-NNN: {{titel}}
+# ADR-NNNN: {{titel}}
 
 ## Datum und Autor
 
@@ -87,7 +87,8 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 
 | ADR | Titel | Status |
 |-----|-------|--------|
-| — | Noch keine Einträge | — |
+| [ADR-0001](ADR-0001-rest-frontend-erlang-distribution.md) | REST/JSON at the edge, Erlang distribution inside | `accepted` |
+| [ADR-0002](ADR-0002-auth-at-m11-rauthy.md) | Authentication at M11 with Rauthy | `accepted` |
 
 ## Prozess
 

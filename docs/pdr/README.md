@@ -23,10 +23,10 @@ Siehe [Task-Management](../task-management.md) und
 ## Namenskonvention
 
 ```text
-PDR-NNN-{{kurztitel}}.md
+PDR-NNNN-{{kurztitel}}.md
 ```
 
-- `NNN` ist dreistellig und fortlaufend (PDR-001, PDR-002, ...).
+- `NNNN` ist vierstellig und fortlaufend (PDR-0001, PDR-0002, ...).
 - `{{kurztitel}}` steht in kebab-case.
 - Zulässig sind nur Buchstaben, Ziffern und Bindestrich.
 
@@ -47,7 +47,7 @@ Beim Status `superseded` den ersetzenden Record verlinken.
 Neue PDR-Dateien anhand dieser Vorlage anlegen:
 
 ````markdown
-# PDR-NNN: {{titel}}
+# PDR-NNNN: {{titel}}
 
 ## Datum/Autor
 
@@ -91,7 +91,8 @@ Den Index manuell pflegen:
 
 | PDR | Titel | Status |
 |-----|-------|--------|
-| — | Noch keine Einträge | — |
+| [PDR-0001](PDR-0001-anonymous-calculator.md) | The calculator is anonymous | `accepted` |
+| [PDR-0002](PDR-0002-auth-later.md) | Authentication comes later | `accepted` |
 
 ## Prozess
 
