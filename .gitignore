@@ -79,6 +79,9 @@ reports/
 !.opencode/oh-my-opencode-slim.json
 .security/sentinel-allowlist.json
 
+# Local runtime configuration (see config/env-template)
+config/local-secrets.conf
+
 # Elixir / Mix
 _build/
 deps/

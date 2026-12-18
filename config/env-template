@@ -1,0 +1,24 @@
+# Runtime configuration template. Copy to an untracked environment file at
+# the project root (read by podman-compose) or to config/local-secrets.conf
+# (ignored by git) and fill in real values. Every value here is a neutral
+# placeholder - never commit a real password or token.
+
+# PostgreSQL
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
+DATABASE_USER=calculator
+DATABASE_PASSWORD=replace-me
+DATABASE_NAME=calculator_dev
+DATABASE_POOL_SIZE=10
+
+# Redis
+REDIS_HOST=localhost
+REDIS_PORT=6379
+
+# Web UI
+PHX_HOST=localhost
+PORT=8090
+
+# Distributed Erlang (name@host and a shared cookie)
+RELEASE_NODE=backend@127.0.0.1
+RELEASE_COOKIE=replace-me
