@@ -1,0 +1,8 @@
+# Marker: datenbank
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: PostgreSQL 16 for persistence (calculation history) plus Redis
+  Streams as the result transport between backend and frontend.
+- Source: decision record Q16 (Redis Streams), Q2 and Q26 (history in the
+  database). PostgreSQL 16 is named in the project brief.

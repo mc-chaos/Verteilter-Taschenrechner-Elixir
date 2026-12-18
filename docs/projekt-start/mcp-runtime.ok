@@ -1,0 +1,8 @@
+# Marker: mcp-runtime
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: the MCP servers in use are the agent bus and context7. The bus
+  server is configured in `opencode.jsonc`; context7 is added in TASK-2.
+- Source: `opencode.jsonc` lines 13-20 (`mcp.servers.bus`); TASK-2 for
+  context7.

@@ -1,0 +1,7 @@
+# Marker: lsp-runtime
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: ElixirLS is the language server. It is installed project-local
+  under `.tools/` and registered in `opencode.jsonc`.
+- Source: decision record Q12.

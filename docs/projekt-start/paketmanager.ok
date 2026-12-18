@@ -1,0 +1,7 @@
+# Marker: paketmanager
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: Mix is the build and package manager. Hex and Rebar are installed
+  project-local via `MIX_HOME=.tools/mix`.
+- Source: decision record Q23 (umbrella layout in Q25).

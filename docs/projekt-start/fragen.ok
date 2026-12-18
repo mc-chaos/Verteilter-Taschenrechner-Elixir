@@ -1,0 +1,7 @@
+# Marker: fragen
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: all project-start interview questions were answered by the human.
+- Source: `decision-record-project-start.md` in the Agent-Bus depot
+  (`.bus/docs/`), decisions Q1-Q36. No question is open.

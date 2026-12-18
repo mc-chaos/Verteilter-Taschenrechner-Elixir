@@ -1,0 +1,8 @@
+# Marker: testframework
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: ExUnit for unit and integration tests, StreamData for property
+  tests of the calculation core, Playwright for E2E acceptance tests. No
+  Robot Framework.
+- Source: decision record Q6 and Q29.

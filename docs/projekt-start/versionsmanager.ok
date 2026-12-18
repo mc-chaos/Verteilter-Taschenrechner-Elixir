@@ -1,0 +1,8 @@
+# Marker: versionsmanager
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: mise 2026.12.12 is installed but manages no tools. The Elixir
+  runtime comes directly from the system packages; no version manager pins
+  or installs a tool.
+- Source: decision record Q4 (Environment line 16, decision line 31).

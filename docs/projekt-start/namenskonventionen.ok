@@ -1,0 +1,10 @@
+# Marker: namenskonventionen
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: Elixir naming and layout conventions (`apps/*/lib`, `apps/*/test`,
+  `apps/*/mix.exs`, `mix.lock`, `.formatter.exs`). Project documentation,
+  source code, ADR/PDR and commit texts are English; only the chat with the
+  human is German (`AGENTS.md` section 4). The web UI defaults to English with
+  a German toggle.
+- Source: decision record Q11, Q28, Q32 and Q33.

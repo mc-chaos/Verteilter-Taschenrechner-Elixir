@@ -1,0 +1,9 @@
+# Marker: deployment
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: rootless Podman with `podman-compose.yml`. One Containerfile per
+  service built with `mix release`, pinned images, database migrations in a
+  one-shot `migrate` container. Compose project name
+  `verteilter-taschenrechner-elixir`; the web UI is bound to loopback only.
+- Source: decision record Q5, Q22 and Q30.
