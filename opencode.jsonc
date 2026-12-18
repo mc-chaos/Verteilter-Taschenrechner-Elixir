@@ -6,7 +6,15 @@
   // Diagnosen in der Oberfläche. Ob Agenten LSP-Daten nutzen können, hängt
   // vom Berechtigungsschlüssel `lsp` und der Agenten-Konfiguration ab.
   // Details: docs/lsp.md
-  "lsp": true,
+  "lsp": {
+    // ElixirLS, projektlokal unter .tools/ (Beschaffung: docs/tools.md).
+    // MIX_HOME hält Hex und Rebar im Projektverzeichnis.
+    "elixir": {
+      "command": [".tools/elixirls/language_server.sh", "--stdio"],
+      "extensions": [".ex", ".exs"],
+      "env": { "MIX_HOME": ".tools/mix" }
+    }
+  },
 
   // Der Agent-Bus als lokaler MCP-Server. Das Skript liegt im Workroot;
   // der Befehl läuft im Projektverzeichnis, daher ../scripts.
@@ -15,13 +23,20 @@
       "bus": {
         "type": "local",
         "command": ["python3", "../scripts/bus_mcp.py"]
+      },
+      // Context7 liefert Bibliotheksdokumentation. Die Definition stammt aus
+      // dem eingebauten MCP-Server des oh-my-opencode-slim-Plugins
+      // (dist/server/index.js, src/mcp/context7.ts).
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
       }
     }
   },
 
   // Einzelne Server lassen sich überschreiben oder abschalten. "command" ist
   // Pflicht, "extensions", "env", "initialization" und "disabled" sind
-  // optional. Zum Aktivieren die Zeile "lsp" oben durch diesen Block ersetzen.
+  // optional. Weitere Einträge kommen in den Block "lsp" oben.
   //
   // "lsp": {
   //   "pyright": {
