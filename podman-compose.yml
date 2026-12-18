@@ -1,0 +1,127 @@
+# M1 infrastructure stack of the distributed calculator (Elixir).
+# One host runs PostgreSQL, Redis and the OpenTelemetry collector. The
+# application services (frontend, backend, calc_add) are not runnable
+# releases yet and are added in TASK-8.
+#
+# The only host port of the final stack is the web UI on loopback; every
+# other service is reachable exclusively through edge_net / core_net.
+#
+# Hardening: pinned image tags (no `latest`), read-only root filesystem,
+# /tmp as tmpfs, cap_drop [ALL] where the image allows it and
+# no-new-privileges. Secrets are supplied at runtime from the environment
+# (podman-compose reads `.env`); the repository only carries placeholders
+# in config/env-template.
+#
+# Usage:
+#   podman-compose up -d
+#   podman-compose config     # validate without starting anything
+
+name: verteilter-taschenrechner-elixir
+
+networks:
+  # Host-facing network. In M1 nothing is published on it yet; TASK-8 adds
+  # the web UI port here.
+  edge_net:
+    driver: bridge
+  # Backend network without outbound access: database and message queue
+  # never reach the internet.
+  core_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  pgdata:
+
+services:
+  db:
+    # Task-mandated major pin: the patch stays open so security updates of
+    # the official image are picked up. Bump deliberately, never `latest`.
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: "${DATABASE_USER:-calculator}"
+      POSTGRES_PASSWORD: "${DATABASE_PASSWORD:-replace-me}"
+      POSTGRES_DB: "${DATABASE_NAME:-calculator_dev}"
+      POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - core_net
+    # Read-only root filesystem. Writable: the data volume and the two
+    # tmpfs paths PostgreSQL needs (Unix socket directory, temp files).
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+    # No cap_drop: the image entrypoint runs as root and needs
+    # CHOWN/SETUID/SETGID to take over the data directory and drop to the
+    # postgres user. Documented deviation, hardening is limited to
+    # no-new-privileges.
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # pg_isready ships with the official postgres image.
+      test:
+        - CMD-SHELL
+        - 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  mq:
+    # Task-mandated major pin: patch stays open for security updates.
+    image: redis:7-alpine
+    # Persistence is off: the queue holds ephemeral result streams only.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks:
+      - core_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # redis-cli ships with the official redis image.
+      test:
+        - CMD-SHELL
+        - 'redis-cli ping | grep -q PONG'
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.114.0
+    user: "10001:10001"
+    command:
+      - --config=/etc/otelcol-contrib/otel-collector.yaml
+    volumes:
+      - ./config/otel-collector.yaml:/etc/otelcol-contrib/otel-collector.yaml:ro,Z
+    networks:
+      # Collects OTLP from the frontend (edge_net) and the backend
+      # (core_net).
+      - edge_net
+      - core_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: the collector image is distroless and ships no shell
+    # or probe tool; the health extension (13133) is for operators, not for
+    # a compose probe.
+    restart: unless-stopped
+
+  # TODO(TASK-8): frontend, backend and calc_add as runnable releases.
+  # They are omitted until their release images exist. The final stack
+  # publishes exactly one host port, the web UI on loopback:
+  #
+  #   frontend:
+  #     ports:
+  #       - "127.0.0.1:${PORT:-8090}:8090"
