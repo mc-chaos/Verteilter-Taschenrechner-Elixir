@@ -999,7 +999,19 @@
           "worktrees/**/VERSION": "allow",
           "worktrees/**/LICENSE": "allow",
           "worktrees/**/CONTRIBUTING.md": "allow",
-          "worktrees/**/CODE_OF_CONDUCT.md": "allow"
+          "worktrees/**/CODE_OF_CONDUCT.md": "allow",
+          "lib/**": "allow",
+          "apps/*/lib/**": "allow",
+          "mix.exs": "allow",
+          "apps/*/mix.exs": "allow",
+          "mix.lock": "allow",
+          ".formatter.exs": "allow",
+          "worktrees/**/lib/**": "allow",
+          "worktrees/**/apps/*/lib/**": "allow",
+          "worktrees/**/mix.exs": "allow",
+          "worktrees/**/apps/*/mix.exs": "allow",
+          "worktrees/**/mix.lock": "allow",
+          "worktrees/**/.formatter.exs": "allow"
         },
         "write": {
           "*": "deny",
@@ -1048,7 +1060,19 @@
           "worktrees/**/VERSION": "allow",
           "worktrees/**/LICENSE": "allow",
           "worktrees/**/CONTRIBUTING.md": "allow",
-          "worktrees/**/CODE_OF_CONDUCT.md": "allow"
+          "worktrees/**/CODE_OF_CONDUCT.md": "allow",
+          "lib/**": "allow",
+          "apps/*/lib/**": "allow",
+          "mix.exs": "allow",
+          "apps/*/mix.exs": "allow",
+          "mix.lock": "allow",
+          ".formatter.exs": "allow",
+          "worktrees/**/lib/**": "allow",
+          "worktrees/**/apps/*/lib/**": "allow",
+          "worktrees/**/mix.exs": "allow",
+          "worktrees/**/apps/*/mix.exs": "allow",
+          "worktrees/**/mix.lock": "allow",
+          "worktrees/**/.formatter.exs": "allow"
         },
         "apply_patch": "deny",
         "bash": {
@@ -1107,12 +1131,20 @@
         "edit": {
           "*": "deny",
           "tests/**": "allow",
-          "worktrees/**/tests/**": "allow"
+          "worktrees/**/tests/**": "allow",
+          "test/**": "allow",
+          "apps/*/test/**": "allow",
+          "worktrees/**/test/**": "allow",
+          "worktrees/**/apps/*/test/**": "allow"
         },
         "write": {
           "*": "deny",
           "tests/**": "allow",
-          "worktrees/**/tests/**": "allow"
+          "worktrees/**/tests/**": "allow",
+          "test/**": "allow",
+          "apps/*/test/**": "allow",
+          "worktrees/**/test/**": "allow",
+          "worktrees/**/apps/*/test/**": "allow"
         },
         "apply_patch": "deny",
         "bash": {
