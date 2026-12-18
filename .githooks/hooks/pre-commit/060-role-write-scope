@@ -85,10 +85,10 @@ governance)
   role_paths="docs/ README.md CHANGELOG.md SECURITY.md .agents/ CLAUDE.md"
   ;;
 smith)
-  role_paths="src/ crates/ services/backend/ services/frontend/ services/webui/ pyproject.toml uv.lock Cargo.toml Cargo.lock package.json tsconfig.json tests/Cargo.toml"
+  role_paths="src/ crates/ services/backend/ services/frontend/ services/webui/ pyproject.toml uv.lock Cargo.toml Cargo.lock package.json tsconfig.json tests/Cargo.toml lib/ apps/*/lib/* mix.exs apps/*/mix.exs mix.lock .formatter.exs"
   ;;
 prover)
-  role_paths="tests/"
+  role_paths="tests/ test/ apps/*/test/*"
   ;;
 warden)
   role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .github/workflows/ .githooks/ .tools/ opencode.jsonc .megalinter.yaml .yamllint .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json"
