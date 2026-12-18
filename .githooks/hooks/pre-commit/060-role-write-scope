@@ -85,7 +85,7 @@ governance)
   role_paths="docs/ README.md CHANGELOG.md SECURITY.md .agents/ CLAUDE.md"
   ;;
 smith)
-  role_paths="src/ crates/ services/backend/ services/frontend/ services/webui/ pyproject.toml uv.lock Cargo.toml Cargo.lock package.json tsconfig.json tests/Cargo.toml lib/ apps/*/lib/* mix.exs apps/*/mix.exs mix.lock .formatter.exs"
+  role_paths="src/ crates/ services/backend/ services/frontend/ services/webui/ pyproject.toml uv.lock Cargo.toml Cargo.lock package.json tsconfig.json tests/Cargo.toml lib/ apps/*/lib/* mix.exs apps/*/mix.exs mix.lock .formatter.exs priv/ apps/*/priv/ apps/*/assets/"
   ;;
 prover)
   role_paths="tests/ test/ apps/*/test/*"
