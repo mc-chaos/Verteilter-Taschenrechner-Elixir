@@ -4,12 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
-`v` gefolgt von der Version, zum Beispiel `v{{version}}`.
+`v` gefolgt von der Version, zum Beispiel `v0.0.0`.
 
 ## [Unreleased]
 
 ### Added
 
+- Projektkontext in `README.md`, `docs/PROJECT.md`, `SECURITY.md` sowie den
+  Werkzeug- und LSP-Dokumenten eingetragen (Verteilter Taschenrechner,
+  Elixir-Stack, projektlokales ElixirLS).
 - Abnahme-Katalog `docs/abnahme.md` (generisch, mit Projektparametern) und
   Threat-Model-Grundgerüst `docs/threat-model.md` (STRIDE je Komponente)
   angelegt und verlinkt.
@@ -124,8 +127,8 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   ein Agent kein Modell hat. Andere Warnungen blockieren nicht; ohne
   `--strict` bleibt der Status 0.
 - `pyproject.toml` der Wurzel trägt als Paketnamen einen gültigen Platzhalter
-  (`projektname`) statt `{{project_name}}`. Der bisherige Wert war kein
-  gültiger Paketname nach PEP 508, sodass `uv` bei jedem projektlesenden
+  (`projektname`) statt eines ungültigen Template-Platzhalters. Der bisherige
+  Wert war kein gültiger Paketname nach PEP 508, sodass `uv` bei jedem projektlesenden
   Aufruf abbrach — auch in Unterprojekten wie `examples/atdd-pricing`, weil es
   die Wurzel-`pyproject.toml` mitliest.
 

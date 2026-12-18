@@ -43,6 +43,8 @@ zulässig (siehe [AGENTS.md](../AGENTS.md), Abschnitt 5).
 | `bash-language-server` | Language Server für Bash | `npm install --save-dev bash-language-server` | `npx bash-language-server start` |
 | `dockerfile-language-server-nodejs` | Language Server für Dockerfiles | `npm install --save-dev dockerfile-language-server-nodejs` | `npx docker-langserver --stdio` |
 | `robotframework-lsp` | Language Server für Robot Framework | `uv add --dev robotframework-lsp` | `uv run robotframework_ls` |
+| `elixir-ls` | Elixir language server | Release zip into `.tools/elixirls/` | `.tools/elixirls/language_server.sh --stdio` |
+| `Hex`, `Rebar` | Mix packages | `MIX_HOME=$PWD/.tools/mix mix local.hex --force; MIX_HOME=$PWD/.tools/mix mix local.rebar --force` | `MIX_HOME=$PWD/.tools/mix mix hex.info` |
 | `rust-analyzer`, `jdtls`, `clangd` | Language Server ohne Paketmanager | Binary nach `.tools/` legen | Pfad in `opencode.jsonc` |
 | `gitleaks` | Secret-Scan im `pre-commit`-Hook | lokal oder als Podman-Image | vom Hook aufgerufen |
 | `lychee` | Markdown-Link-Check im `pre-commit`-Hook | lokal oder als Podman-Image | vom Hook aufgerufen |

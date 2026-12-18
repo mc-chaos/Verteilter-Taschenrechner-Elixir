@@ -112,6 +112,7 @@ Entwicklungsabhängigkeit und startet sie über den Paketmanager des Projekts.
 | Go | `gopls` | `go get -tool golang.org/x/tools/gopls@latest` (Go ab 1.24) | `go tool gopls` |
 | Markdown | `marksman` | Release-Binary nach `.tools/marksman` legen (siehe [tools.md](tools.md)) | `.tools/marksman server` |
 | Robot Framework | `robotframework-lsp` | `uv add --dev robotframework-lsp` | `uv run robotframework_ls` |
+| Elixir | `elixir-ls` | Release zip from github.com/elixir-lsp/elixir-ls into `.tools/elixirls/` | `.tools/elixirls/language_server.sh --stdio` |
 
 Für Server ohne Paketmanager — `rust-analyzer`, `jdtls`, `clangd` — legt das
 Projekt das Binary in ein projekteigenes Verzeichnis ab, zum Beispiel

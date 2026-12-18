@@ -13,10 +13,13 @@ AB4.3 in [abnahme.md](abnahme.md)).
 Dieses Dokument benennt die Bedrohungen der Architektur und ihre
 Gegenmaßnahmen. Es legt fest, was im Modell liegt und was nicht:
 
-- **Im Modell:** `{{im-modell}}` – alle Komponenten, Datenflüsse und
-  Vertrauensgrenzen aus [architecture.md](architecture.md).
-- **Nicht im Modell:** `{{nicht-im-modell}}` – ausdrücklich ausgegrenzte
-  Bereiche mit Begründung.
+- **Im Modell:** frontend, backend, calc_add, calc_sub, calc_mul, calc_div,
+  PostgreSQL, Redis Streams, der OTel-Collector, der Browser-Client und die
+  Erlang-Distribution zwischen den BEAM-Knoten (alle Komponenten, Datenflüsse
+  und Vertrauensgrenzen aus [architecture.md](architecture.md)).
+- **Nicht im Modell:** der Rauthy-IdP (erst M11), GitHub (Repository,
+  Actions-Runner), das Backend der OTel-Auswertung und der Entwickler-Arbeitsplatz
+  außerhalb der lokalen Konfiguration (ausdrücklich ausgegrenzte Bereiche).
 
 Die Systemgrenze folgt der Architektur in
 [architecture.md](architecture.md); ändert sich diese, wird dieses Modell
@@ -24,17 +27,27 @@ mitgeändert (siehe Abschnitt 9).
 
 ## 2. Assets
 
-Zu schützende Werte des Projekts `{{projektname}}`, zum Beispiel:
+Zu schützende Werte des Projekts Verteilter Taschenrechner (Distributed
+Calculator), zum Beispiel:
 
-- Secrets und Zugangsdaten: `{{secrets}}`
-- Daten in der Datenbank: `{{db-daten}}`
-- Nachrichten in der Message Queue: `{{mq-nachrichten}}`
-- Agenten- und Berechtigungskonfiguration: `{{agenten-konfiguration}}`
-- Build- und CI-Umgebung: `{{build-ci}}`
-- Nutzerdaten: `{{nutzerdaten}}`
+- Secrets und Zugangsdaten: Erlang-Distribution-Cookie, PostgreSQL- und
+  Redis-Zugangsdaten, OTLP-Endpunkt; Ablage in `config/local-secrets.conf`
+  (gitignored).
+- Daten in der Datenbank: Berechnungszeilen mit Korrelations-ID, Operanden,
+  Operator, Ergebnis oder Fehler und Zeitstempel; ab M11 zusätzlich der
+  Nutzerbezug.
+- Nachrichten in der Message Queue: Redis-Stream-Einträge mit dem Ergebnis je
+  Korrelations-ID.
+- Agenten- und Berechtigungskonfiguration: nicht Teil des Produkts; die
+  Entwicklungsumgebung (`.opencode/`, `.agents/`) liegt außerhalb des Modells.
+- Build- und CI-Umgebung: GitHub-Actions-Workflows (M9) und die
+  Repository-Werkzeuge.
+- Nutzerdaten: keine vor M11; ab M11 die Identitätsdaten, die Rauthy hält.
 
-Je Asset werden Schutzbedarf und die Stelle dokumentiert, an der es
-verarbeitet wird: `{{asset-schutzbedarf}}`.
+Je Asset werden Schutzbedarf und die Stelle dokumentiert, an der es verarbeitet
+wird: Zugangsdaten und Cookie sind vertraulich und bleiben in der lokalen
+Konfiguration; Berechnungsdaten liegen in PostgreSQL und laufen über den
+Stream. Vor M11 werden keine personenbezogenen Daten verarbeitet.
 
 ## 3. Akteure und Angreifermodell
 
@@ -49,7 +62,10 @@ Berücksichtigte Akteure, zum Beispiel:
 - lokaler Angreifer
 
 Je Akteur werden Zugriff, Fähigkeiten und Annahmen festgehalten:
-`{{akteur-annahmen}}`.
+Browser-Nutzer (vor M11 unauthentifiziert, kann beliebige API-Eingaben senden),
+Betreiber (Host-Zugriff, als vertrauenswürdig angenommen), Supply Chain
+(Hex-Pakete und Container-Images, nicht je Release geprüft), lokaler Angreifer
+(gleicher Host). Über Loopback hinaus wird keine Netzerreichbarkeit angenommen.
 
 ## 4. Datenfluss-Diagramm mit Trust Boundaries
 
@@ -68,9 +84,15 @@ Trust Boundaries, zum Beispiel:
 - Hooks/CI
 - Agent-Bus
 
-Projektspezifische Grenzen ergänzen: `{{trust-boundaries}}`. Für jeden
+Projektspezifische Grenzen ergänzen: Browser ↔ Frontend, Frontend ↔ Backend
+(Erlang-Distribution mit gemeinsamem Cookie), Backend ↔ PostgreSQL, Backend ↔
+Redis, Dienste ↔ OTel-Collector, Host ↔ Compose-Netz. Für jeden
 Datenfluss über eine Grenze werden Richtung, Datenart und Schutzmaßnahme
-an der Grenze dokumentiert: `{{datenfluss-schutz}}`.
+an der Grenze dokumentiert: Browser → Frontend über HTTP auf Loopback;
+Frontend → Backend über Erlang-Distribution mit geheimem Cookie; Backend →
+PostgreSQL über SQL mit Zugangsdaten; Backend → Redis über RESP; Dienste →
+Collector über OTLP. Jede Grenze hält die Dienste im Compose-Netz; nur die
+Weboberfläche ist auf Loopback veröffentlicht.
 
 ## 5. Komponentenliste
 
@@ -80,7 +102,16 @@ erscheinen; ein Fehlen ist ein Befund nach AB4.3 in
 
 | Komponente | Verantwortung | In [architecture.md](architecture.md) |
 | --- | --- | --- |
-| `{{komponente}}` | `{{verantwortung}}` | `{{referenz}}` |
+| `frontend` | Web-UI, REST-API, Browser-Polling, XREAD aus dem Stream | Abschnitt 4 |
+| `backend` | Jobs annehmen, validieren, verteilen, Backpressure, persistieren | Abschnitt 4 |
+| `calc_add` | Zwei ganze Zahlen addieren | Abschnitt 4 |
+| `calc_sub` | Zwei ganze Zahlen subtrahieren | Abschnitt 4 |
+| `calc_mul` | Zwei ganze Zahlen multiplizieren | Abschnitt 4 |
+| `calc_div` | Ganzzahlige Division (abschneidend) | Abschnitt 4 |
+| `PostgreSQL` | Dauerhafter Speicher der Berechnungen | Abschnitt 4 |
+| `Redis` | Ergebnis-Stream zwischen Backend und Frontend | Abschnitt 4 |
+| `otel-collector` | Telemetrie sammeln und exportieren | Abschnitt 4 |
+| `migrate` | Datenbankmigrationen einmalig beim Start anwenden | Abschnitt 4 |
 
 ## 6. Bedrohungen je Komponente (STRIDE)
 
@@ -100,7 +131,7 @@ Die IDs `T1`, `T2`, … sind stabil und werden nie wiederverwendet; eine ID
 bezeichnet genau eine Bedrohung und ist in Findings und Tasks
 referenzierbar. Die Spalte `Zieltyp/Ziel` nennt einen der Typen
 Komponente, Datenfluss, Zone/Boundary oder Gesamtsystem mit dem
-konkreten Namen, zum Beispiel `Datenfluss: {{datenfluss}}`. Die
+konkreten Namen, zum Beispiel `Datenfluss: Browser → frontend`. Die
 Referenz verweist auf den Backlog-Task oder das Finding, das die
 Bedrohung behandelt; die Spalte `Gegenmaßnahme` verweist auf die
 IDs der folgenden Tabelle „Gegenmaßnahmen“.
