@@ -78,3 +78,12 @@ reports/
 # Projektlokale oh-my-opencode-Konfiguration ist Teil des Projekts
 !.opencode/oh-my-opencode-slim.json
 .security/sentinel-allowlist.json
+
+# Elixir / Mix
+_build/
+deps/
+cover/
+doc/
+.elixir_ls/
+erl_crash.dump
+.mix/
