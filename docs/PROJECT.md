@@ -1,141 +1,192 @@
-# {{projektname}} — Projektübersicht
+# Verteilter Taschenrechner (Distributed Calculator) — Project Overview
 
 [README](../README.md) → [docs/index.md](index.md) → **PROJECT.md**
 
-> Grundgerüst für die Projektbeschreibung. Alle Platzhalter im Format
-> `{{name}}` sind zu ersetzen. Diese Datei dient als Startpunkt und wird im
-> Projektverlauf gepflegt.
+> This overview is the starting point of the project description and is kept up
+> to date over the course of the project.
 
-## 1. Kurzbeschreibung
+## 1. Short description
 
-{{kurzbeschreibung-des-projekts}}
+A distributed integer calculator on the BEAM: an Elixir umbrella with a Phoenix
+LiveView frontend, one service per arithmetic operation, asynchronous jobs with
+a correlation ID, PostgreSQL persistence and Redis Streams.
 
-| Feld | Wert |
+| Field | Value |
 |------|------|
-| Projektname | `{{projektname}}` |
-| Status | `{{status}}` |
-| Verantwortlich | `{{verantwortlich}}` |
-| Repository | `{{repository}}` |
-| Startdatum | `{{startdatum}}` |
-| Zieltermin | `{{zieltermin}}` |
+| Project name | `Verteilter Taschenrechner (Distributed Calculator)` |
+| Status | `aktiv` |
+| Responsible | `mc-chaos (owner)` |
+| Repository | `https://github.com/mc-chaos/Verteilter-Taschenrechner-Elixir` (public) |
+| Start date | `2026-12-18` |
+| Target date | `not set` |
 
-## 2. Zweck und Vision
+## 2. Purpose and vision
 
-- **Problem:** `{{problem}}`
-- **Vision:** `{{vision}}`
-- **Nutzen:** `{{nutzen}}`
+- **Problem:** Learning what a distributed system looks like end to end is
+  easier on a small, complete example than on a large codebase.
+- **Vision:** A working calculator whose web frontend, BEAM backend, per-operation
+  services, database and stream are separate parts that communicate explicitly.
+- **Benefit:** A reference for service boundaries, asynchronous processing,
+  idempotent retries, durable history and observability from the first
+  milestone.
 
-## 3. Ziele und Nicht-Ziele
+## 3. Goals and non-goals
 
-### Ziele
+### Goals
 
-- `{{ziel-1}}`
-- `{{ziel-2}}`
+- Demonstrate a distributed BEAM application with one service per operation.
+- Keep the calculation correct for arbitrary-precision integers.
+- Show an asynchronous request/response flow with a correlation ID.
+- Be observable from the first milestone (OpenTelemetry traces and logs).
+- Run on a single host with rootless Podman.
 
-### Nicht-Ziele
+### Non-goals
 
-- `{{nicht-ziel-1}}`
+- Free-text formulas with parentheses or operator precedence.
+- Floating point or decimal arithmetic.
+- Multi-user operation before M11.
+- Cloud or Kubernetes deployment.
+- Public exposure of the service.
 
 ## 4. Scope
 
-### Im Scope
+### In scope
 
-- `{{im-scope-1}}`
+- Arithmetic over arbitrary-precision integers (`+`, `-`, `*`, `/`).
+- Web UI and HTTP/JSON API.
+- Asynchronous calculation, result history, health reporting.
+- Local containerized deployment and observability.
 
-### Außerhalb des Scope
+### Out of scope
 
-- `{{out-of-scope-1}}`
+- Authentication and multi-user history before M11.
+- External hosting and public access.
+- Free-text expression parsing.
 
-## 5. Stakeholder und Rollen
+## 5. Stakeholders and roles
 
-| Rolle | Name | Verantwortung |
+| Role | Name | Responsibility |
 |-------|------|---------------|
-| Auftraggeber | `{{name}}` | `{{verantwortung}}` |
-| Projektleitung | `{{name}}` | `{{verantwortung}}` |
-| Entwicklung | `{{name}}` | `{{verantwortung}}` |
-| Betrieb | `{{name}}` | `{{verantwortung}}` |
+| Client | `mc-chaos (owner)` | Sets goals, answers questions, accepts results |
+| Project lead | `Orchestrator` | Plans, routes work, merges after green gates |
+| Development | `Agent team (subagents)` | Writes, tests and reviews changes |
+| Operations | `Human operator` | Runs the local Podman stack and checks health |
 
-## 6. Architektur (Überblick)
+## 6. Architecture (overview)
 
-{{kurzbeschreibung-der-architektur}}
+An Elixir umbrella application. The Phoenix LiveView frontend serves the
+browser and the REST/JSON API. The backend node accepts jobs and dispatches them
+to one service per operation (`calc_add`, `calc_sub`, `calc_mul`, `calc_div`).
+The BEAM nodes talk over Erlang distribution; everything outside the cluster is
+REST/JSON. Results are persisted to PostgreSQL and published to Redis Streams.
+Details: [architecture.md](architecture.md) and [SPECS.md](SPECS.md).
 
-### Komponenten
+### Components
 
-| Komponente | Aufgabe | Technologie |
+| Component | Task | Technology |
 |------------|---------|-------------|
-| `{{komponente}}` | `{{aufgabe}}` | `{{technologie}}` |
+| `frontend` | Web UI, REST API, browser polling, reading the stream | `Phoenix LiveView, Elixir` |
+| `backend` | Accept, validate, dispatch, backpressure, persist | `Elixir` |
+| `calc_add`, `calc_sub`, `calc_mul`, `calc_div` | One arithmetic operation each | `Elixir (umbrella apps)` |
+| `PostgreSQL` | Durable store of calculations | `PostgreSQL 16` |
+| `Redis` | Result stream between backend and frontend | `Redis Streams` |
+| `otel-collector` | Collect and export telemetry | `OpenTelemetry Collector` |
+| `migrate` | Apply database migrations once at startup | `Ecto migrations` |
 
-### Architekturdiagramm
+### Architecture diagram
 
 ```text
-{{diagramm-oder-link}}
+Browser ──HTTP/REST──▶ frontend (Phoenix LiveView)
+frontend ──Erlang distribution──▶ backend
+backend ──Erlang distribution──▶ calc_add | calc_sub | calc_mul | calc_div
+backend ──INSERT──▶ PostgreSQL
+backend ──XADD──▶ Redis Stream ──XREAD──▶ frontend
+Browser ──poll every 500 ms (5 s timeout)──▶ frontend
+frontend / backend / services ──OTLP──▶ otel-collector
 ```
 
-## 7. Technologie-Stack
+## 7. Technology stack
 
-| Bereich | Technologie | Version |
+| Area | Technology | Version |
 |---------|-------------|---------|
-| Sprache | `{{sprache}}` | `{{version}}` |
-| Framework | `{{framework}}` | `{{version}}` |
-| Datenbank | `{{datenbank}}` | `{{version}}` |
-| CI/CD | `{{tooling}}` | `{{version}}` |
+| Language | `Elixir` | `1.20.5 (OTP 27)` |
+| Framework | `Phoenix LiveView` | `not pinned yet` |
+| Database | `PostgreSQL` | `16` |
+| Message/result channel | `Redis Streams` | `not pinned yet` |
+| CI/CD | `GitHub Actions` | `not pinned yet` |
 
-## 8. Daten und Schnittstellen
+## 8. Data and interfaces
 
-- **Datenquellen:** `{{datenquellen}}`
-- **Interne Schnittstellen:** `{{interne-schnittstellen}}`
-- **Externe Systeme:** `{{externe-systeme}}`
+- **Data sources:** PostgreSQL (durable store), Redis Streams (result channel).
+- **Internal interfaces:** Erlang distribution between the BEAM nodes.
+- **External systems:** OTel collector over OTLP; browser over HTTP/JSON.
 
-## 9. Sicherheit und Compliance
+## 9. Security and compliance
 
-- **Authentifizierung/Autorisierung:** `{{authentifizierung-und-autorisierung}}`
-- **Datenklassifizierung:** `{{datenklassifizierung}}`
-- **Compliance-Anforderungen:** `{{compliance-anforderungen}}`
-- **Secret-Management:** Sensible Werte nur in lokaler Konfiguration, die in der
-  `.gitignore` steht — niemals im Repository.
+- **Authentication/authorization:** None before M11; M11 adds Rauthy as IdP
+  (see [ADR-0002](adr/ADR-0002-auth-at-m11-rauthy.md)).
+- **Data classification:** Learning project; calculation data is not personal
+  data. User-related data starts with M11.
+- **Compliance requirements:** None known.
+- **Secret management:** Sensitive values only in the local configuration
+  (`config/local-secrets.conf`, ignored by Git) — never in the repository.
+  The Erlang distribution cookie is a secret.
 
-## 10. Qualitätssicherung
+## 10. Quality assurance
 
-- **Linting/Format:** `{{werkzeuge-oder-keine}}` (optional, Details in `AGENTS.md`)
-- **Tests:** `{{testwerkzeuge-oder-keine}}` (optional)
-- **Reviews:** Pull Request ist Pflicht (siehe `AGENTS.md`)
+- **Linting/format:** `mix format` and the Git hooks (optional, details in `AGENTS.md`)
+- **Tests:** ExUnit, StreamData (property tests), Playwright (end-to-end)
+- **Reviews:** A pull request is mandatory (see `AGENTS.md`)
 
-## 11. Meilensteine
+## 11. Milestones
 
-| Kennung | Meilenstein | Zieltermin | Status |
+| ID | Milestone | Target date | Status |
 |---------|-------------|------------|--------|
-| `{{kennung}}` | `{{meilenstein}}` | `{{zieltermin}}` | `{{status}}` |
-| `{{kennung}}` | `{{meilenstein}}` | `{{zieltermin}}` | `{{status}}` |
+| `M0` | `Skeleton` | `not set` | `aktiv` |
+| `M1` | `Walking Skeleton` | `not set` | `geplant` |
+| `M2` | `Concept and specifications` | `not set` | `geplant` |
+| `M3` | `Repository infrastructure` | `not set` | `geplant` |
+| `M4` | `Calc core` | `not set` | `geplant` |
+| `M5` | `Services` | `not set` | `geplant` |
+| `M6` | `Database, queue and collector` | `not set` | `geplant` |
+| `M7` | `Acceptance tests including E2E observability` | `not set` | `geplant` |
+| `M8` | `Documentation` | `not set` | `geplant` |
+| `M9` | `GitHub CI` | `not set` | `geplant` |
+| `M10` | `Human acceptance` | `not set` | `geplant` |
+| `M11` | `Authentication (Rauthy IdP)` | `not set` | `geplant` |
 
-Die Kennung folgt dem Muster `M<Zahl>` oder `M<Zahl>.<Zahl>` (zum Beispiel
-`M1` oder `M1.1`). Zulässige Statuswerte sind `geplant`, `aktiv`,
-`abgeschlossen` und `abgebrochen`. Die Regeln für Meilensteine stehen in
-[docs/task-management.md](task-management.md) und
+The ID follows the pattern `M<number>` or `M<number>.<number>` (for example
+`M1` or `M1.1`). Allowed status values are `geplant`, `aktiv`, `abgeschlossen`
+and `abgebrochen`. The milestone rules are in
+[docs/task-management.md](task-management.md) and
 [docs/project-start.md](project-start.md).
 
-## 12. Risiken und Annahmen
+## 12. Risks and assumptions
 
-| Risiko | Auswirkung | Maßnahme |
+| Risk | Impact | Measure |
 |--------|------------|----------|
-| `{{risiko}}` | `{{auswirkung}}` | `{{massnahme}}` |
+| `Distributed BEAM setup is hard to debug` | `Slower progress` | `Build up in small milestones (M0–M11) with a walking skeleton first` |
 
-### Annahmen
+### Assumptions
 
-- `{{annahme-1}}`
+- The host provides Podman and `podman-compose`.
+- The deployment is not publicly reachable.
+- The project is a learning and reference artifact.
 
-## 13. Offene Fragen
+## 13. Open questions
 
-- [ ] `{{frage-1}}`
-- [ ] `{{frage-2}}`
+- [ ] Exact wire format of the calculation request (field names, JSON shape) —
+  fixed in M1.
+- [ ] The milestone content between M1 and M10 is detailed in the backlog.
 
-## 14. Referenzen
+## 14. References
 
-- `README.md` — Einstieg und Setup
-- `AGENTS.md` — Projektrichtlinien und Workflow
-- `docs/` — weiterführende Dokumentation
+- `README.md` — entry point and setup
+- `AGENTS.md` — project rules and workflow
+- `docs/` — further documentation ([index](index.md), [specification](SPECS.md), [architecture](architecture.md))
 
-## 15. Änderungshistorie
+## 15. Change history
 
-| Datum | Version | Änderung | Autor |
+| Date | Version | Change | Author |
 |-------|---------|----------|-------|
-| `{{datum}}` | `{{version}}` | Initiales Grundgerüst | `{{autor}}` |
+| `2026-12-18` | `0.0.0` | Initial skeleton | `governance` |

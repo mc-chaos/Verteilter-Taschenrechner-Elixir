@@ -99,14 +99,14 @@ Sicherheitsbetrachtung aller Architektur-Bestandteile.
 | `{{anzahl}}` | Anzahl der Durchläufe je Funktion bzw. der Operationen | 4 |
 | `{{operationsliste}}` | Liste der fachlichen Operationen | Addition, Subtraktion, Multiplikation, Division |
 | `{{wertebereich}}` | Wertebereich der zufällig gezogenen Eingaben | ganze Zahlen 1–100 |
-| `{{einstiegspunkt}}` | Einstiegspunkt, der je Durchlauf abgerufen wird | `{{einstiegspunkt}}` (projektbezogen auszufüllen) |
+| `{{einstiegspunkt}}` | Einstiegspunkt, der je Durchlauf abgerufen wird | `http://localhost:8090` |
 | `{{komponentenkette}}` | Kette der Komponenten je vollständigem Durchlauf | Playwright → Nginx → Browser-JS → Frontend → Backend → Micro-Services → DB/MQ |
-| `{{externe Systeme}}` | In den Durchlauf einbezogene externe Systeme | `{{externe Systeme}}` (projektbezogen auszufüllen) |
+| `{{externe Systeme}}` | In den Durchlauf einbezogene externe Systeme | OTel-Collector |
 | `{{weboberfläche}}` | Weboberfläche, deren Requests unter der TraceID laufen | WebUI |
 | `{{html-tag}}` | HTML-Tag, in den die TraceID eingebettet wird | `{{html-tag}}` (projektbezogen auszufüllen) |
-| `{{health-endpunkte}}` | Health-Endpunkte der Services | `{{health-endpunkte}}` (projektbezogen auszufüllen) |
+| `{{health-endpunkte}}` | Health-Endpunkte der Services | `GET /api/health` |
 | `{{infrastruktur}}` | Infrastrukturkomponenten mit Performance-Metriken | Nginx, DB, MQ, OTel-Collector |
-| `{{abnahmeszenario}}` | Szenario des menschlichen Abnahmetests | `{{abnahmeszenario}}` (projektbezogen auszufüllen) |
+| `{{abnahmeszenario}}` | Szenario des menschlichen Abnahmetests | Eine Berechnung im Browser ausführen und das Ergebnis in der Historie prüfen |
 | `{{zu prüfende Vorgabe}}` | Vorgabe, die der Mensch im Werkzeug prüft | TraceID-Vorgabe |
 | `{{werkzeug}}` | Werkzeug für die menschliche Prüfung | Otel-TUI |
 | `{{projekt-spezifische Ergänzungen}}` | Projektspezifische Ergänzungen je Dokumentationsposition | `{{projekt-spezifische Ergänzungen}}` (projektbezogen auszufüllen) |

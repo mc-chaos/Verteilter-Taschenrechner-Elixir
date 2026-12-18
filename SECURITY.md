@@ -8,7 +8,7 @@ als Pull Request. Die allgemeinen Sicherheitsregeln des Projekts stehen in
 
 | Version | Unterstützt |
 | ------- | ----------- |
-| {{version}} | ✅ Ja |
+| `0.0.0` | ✅ Ja |
 | ältere  | ❌ Nein |
 
 Die Tabelle beim ersten Release an die tatsächlichen Versionen anpassen.
@@ -17,7 +17,9 @@ Die Tabelle beim ersten Release an die tatsächlichen Versionen anpassen.
 
 - Bevorzugt über die private Advisory-Funktion des Repositories
   („Report a vulnerability“ unter *Security*), sofern eines existiert.
-- Sonst über den privaten Kontakt des Maintainers: {{kontakt}}.
+- Sonst über die Advisory-Funktion des GitHub-Repositories
+  `https://github.com/mc-chaos/Verteilter-Taschenrechner-Elixir`
+  (Maintainer: `mc-chaos`).
 
 Bitte angeben:
 

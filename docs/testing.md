@@ -113,9 +113,12 @@ Subagent erfüllen kann.
 
 Projektspezifische Konvention:
 
-- **Ablage:** `tests/{{ebene}}/`
-- **Dateiname:** `{{name}}.test.{{ext}}`
-- **Abweichungen oder zusätzliche Regeln:** `{{test-konvention}}`
+- **Ablage:** `test/` mit einem Unterverzeichnis je Ebene (`test/unit/`,
+  `test/integration/`, `test/e2e/`).
+- **Dateiname:** `<name>_test.exs`
+- **Abweichungen oder zusätzliche Regeln:** Property-Tests mit StreamData
+  (`ExUnitProperties`) liegen im selben Baum; End-to-End-Tests laufen mit
+  Playwright.
 
 Das Projekt trägt hier seine tatsächlichen Verzeichnisse und Namensregeln ein.
 Die Platzhalter sind keine Festlegung auf eine Sprache oder ein Framework.
@@ -124,10 +127,12 @@ Die Platzhalter sind keine Festlegung auf eine Sprache oder ein Framework.
 
 Das Projekt dokumentiert die konkret gewählten Werkzeuge und Befehle:
 
-- **Testframework:** `{{testframework}}`
-- **Assertion-Bibliothek:** `{{assertion-bibliothek}}`
-- **Runner-Befehl:** `{{runner-befehl}}`
-- **Befehl für Hook oder CI:** `{{gate-test-befehl}}`
+- **Testframework:** `ExUnit`
+- **Assertion-Bibliothek:** `ExUnit.Assertions` (eingebaut), Property-Tests mit
+  `StreamData`
+- **Runner-Befehl:** `mix test` (mit `MIX_HOME=$PWD/.tools/mix` für die
+  projektlokale Mix-Installation)
+- **Befehl für Hook oder CI:** `mix test`
 
 Die Gate-Konfiguration muss denselben dokumentierten Prüfauftrag ausführen.
 Werkzeug- und Befehlsnamen sind projektspezifisch; dieses Konzept schreibt
