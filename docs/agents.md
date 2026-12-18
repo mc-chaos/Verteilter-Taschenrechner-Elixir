@@ -28,9 +28,9 @@ werden per Task angefordert.
 | --- | --- | --- |
 | `orchestrator` | `AGENTS.md`, `.slim/codemap.json`, `codemap.md`, `*/codemap.md` | `orchestrator` |
 | `governance` | `docs/`, `README.md`, `CHANGELOG.md`, `SECURITY.md`, `.agents/`, `CLAUDE.md` | `chronicler`, `documenter` |
-| `smith` | `src/`, `crates/`, `services/backend/`, `services/frontend/`, `services/webui/`, `lib/`, `apps/*/lib`, `pyproject.toml`, `uv.lock`, `Cargo.toml`, `Cargo.lock`, `package.json`, `tsconfig.json`, `tests/Cargo.toml`, `mix.exs`, `apps/*/mix.exs`, `mix.lock`, `.formatter.exs` | `smith` |
+| `smith` | `src/`, `crates/`, `services/backend/`, `services/frontend/`, `services/webui/`, `lib/`, `apps/*/lib`, `priv/**`, `apps/*/priv/**`, `apps/*/assets/**`, `pyproject.toml`, `uv.lock`, `Cargo.toml`, `Cargo.lock`, `package.json`, `tsconfig.json`, `tests/Cargo.toml`, `mix.exs`, `apps/*/mix.exs`, `mix.lock`, `.formatter.exs` | `smith` |
 | `prover` | `tests/`, `test/`, `apps/*/test` | `prover` |
-| `warden` | `podman-compose.yml`, `config/`, `services/db/`, `services/otel/`, `scripts/`, `.githooks/`, `.tools/`, `opencode.jsonc`, `.megalinter.yaml`, `.yamllint`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.containerignore`, `.opencode/`, `.github/workflows/` | `warden` |
+| `warden` | `podman-compose.yml`, `Containerfile`, `Containerfile.*`, `container/**`, `config/`, `services/db/`, `services/otel/`, `scripts/`, `.githooks/`, `.tools/`, `opencode.jsonc`, `.megalinter.yaml`, `.yamllint`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.containerignore`, `.opencode/`, `.github/workflows/` | `warden` |
 | `backlog` | `backlog/` | `fast-generic` |
 
 Der Orchestrator darf zusätzlich die Bus-Ablage `.bus/**` schreiben; sie bleibt
