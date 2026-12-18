@@ -1,0 +1,7 @@
+# Marker: abnahmekriterien
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: one Playwright acceptance test per functional requirement with
+  expected/actual values and a trace ID, plus four randomized runs.
+- Source: decision record Q29.

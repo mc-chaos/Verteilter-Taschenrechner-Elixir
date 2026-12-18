@@ -1,0 +1,8 @@
+# Marker: runtime
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: Elixir 1.20.5 on OTP 27 (erts 15.2.7.16), Mix 1.20.5, from the
+  system packages of Fedora 45 (`elixir-1.20.5-1.fc45`,
+  `erlang-erts-27.3.4.21-1.fc45`).
+- Source: decision record Q4 and its "Environment" section (lines 17-18).

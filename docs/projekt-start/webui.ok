@@ -1,0 +1,6 @@
+# Marker: webui
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: Phoenix LiveView for the web UI.
+- Source: decision record Q17.

@@ -1,0 +1,8 @@
+# Marker: schnittstellen
+
+- Date: 2026-12-18
+- Checker: documenter lane
+- Decision: the external interface is REST/JSON over HTTP (web UI plus
+  HTTP/JSON API). Internally, BEAM nodes talk via Erlang distribution
+  (`:rpc`, GenServer calls) instead of HTTP.
+- Source: decision record Q3 and Q15.
