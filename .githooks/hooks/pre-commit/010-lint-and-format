@@ -1,0 +1,106 @@
+#!/bin/bash
+# Linting: shellcheck .githooks/hooks/pre-commit/010-lint-and-format
+# Testing: bash -n; manuell mit gestagten Python-/YAML-/JSON-/Markdown-Dateien
+# Frameworks: shellcheck, ruff (optional), yamllint (optional),
+#             markdownlint (optional), megalinter (optional)
+#
+# Es werden ausschliesslich gestagte Dateien geprueft. Fehlt ein Werkzeug oder
+# ist eine Pruefung nicht anwendbar, wird sie mit klarem Hinweis uebersprungen
+# (Exit 0). Geblockt wird nur bei einem echten Befund.
+
+set -euo pipefail
+
+if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
+  echo "[pre-commit] FEHLER: Bash 4 oder neuer wird benoetigt (gefunden: $BASH_VERSION)." >&2
+  exit 1
+fi
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+mapfile -t staged < <(git diff --cached --name-only --diff-filter=ACMR)
+if [ "${#staged[@]}" -eq 0 ]; then
+  echo "[pre-commit] Keine gestagten Dateien, Linting uebersprungen."
+  exit 0
+fi
+
+# --- Python: nur mit pyproject.toml, nur gestagte *.py, ohne .agents/ ---
+mapfile -t py_files < <(
+  printf '%s\n' "${staged[@]}" | grep -v '^\.agents/' | grep -E '\.py$' || true
+)
+if [ "${#py_files[@]}" -gt 0 ]; then
+  if [ ! -f "$repo_root/pyproject.toml" ]; then
+    echo "[pre-commit] Hinweis: kein pyproject.toml gefunden, Python-Linting uebersprungen."
+  elif command -v ruff > /dev/null 2>&1; then
+    echo "[pre-commit] Linting gestagter Python-Dateien mit ruff..."
+    ruff check -- "${py_files[@]}"
+    echo "[pre-commit] Pruefe Python-Formatierung mit ruff..."
+    ruff format --check -- "${py_files[@]}"
+  else
+    echo "[pre-commit] Hinweis: Python-Linting uebersprungen (ruff nicht installiert)."
+  fi
+fi
+
+# --- YAML: nur gestagte *.yml/*.yaml ---
+mapfile -t yaml_files < <(
+  printf '%s\n' "${staged[@]}" | grep -v '^\.agents/' | grep -E '\.ya?ml$' || true
+)
+if [ "${#yaml_files[@]}" -gt 0 ]; then
+  if command -v yamllint > /dev/null 2>&1; then
+    echo "[pre-commit] Linting gestagter YAML-Dateien mit yamllint..."
+    yamllint -- "${yaml_files[@]}"
+  else
+    echo "[pre-commit] Hinweis: YAML-Linting uebersprungen (yamllint nicht installiert)."
+  fi
+fi
+
+# --- JSON: gestagte *.json ohne tsconfig*.json und ohne *.jsonc ---
+mapfile -t json_files < <(
+  printf '%s\n' "${staged[@]}" \
+    | grep -v '^\.agents/' \
+    | grep -E '\.json$' \
+    | grep -vE '(^|/)tsconfig[^/]*\.json$' || true
+)
+if [ "${#json_files[@]}" -gt 0 ]; then
+  if command -v python3 > /dev/null 2>&1; then
+    echo "[pre-commit] Validating gestagter JSON-Dateien..."
+    for json_file in "${json_files[@]}"; do
+      python3 -m json.tool "$json_file" > /dev/null
+    done
+  else
+    echo "[pre-commit] Hinweis: JSON-Validierung uebersprungen (python3 nicht installiert)."
+  fi
+fi
+
+# --- Markdown: nur Hinweis, kein Blocker ---
+mapfile -t md_files < <(
+  printf '%s\n' "${staged[@]}" | grep -v '^\.agents/' | grep -E '\.md$' || true
+)
+if [ "${#md_files[@]}" -gt 0 ]; then
+  if [ -x "node_modules/.bin/markdownlint" ]; then
+    echo "[pre-commit] Linting gestagter Markdown-Dateien mit markdownlint (projektlokal)..."
+    node_modules/.bin/markdownlint "${md_files[@]}" || true
+    echo "[pre-commit] Hinweis: markdownlint-Fehler oben sind Hinweise, kein Commit-Blocker."
+  elif command -v markdownlint > /dev/null 2>&1; then
+    echo "[pre-commit] Linting gestagter Markdown-Dateien mit markdownlint..."
+    markdownlint "${md_files[@]}" || true
+    echo "[pre-commit] Hinweis: markdownlint-Fehler oben sind Hinweise, kein Commit-Blocker."
+  else
+    echo "[pre-commit] Hinweis: markdownlint-cli nicht installiert. Markdown-Linting uebersprungen."
+    echo "[pre-commit]   Projektlokal installieren mit: npm install --save-dev markdownlint-cli"
+  fi
+fi
+
+# --- MegaLinter: nur wenn installiert, dann weiterhin blockierend ---
+if command -v megalinter > /dev/null 2>&1; then
+  echo "[pre-commit] Running MegaLinter (all languages)..."
+  megalinter run --runtimes auto
+  echo "[pre-commit] MegaLinter abgeschlossen."
+else
+  echo "[pre-commit] Hinweis: megalinter nicht installiert. MegaLinter-Pruefung uebersprungen."
+  echo "[pre-commit]   Projektlokal installieren mit: uv add --dev megalinter"
+  echo "[pre-commit]   Ausfuehren mit: uv run megalinter run --runtimes auto"
+fi
+
+echo "[pre-commit] Alle Pre-Commit-Pruefungen bestanden."
+exit 0

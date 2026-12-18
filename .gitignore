@@ -1,0 +1,80 @@
+# Hinweis: Die Python- und Node-Blöcke sind nur relevant, wenn das Projekt
+# diese Ökosysteme nutzt. Sie schaden ansonsten nicht und können bleiben.
+
+# Lokale LLM-Konfiguration (siehe AGENTS.md, Abschnitt 3)
+#
+# Wichtig: `.opencode/*` statt `.opencode/`. Ignoriert ein Muster das
+# Verzeichnis selbst, steigt Git nicht hinein und die folgenden
+# Negationen können nicht wirken.
+#
+# `plugins/` und `commands/` sind portabel und werden versioniert.
+# `omoslim-free-model-config/` ist eine Ausnahme für Projekte, die diesen
+# Host-Skill mitliefern wollen; er pflegt die Modell-Konfiguration des
+# jeweiligen Rechners und ist für ein fremdes Setup nicht erforderlich.
+# Die mitgelieferte Kopie liegt unter
+# `.agents/skills/omoslim-free-model-config/`; der Pfad unter `.opencode/` ist
+# für Projekte reserviert, die den Skill dort installieren.
+.claude/
+.opencode/*
+!.opencode/oh-my-opencode-slim/
+!.opencode/plugins/
+!.opencode/commands/
+!.opencode/omoslim-free-model-config/
+CLAUDE.local.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# MegaLinter
+megalinter-reports/
+
+# Python / uv
+.venv/
+.ruff_cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Editoren und Betriebssystem
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+# Node
+node_modules/
+
+# Git-Worktrees
+worktrees/
+
+# Agent-Bus: Symlink auf die gemeinsame Ablage im Workroot, Laufzeitdaten
+.bus
+
+# Projekt-Temp
+.tmp/
+
+# Legacy-Projekt-Temp: alter Ablageort für Scratch-Dateien; ignoriert, damit
+# Reste nicht als untracked in git status auftauchen
+tmp/
+
+# Visual Companion des brainstorming-Skills: enthält Port und Session-Key
+.superpowers/
+
+# Projektlokal installierte Werkzeuge ohne Paketmanager (z. B. rust-analyzer,
+# jdtls, clangd); siehe docs/lsp.md
+.tools/
+
+# Robot Framework: Ausgaben der Akzeptanztests (log.html, report.html,
+# output.xml); siehe docs/robotframework-atdd.md
+reports/
+# Projektlokale oh-my-opencode-Konfiguration ist Teil des Projekts
+!.opencode/oh-my-opencode-slim.json
+.security/sentinel-allowlist.json

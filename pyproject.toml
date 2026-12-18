@@ -1,0 +1,59 @@
+# Optionale Projektkonfiguration für Python und Tooling.
+#
+# Diese Datei ist OPTIONAL: Ein Projekt ohne Python kann sie löschen. Die
+# Git-Hooks prüfen dann nichts Python-Spezifisches (ruff, commitizen).
+#
+# Ein Python-Projekt mit eigenem Paket ergänzt zusätzlich einen
+# [build-system]-Block und die Abhängigkeiten unter [project].dependencies
+# und erzeugt uv.lock anschließend mit `uv lock` neu.
+
+[project]
+# Platzhalter: Bei der Projektinitialisierung durch den echten Namen ersetzen.
+# Der Wert muss ein gültiger Paketname nach PEP 508 sein — Buchstaben, Ziffern,
+# '-', '_' und '.', beginnend und endend mit Buchstabe oder Ziffer. Ein
+# Platzhalter in doppelten geschweiften Klammern (Konvention: {{projektname}})
+# ist kein gültiger Name: uv bricht dann bei jedem projektlesenden Aufruf ab,
+# auch in Unterprojekten wie examples/atdd-pricing, weil es die pyproject.toml
+# der Wurzel mitliest.
+name = "projektname"
+# Die Version ist hier die einzige Quelle; commitizen liest sie per pep621.
+version = "0.1.0"
+description = "{{project_description}}"
+readme = "README.md"
+# Lizenzvorschlag: Das Projekt passt den Wert an oder entfernt das Feld.
+license = { text = "MIT" }
+# Das Projekt passt die unterstützte Python-Version an seine Umgebung an.
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 88
+# Bei abweichender Python-Version ebenfalls anpassen.
+target-version = "py311"
+# Fremde Skill-Dateien unter .agents/ nicht linten (nicht Teil des Projekts).
+extend-exclude = [".agents"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+]
+ignore = [
+    "E501",  # line too long (handled by formatter)
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+# Version kommt aus [project].version (PEP 621), keine zweite Quelle pflegen.
+version_provider = "pep621"
+tag_format = "v$version"
+update_changelog_on_bump = false
+annotated_tag = false

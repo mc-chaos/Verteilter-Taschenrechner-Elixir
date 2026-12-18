@@ -1,0 +1,21 @@
+# Eigenständiges Beispielprojekt: ATDD mit Robot Framework.
+#
+# Das Beispiel hat eine eigene pyproject.toml und uv.lock, damit das Template
+# an der Wurzel abhängigkeitsfrei bleibt. Ausführen aus dem Beispielverzeichnis:
+#
+#   cd examples/atdd-pricing
+#   uv sync
+#   uv run robot --pythonpath src -d reports tests/acceptance
+#
+# Details: docs/robotframework-atdd.md
+
+[project]
+name = "atdd-pricing-example"
+version = "0.1.0"
+description = "Beispiel für ATDD mit Robot Framework: Rabattberechnung"
+requires-python = ">=3.11"
+
+[dependency-groups]
+dev = [
+  "robotframework>=7.0",
+]
