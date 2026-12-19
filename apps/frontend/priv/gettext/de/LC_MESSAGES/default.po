@@ -24,3 +24,9 @@ msgstr "Ergebnis: %{result}"
 
 msgid "Error: %{message}"
 msgstr "Fehler: %{message}"
+
+msgid "Project"
+msgstr "Projekt"
+
+msgid "Stack"
+msgstr "Technologie"
