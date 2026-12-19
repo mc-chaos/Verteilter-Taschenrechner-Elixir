@@ -8,6 +8,8 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
 ### Added
 
 - Projektkontext in `README.md`, `docs/PROJECT.md`, `SECURITY.md` sowie den
@@ -156,9 +158,10 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   Aufruf abbrach — auch in Unterprojekten wie `examples/atdd-pricing`, weil es
   die Wurzel-`pyproject.toml` mitliest.
 
-*Hinweis: M1 ist ein Minor-Release (M0: 0.1.0). Der Bump auf 0.2.0 in der
-Versionsquelle (`pyproject.toml`) und der Tag gehören zum Release-Schritt,
-nicht zu diesem Eintrag.*
+*Hinweis: M1 ist ein Minor-Release (M0: 0.1.0). Die Versionsquelle `VERSION`
+und alle `mix.exs` tragen 0.2.0; die Herleitung der Version beschreibt
+`docs/release-notes.md`. Der Tag `v0.2.0` wird im Release-Schritt nach dem
+Merge gesetzt.*
 
 <!-- Das Projekt ergänzt hier seine Vergleichslinks, sobald es ein Remote gibt:
     [Unreleased]: https://example.com/compare/v1.0.0...HEAD -->
