@@ -34,6 +34,8 @@ defmodule Backend.Server do
   @busy_message "backend is busy, try again later"
   @db_unavailable "backend unreachable: database unavailable"
   @call_timeout 5_000
+  @db_retry_window 1_000
+  @db_retry_interval 50
 
   @doc """
   Submits a calculation.
@@ -239,17 +241,59 @@ defmodule Backend.Server do
   # `{:db_error, message}` tuple instead; the caller is answered with the
   # documented `{:error, message}` contract.
   defp safe_db(context, fun) do
+    deadline = System.monotonic_time(:millisecond) + @db_retry_window
+    safe_db_attempt(context, fun, deadline)
+  end
+
+  defp safe_db_attempt(context, fun, deadline) do
     try do
       fun.()
     rescue
       error in [DBConnection.ConnectionError, Postgrex.Error, RuntimeError] ->
-        db_failure(context, Exception.message(error))
+        handle_db_error(context, fun, deadline, error)
 
       error ->
         reraise error, __STACKTRACE__
     catch
       :exit, reason ->
-        db_failure(context, inspect(reason))
+        handle_db_exit(context, fun, deadline, reason)
+    end
+  end
+
+  defp handle_db_error(context, fun, deadline, error) do
+    if retryable_error?(error) do
+      retry_db(context, fun, deadline, Exception.message(error))
+    else
+      db_failure(context, Exception.message(error))
+    end
+  end
+
+  defp handle_db_exit(context, fun, deadline, reason) do
+    if retryable_exit?(reason) do
+      retry_db(context, fun, deadline, inspect(reason))
+    else
+      db_failure(context, inspect(reason))
+    end
+  end
+
+  # A pool that was just (re)started has no connection yet and drops the
+  # first checkout. That is transient: a short retry rides out the pool
+  # startup instead of reporting an outage that is already over.
+  defp retryable_error?(%DBConnection.ConnectionError{message: message}) do
+    String.contains?(message, ["connection not available", "request was dropped"])
+  end
+
+  defp retryable_error?(_error), do: false
+
+  defp retryable_exit?({_, {DBConnection.Holder, :checkout, _}}), do: true
+  defp retryable_exit?(_reason), do: false
+
+  defp retry_db(context, fun, deadline, reason) do
+    if System.monotonic_time(:millisecond) < deadline do
+      Process.sleep(@db_retry_interval)
+      safe_db_attempt(context, fun, deadline)
+    else
+      db_failure(context, reason)
     end
   end
 
