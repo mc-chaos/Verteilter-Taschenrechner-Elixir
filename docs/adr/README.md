@@ -92,6 +92,7 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 | [ADR-0003](ADR-0003-postgresql-history-store.md) | PostgreSQL as history store | `accepted` |
 | [ADR-0004](ADR-0004-redis-streams-result-channel.md) | Redis Streams as the result channel | `accepted` |
 | [ADR-0005](ADR-0005-otel-otlp-and-compose-topology.md) | OTel/OTLP export and the rootless Podman compose topology | `accepted` |
+| [ADR-0006](ADR-0006-calculation-status-and-errors.md) | Calculation status and errors on the row | `accepted` |
 
 ## Prozess
 

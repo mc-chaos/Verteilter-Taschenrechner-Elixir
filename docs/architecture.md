@@ -6,17 +6,22 @@
 
 The Distributed Calculator is an Elixir umbrella application with six apps:
 `frontend`, `backend`, `calc_add`, `calc_sub`, `calc_mul` and `calc_div`
-(`apps/`, umbrella version `0.1.0`). In the M1 path implemented so far, the
-browser talks to a Phoenix LiveView page in `frontend`; the LiveView calls
-`Backend.Server` on the separate `backend` BEAM node over Erlang
-distribution. The backend validates the input, dispatches to the matching
-`calc_*` module, persists the result in PostgreSQL and publishes it to a
-Redis Stream. The BEAM nodes talk to each other over Erlang distribution.
+(`apps/`, umbrella version `0.1.0`). In the M5 service layer the browser
+talks to `frontend`, which serves both a Phoenix LiveView page and an
+HTTP/JSON API. Both call `Backend.Server` on the separate `backend` BEAM node
+over Erlang distribution. The backend validates the input, writes a row with
+status `"pending"` to PostgreSQL, dispatches the job to the `calc_*` node for
+the operator over Erlang distribution, stores the result (`"completed"`) or
+the error (`"failed"`) on that row, and publishes a completed result to a
+Redis Stream. The frontend reads single results and the history from the
+backend's PostgreSQL store over Erlang distribution; it never talks to
+PostgreSQL or Redis directly.
 
-The HTTP/JSON API, the frontend reading the result stream, browser polling
-and per-user history are specified but not implemented yet; they are marked
-*planned* in this document. ADR-0001 keeps the external contract
-REST/JSON outside the cluster and Erlang distribution inside it.
+Still planned: browser polling of `GET /api/results/:id`, the frontend
+reading the result stream with `XREAD`, the bilingual UI and per-user
+history. Those are marked *planned* in this document. ADR-0001 keeps the
+external contract REST/JSON outside the cluster and Erlang distribution
+inside it.
 
 ## 2. Context and Goals
 
@@ -44,24 +49,26 @@ Distributed Calculator ──OTLP──▶ OTel collector
 
 ## 4. Containers and Components (C4 Level 2/3)
 
-| Container/Component | Responsibility | Technology | M1 status |
+| Container/Component | Responsibility | Technology | M5 status |
 |---------------------|----------------|------------|-----------|
-| frontend | Web UI, REST API, browser polling, XREAD from the stream | Phoenix LiveView, Elixir | Web UI at `/` implemented; REST API, polling and XREAD planned |
-| backend | Accept jobs, validate, dispatch, backpressure, persist | Elixir | Implemented |
+| frontend | Web UI, REST API, reads results and history from the backend's PostgreSQL store | Phoenix LiveView, Elixir | Web UI at `/` and the four API routes implemented; browser polling and `XREAD` planned |
+| backend | Accept jobs, validate, dispatch, backpressure, persist status and result | Elixir | Implemented |
 | calc_add | Add two integers, OTel span | Elixir (umbrella app) | Implemented; runs as its own compose service |
-| calc_sub | Subtract two integers | Elixir (umbrella app) | Implemented as a module; no separate compose service |
-| calc_mul | Multiply two integers | Elixir (umbrella app) | Implemented as a module; no separate compose service |
-| calc_div | Truncating integer division | Elixir (umbrella app) | Implemented as a module; no separate compose service |
-| PostgreSQL | Durable store of calculations | PostgreSQL 16 | Implemented; `calculations` table |
-| Redis | Result stream between backend and frontend | Redis 7 Streams | Implemented for `XADD`; `XREAD` in the frontend planned |
+| calc_sub | Subtract two integers | Elixir (umbrella app) | Implemented; runs as its own compose service |
+| calc_mul | Multiply two integers | Elixir (umbrella app) | Implemented; runs as its own compose service |
+| calc_div | Truncating integer division | Elixir (umbrella app) | Implemented; runs as its own compose service |
+| PostgreSQL | Durable store of calculations | PostgreSQL 16 | Implemented; `calculations` table with status and error |
+| Redis | Result stream between backend and consumers | Redis 7 Streams | Implemented for `XADD`; `XREAD` in the frontend planned |
 | otel-collector | Collect and export telemetry | OpenTelemetry Collector Contrib 0.114.0 | Implemented |
 | migrate | Apply database migrations once at startup | Ecto migrations | Planned; no compose service, migrations are applied manually |
 
-The frontend and backend are separate BEAM nodes in compose. `calc_add` is a
-third application node, but the M1 backend dispatch calls the calc modules
-inside its own umbrella node; moving the dispatch behind Erlang distribution
-is left for a later milestone (`Backend.Calculator` module doc). Node names
-and the shared cookie are configuration, not code; see
+The frontend and backend are separate BEAM nodes in compose. The four
+`calc_*` applications run as their own compose services, and the backend
+dispatch reaches them over Erlang distribution (`Backend.Calculator` reads the
+node per operator from `CALC_ADD_NODE`, `CALC_SUB_NODE`, `CALC_MUL_NODE` and
+`CALC_DIV_NODE`); without a configured node it serves the call locally, which
+keeps single-node tests working. Node names and the shared cookie are
+configuration, not code; see
 [ADR-0001](adr/ADR-0001-rest-frontend-erlang-distribution.md).
 
 ### Modules
@@ -70,16 +77,17 @@ and the shared cookie are configuration, not code; see
 |-----|--------|----------------|
 | frontend | `Frontend.Application` | Starts `Frontend.PubSub` and `Frontend.Endpoint` |
 | frontend | `Frontend.Endpoint` | Phoenix endpoint: LiveView socket `/live`, static vendor assets, session |
-| frontend | `Frontend.Router` | Browser pipeline and `live "/"`, `Frontend.CalculatorLive` |
+| frontend | `Frontend.Router` | Browser pipeline and `live "/"`; API pipeline with `POST /api/calculate`, `GET /api/results/:id`, `GET /api/history`, `GET /api/health` |
+| frontend | `Frontend.ApiController` | JSON API: 202/400/404/503 for calculations, results, history and health |
 | frontend | `Frontend.CalculatorLive` | Calculator form (two operands, one operator), result and error display |
-| frontend | `Frontend.BackendClient` | `:rpc.call/5` to `Backend.Server.calculate/4`, OTel span `frontend.backend_call`, 4500 ms default timeout |
+| frontend | `Frontend.BackendClient` | `:rpc.call/5` to `Backend.Server`, `Backend.Validation`, `Backend.Calculations`; OTel span `frontend.backend_call`, 4500 ms default timeout |
 | frontend | `Frontend.Layouts` | HTML layouts |
 | backend | `Backend.Application` | Starts `Backend.TaskSupervisor`, `Backend.Server`, and outside tests `Backend.Repo` and the Redix connection |
-| backend | `Backend.Server` | GenServer: validation, bounded worker pool, dispatch, persist, publish |
+| backend | `Backend.Server` | GenServer: validation, bounded worker pool, dispatch, persist status, publish |
 | backend | `Backend.Validation` | Operand/operator validation, zero and division-by-zero rejection |
-| backend | `Backend.Calculator` | `dispatch/3` to `CalcAdd`, `CalcSub`, `CalcMul`, `CalcDiv` |
-| backend | `Backend.Calculations` | `persist/2` via `Backend.Repo` |
-| backend | `Backend.Calculation` | Ecto schema of the `calculations` table |
+| backend | `Backend.Calculator` | `dispatch/3` to the `calc_*` node for the operator (Erlang distribution), local fallback |
+| backend | `Backend.Calculations` | `accept/1`, `complete/2`, `fail/2`, `get/1` and `history/1` via `Backend.Repo` |
+| backend | `Backend.Calculation` | Ecto schema of the `calculations` table with `status` and `error` |
 | backend | `Backend.Repo` | Ecto repository (PostgreSQL) |
 | backend | `Backend.Redis` | `XADD calculations:results` via `Backend.RedisConnection` |
 | backend | `Backend.Job` | Struct of a validated job (correlation ID, operands, operator, traceparent) |
@@ -92,20 +100,29 @@ and the shared cookie are configuration, not code; see
 ## 5. Data Model
 
 - **Table:** `calculations`
-  (`apps/backend/priv/repo/migrations/20261219000000_create_calculations.exs`).
+  (`apps/backend/priv/repo/migrations/20261219000000_create_calculations.exs`
+  plus `20261219010000_add_status_and_error_to_calculations.exs`).
 - **Columns:** `id` (`uuid`, primary key, the correlation ID), `left_operand`
   (`text`, not null), `right_operand` (`text`, not null), `operator` (`text`,
-  not null), `result` (`text`, not null), `inserted_at` (`timestamptz`, not
+  not null), `result` (`text`, nullable), `status` (`text`, not null, default
+  `"pending"`), `error` (`text`, nullable), `inserted_at` (`timestamptz`, not
   null).
 - **Types:** operands and result are stored as text because they are
   arbitrary-precision integers of up to 100 digits.
 - **Uniqueness:** the correlation ID is the primary key, so a repeated ID
   cannot create a second row. There is no separate unique index.
-- **Errors:** there is no `error` column in M1. Only successful calculations
-  are stored; a validation error is returned to the LiveView and stores
-  nothing.
+- **Status model:** a row is inserted when a job is accepted, with
+  `status = "pending"` and no result. The worker marks it `"completed"` with
+  the result, or `"failed"` with the error message. The changeset allows only
+  these three values and requires a result for `"completed"` and an error for
+  `"failed"` (`Backend.Calculation`). `result` is therefore nullable: the
+  original migration declared it `NOT NULL`, the second migration relaxes it.
+  See [ADR-0006](adr/ADR-0006-calculation-status-and-errors.md).
+- **Errors:** a validation error is rejected before a job exists and stores
+  nothing. A failure after acceptance (unreachable calc node, persist or
+  publish error) stays in the table as a `"failed"` row with its message.
 - **Relationships:** one row per accepted calculation; history is a query
-  over rows. M11 adds a user reference (see
+  over rows, newest first, limited to 10. M11 adds a user reference (see
   [ADR-0002](adr/ADR-0002-auth-at-m11-rauthy.md), and
   [ADR-0003](adr/ADR-0003-postgresql-history-store.md) for PostgreSQL as the
   history store).
@@ -114,42 +131,55 @@ and the shared cookie are configuration, not code; see
 
 ## 6. Interfaces
 
-| Interface | Type | Description | M1 status |
+| Interface | Type | Description | M5 status |
 |-----------|------|-------------|-----------|
 | Browser ↔ frontend (LiveView) | HTML/WebSocket | LiveView page `/`, socket `/live`; form submit `phx-submit="calculate"` | Implemented |
-| `POST /api/calculate` | HTTP/JSON | Submit an expression; 202 with a UUIDv4 correlation ID, 400 on invalid input | Planned |
-| `GET /api/results/:id` | HTTP/JSON | Result for a correlation ID | Planned |
-| `GET /api/history` | HTTP/JSON | Last 10 results, newest first, current result excluded | Planned |
-| `GET /api/health` | HTTP/JSON | Health of the stack | Planned |
-| frontend → backend | Erlang distribution | `:rpc.call/5` on `Backend.Server.calculate/4` with `left`, `right`, `operator`, `traceparent` | Implemented |
-| backend ↔ calc_* | In-process call | `Backend.Calculator.dispatch/3` calls the `calc_*` modules in the same umbrella node | Implemented; distribution planned |
-| backend → PostgreSQL | TCP/SQL | Persist before publishing | Implemented |
-| backend → Redis | RESP | `XADD calculations:results` | Implemented |
-| frontend ← Redis | RESP | `XREAD` results | Planned |
+| `POST /api/calculate` | HTTP/JSON | Submit an expression; 202 `{"id": uuid, "status": "accepted"}`, 400 on invalid input, 503 when the backend is busy or unreachable | Implemented |
+| `GET /api/results/:id` | HTTP/JSON | One row from PostgreSQL as JSON; 404 for an unknown ID, 503 when the backend is unreachable | Implemented |
+| `GET /api/history` | HTTP/JSON | Last 10 entries, newest first; optional `?id=` excludes that row | Implemented |
+| `GET /api/health` | HTTP/JSON | `{"status": "ok"}`, liveness of the web node, no authentication | Implemented |
+| frontend → backend | Erlang distribution | `:rpc.call/5` on `Backend.Server.calculate/4` with `left`, `right`, `operator`, `traceparent`; also `Backend.Validation.validate/3` and `Backend.Calculations.get/1`, `history/1` | Implemented |
+| backend ↔ calc_* | Erlang distribution | `Backend.Calculator.dispatch/3` calls the `calc_*` module on the operator's node (`CALC_*_NODE`), local fallback | Implemented |
+| backend → PostgreSQL | TCP/SQL | Accept (insert `pending`), complete or fail the row before publishing | Implemented |
+| backend → Redis | RESP | `XADD calculations:results` for completed results | Implemented |
+| frontend ← Redis | RESP | `XREAD` results | Planned; the frontend reads PostgreSQL instead |
 
-Request flow in M1:
+The JSON responses for a result or history row carry `id`, `left`, `right`,
+`operator`, `status`, `result`, `error` and `inserted_at`
+(`Backend.Calculations`). The API maps a backend error message that starts
+with `"backend is busy"`, `"backend unreachable"` or `"could not"` to 503 and
+every other message to 400 (`Frontend.ApiController`).
+
+Request flow in M5:
 
 ```text
 Browser ──LiveView form (phx-submit)──▶ Frontend.CalculatorLive
-Frontend.CalculatorLive ──Frontend.BackendClient──▶ :rpc.call/5
+Browser ──HTTP/JSON──▶ Frontend.ApiController (POST /api/calculate, GET /api/results/:id, /api/history, /api/health)
+Frontend.* ──Frontend.BackendClient──▶ :rpc.call/5
 frontend node ──Erlang distribution──▶ Backend.Server.calculate/4 (backend node)
 Backend.Server ──Backend.Validation.validate/3──▶ {:ok, operands} | {:error, message}
-Backend.Server worker ──Backend.Calculator.dispatch/3──▶ CalcAdd | CalcSub | CalcMul | CalcDiv
-Backend.Server worker ──Backend.Calculations.persist/2──▶ PostgreSQL   (commit first)
-Backend.Server worker ──Backend.Redis.publish/2──▶ Redis Stream calculations:results
-Backend.Server ──{:ok, %{id, result}} | {:error, message}──▶ LiveView
+Backend.Server ──Backend.Calculations.accept/1──▶ PostgreSQL   (INSERT status "pending")
+Backend.Server worker ──Backend.Calculator.dispatch/3──▶ calc_* node over Erlang distribution
+Backend.Server worker ──Backend.Calculations.complete/fail──▶ PostgreSQL   (status "completed" | "failed")
+Backend.Server worker ──Backend.Redis.publish/2──▶ Redis Stream calculations:results (completed only)
+Backend.Server ──{:ok, %{id, result}} | {:error, message}──▶ LiveView / API controller
+Frontend.ApiController ──BackendClient.result/history──▶ Backend.Calculations.get/history ──▶ PostgreSQL
 ```
 
-Because `:rpc.call/5` returns synchronously, the M1 LiveView shows the result
-or the error without polling. The planned flow adds browser polling
-(`GET /api/results/:id`, every 500 ms, 5 s timeout) and `XREAD` for the HTTP
-API.
+Because `:rpc.call/5` returns synchronously, the LiveView shows the result or
+the error without polling. The API returns the correlation ID from `POST
+/api/calculate` and the caller fetches the row from `GET /api/results/:id`;
+the frontend serving that row does not poll either, it reads PostgreSQL.
+Browser polling of the result endpoint (every 500 ms, 5 s timeout) and
+`XREAD` for the UI are still planned.
 
-**Bounded worker pool:** `Backend.Server` runs at most 2 jobs at the same
-time (`@max_workers 2`) and keeps up to 128 jobs waiting; a job beyond that
-is answered with `{:error, "backend is busy, try again later"}`. The
-specification targets 16 workers and 128 pending jobs (SPECS NFR-001/NFR-002);
-M1 runs 2 workers.
+**Bounded worker pool:** `Backend.Server` runs at most 16 jobs at the same time
+(`@default_max_workers 16`, overridable with `BACKEND_MAX_WORKERS`) and keeps
+up to 128 jobs waiting (`@default_max_pending 128`, `BACKEND_MAX_PENDING`); a
+job beyond that is answered with `{:error, "backend is busy, try again later"}`,
+which the API returns as HTTP 503. This meets SPECS NFR-001/NFR-002. The
+pending row is written only for a job that is really accepted; a rejected
+request leaves no row behind.
 
 **Validation:** an operand must be an integer with at most 100 digits and must
 not be zero; the operator must be one of `+`, `-`, `*`, `/`; a zero divisor is
@@ -157,13 +187,16 @@ rejected. Rejections carry a message naming the field.
 
 ## 7. Deployment and Operations
 
-The M1 runtime topology is defined by `podman-compose.yml`:
+The M5 runtime topology is defined by `podman-compose.yml`:
 
 | Service | Image | Networks | Notes |
 |---------|-------|----------|-------|
 | `frontend` | `localhost/vt-elixir-frontend:0.1.0` (built) | `edge_net`, `app_net` | Only published port `127.0.0.1:${WEBUI_PORT:-8090}:4000`; hostname `frontend`; `RELEASE_NODE=frontend@frontend` |
-| `backend` | `localhost/vt-elixir-backend:0.1.0` (built) | `core_net`, `app_net` | Hostname `backend`; `RELEASE_NODE=backend@backend`; waits for healthy `db` and `mq` |
+| `backend` | `localhost/vt-elixir-backend:0.1.0` (built) | `core_net`, `app_net` | Hostname `backend`; `RELEASE_NODE=backend@backend`; waits for healthy `db` and `mq`; `CALC_*_NODE` per operator |
 | `calc_add` | `localhost/vt-elixir-calc-add:0.1.0` (built) | `app_net` | Hostname `calc-add`; `RELEASE_NODE=calc_add@calc-add` |
+| `calc_sub` | `localhost/vt-elixir-calc-sub:0.1.0` (built) | `app_net` | Hostname `calc-sub`; `RELEASE_NODE=calc_sub@calc-sub` |
+| `calc_mul` | `localhost/vt-elixir-calc-mul:0.1.0` (built) | `app_net` | Hostname `calc-mul`; `RELEASE_NODE=calc_mul@calc-mul` |
+| `calc_div` | `localhost/vt-elixir-calc-div:0.1.0` (built) | `app_net` | Hostname `calc-div`; `RELEASE_NODE=calc_div@calc-div` |
 | `db` | `postgres:16-alpine` | `core_net` | Volume `pgdata` |
 | `mq` | `redis:7-alpine` | `core_net` | Persistence off (`--save "" --appendonly no`) |
 | `otel-collector` | `opentelemetry-collector-contrib:0.114.0` | `app_net`, `core_net` | Config `config/otel-collector.yaml` |
@@ -172,13 +205,14 @@ The M1 runtime topology is defined by `podman-compose.yml`:
   are internal. The frontend never sees the database or the queue.
 - **Distribution:** all application nodes share `RELEASE_COOKIE` and use
   short names (`RELEASE_DISTRIBUTION=sname`) resolved by compose DNS; the
-  frontend targets the backend via `BACKEND_NODE`, which equals the backend's
-  own `RELEASE_NODE`.
+  frontend targets the backend via `BACKEND_NODE`, the backend targets each
+  operation node via `CALC_ADD_NODE`, `CALC_SUB_NODE`, `CALC_MUL_NODE` and
+  `CALC_DIV_NODE`.
 - **Configuration:** database, Redis, port, node names and OTLP endpoint come
   from the environment (`podman-compose` reads `.env`); the repository only
   carries placeholders in `config/env-template`. Defaults are in
   `config/runtime.exs`.
-- **Startup:** there is no `migrate` service in M1. The database starts empty
+- **Startup:** there is still no `migrate` service. The database starts empty
   and migrations are applied once against the running backend container
   (`Ecto.Migrator`, command in the compose header).
 - **Hardening:** pinned image tags, read-only root filesystem, `/tmp` as
@@ -186,8 +220,8 @@ The M1 runtime topology is defined by `podman-compose.yml`:
 - **Observability:** see [observability.md](observability.md). OTel/OTLP is
   used from the start; the exporter uses gRPC to `otel-collector:4317`
   (`http://localhost:4317` locally). Service names are `frontend`, `backend`,
-  `calc_add`. Logs carry the correlation ID and the trace ID where a span
-  exists.
+  `calc_add`, `calc_sub`, `calc_mul` and `calc_div`. Logs carry the
+  correlation ID and the trace ID where a span exists.
 
 ## 8. Cross-Cutting Concerns
 
@@ -196,10 +230,12 @@ The M1 runtime topology is defined by `podman-compose.yml`:
   authentication before M11. See [threat-model.md](threat-model.md) and
   [security.md](security.md).
 - **Error handling:** invalid input is rejected by `Backend.Validation`
-  before any job exists; the LiveView shows the message (HTTP 400 is planned
-  with the API). A full queue returns an error message (HTTP 503 planned). A
-  persistence error is returned as `{:error, message}`; the M1 schema stores
-  no error rows.
+  before any job exists; the LiveView shows the message and the API returns
+  HTTP 400. A full queue returns `"backend is busy, try again later"` (HTTP
+  503), an unreachable backend also 503, and an unknown result ID 404. A
+  failure after acceptance (unreachable calc node, persist or publish error)
+  is stored as a `"failed"` row with its message; a completed result is
+  published to the stream, a failed one is not.
 - **Trace propagation:** `Frontend.BackendClient` starts a span, injects the
   W3C trace context and passes it as the `traceparent` RPC argument;
   `Backend.Telemetry` extracts it in the worker process and the `calc_*`
@@ -214,6 +250,9 @@ The M1 runtime topology is defined by `podman-compose.yml`:
 - [ADR-0001: REST/JSON at the edge, Erlang distribution inside](adr/ADR-0001-rest-frontend-erlang-distribution.md)
 - [ADR-0002: Authentication at M11 with Rauthy](adr/ADR-0002-auth-at-m11-rauthy.md)
 - [ADR-0003: PostgreSQL as history store](adr/ADR-0003-postgresql-history-store.md)
+- [ADR-0004: Redis Streams as the result channel](adr/ADR-0004-redis-streams-result-channel.md)
+- [ADR-0005: OTel/OTLP export and the rootless Podman compose topology](adr/ADR-0005-otel-otlp-and-compose-topology.md)
+- [ADR-0006: Calculation status and errors on the row](adr/ADR-0006-calculation-status-and-errors.md)
 - Index: [docs/adr/README.md](adr/README.md)
 
 ## 10. Open Questions
@@ -221,11 +260,12 @@ The M1 runtime topology is defined by `podman-compose.yml`:
 - [x] How the calc nodes are named and discovered in the compose network:
       compose DNS with explicit hostnames and short names
       (`RELEASE_NODE=<name>@<hostname>`, section 7).
-- [ ] When the calc dispatch moves from in-process calls to Erlang
-      distribution (`Backend.Calculator` module doc names it as a later
-      milestone).
-- [ ] When the HTTP/JSON API, frontend `XREAD` and browser polling replace
-      the synchronous LiveView path.
+- [x] When the calc dispatch moves from in-process calls to Erlang
+      distribution: done in M5 (`Backend.Calculator` dispatches to the
+      `calc_*` nodes).
+- [ ] When browser polling and frontend `XREAD` replace the synchronous path
+      for the web UI. The HTTP API exists; the UI still returns the RPC answer
+      directly.
 
 ## 11. References
 

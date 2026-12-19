@@ -12,8 +12,8 @@ split into web, queue, worker and persistence parts.
   HTTP/JSON API, asynchronous calculation, result history, health reporting,
   local containerized deployment and observability.
 - **Version:** `0.0.0` (see `VERSION`)
-- **Status:** accepted for M0. The M1 path is recorded in section 4; later
-  milestones refine the remaining details.
+- **Status:** accepted for M0. The M5 service layer is recorded in section 4;
+  later milestones refine the remaining details.
 
 ## 2. Summary
 
@@ -45,21 +45,23 @@ history.
 
 ## 4. Functional Requirements
 
-The **M1 status** column records the implemented state after M1:
+The **M5 status** column records the implemented state of the service layer:
 
 - **tested** — implemented and covered by an automated test.
 - **implemented** — present in the code, not covered by an automated test.
 - **partial** — part of the requirement exists; the rest is planned.
 - **planned** — not implemented yet.
 
-The two tests that cover behavior are the ExUnit integration test
+The automated tests are the ExUnit integration test
 `apps/frontend/test/frontend/calculator_live_test.exs` (LiveView form through
-the real `Backend.Server` and `CalcAdd`, PostgreSQL and the Redis stream) and
-the Playwright test `test/e2e/tests/calculator.spec.js` (browser against the
-compose stack). Both exercise `2 + 3`; no other requirement has a dedicated
-test yet.
+the real `Backend.Server` and `CalcAdd`, PostgreSQL and the Redis stream), the
+ExUnit acceptance test
+`apps/frontend/test/frontend/api_controller_acceptance_test.exs` (HTTP/JSON
+API: 202, 400, 503, history, result 404 and failed status/error) and the
+Playwright test `test/e2e/tests/calculator.spec.js` (browser against the
+compose stack). Requirements without a dedicated test stay `implemented`.
 
-| ID | Requirement | Priority | Acceptance criterion | M1 status |
+| ID | Requirement | Priority | Acceptance criterion | M5 status |
 |----|-------------|----------|----------------------|-----------|
 | FR-001 | Addition of two integers | must | `+` returns the exact sum | tested |
 | FR-002 | Subtraction of two integers | must | `-` returns the exact difference | implemented |
@@ -69,37 +71,37 @@ test yet.
 | FR-006 | Zero as operand is invalid | must | an operand `0` is rejected, including as divisor | implemented |
 | FR-007 | Operand length limit | must | an operand with more than 100 digits is rejected | implemented |
 | FR-008 | Zero as result is valid | must | `3 - 3` returns `0` and is a success | implemented |
-| FR-009 | Invalid input rejected | must | HTTP 400 with a clear message; no queue job, no DB entry | partial: the message is shown in the LiveView and nothing is stored; HTTP 400 needs the API |
-| FR-010 | Submit a calculation | must | `POST /api/calculate` returns 202 with a UUIDv4 correlation ID | planned as HTTP; the LiveView form is the M1 submit path |
-| FR-011 | Fetch a result | must | `GET /api/results/:id` returns the result for the ID | planned |
-| FR-012 | Fetch history | must | `GET /api/history` returns the last 10 entries, newest first | planned as API; history is the `calculations` table |
-| FR-013 | Health endpoint | must | `GET /api/health` reports service health | planned |
-| FR-014 | Idempotent retry | must | a retry with the same correlation ID returns the same result and creates no second DB row | partial: the correlation ID is the primary key, so a second row is impossible; the M1 UI generates a new ID per submit and has no retry path |
-| FR-015 | Backpressure | must | the backend runs 16 parallel workers with 128 pending jobs and answers 503 when full | implemented with 2 workers and 128 pending jobs; the pool is bounded; 16 workers and HTTP 503 are planned |
-| FR-016 | Durable ordering | must | a result is persisted to PostgreSQL before it is published to Redis Streams | implemented (persist, then publish); the integration test checks both the row and the stream entry |
-| FR-017 | History across restarts | must | history survives a restart because it is read from PostgreSQL | partial: rows persist in PostgreSQL; there is no history API or UI |
+| FR-009 | Invalid input rejected | must | HTTP 400 with a clear message; no queue job, no DB entry | tested: HTTP 400, message, no row, no stream entry |
+| FR-010 | Submit a calculation | must | `POST /api/calculate` returns 202 with a UUIDv4 correlation ID | tested: 202 `{"id", "status": "accepted"}` |
+| FR-011 | Fetch a result | must | `GET /api/results/:id` returns the result for the ID | tested: 200 with the row, 404 for unknown or malformed ID |
+| FR-012 | Fetch history | must | `GET /api/history` returns the last 10 entries, newest first | tested: 10 rows, newest first, `?id=` excluded |
+| FR-013 | Health endpoint | must | `GET /api/health` reports service health | implemented: `{"status": "ok"}`, liveness of the web node |
+| FR-014 | Idempotent retry | must | a retry with the same correlation ID returns the same result and creates no second DB row | partial: the correlation ID is the primary key, so a second row is impossible, but the backend generates the ID per job and the API has no retry path |
+| FR-015 | Backpressure | must | the backend runs 16 parallel workers with 128 pending jobs and answers 503 when full | implemented: 16/128 are the defaults (`BACKEND_MAX_WORKERS`, `BACKEND_MAX_PENDING`); the 503 path is tested |
+| FR-016 | Durable ordering | must | a result is persisted to PostgreSQL before it is published to Redis Streams | implemented: the row is completed before the publish (`Backend.Server`); the integration test checks both the row and the stream entry |
+| FR-017 | History across restarts | must | history survives a restart because it is read from PostgreSQL | implemented: `GET /api/history` reads PostgreSQL; a restart test is missing |
 | FR-018 | Bilingual UI | should | the web UI has an EN/DE toggle, default English | planned |
 
 ### Input validation rules
 
 An operand is an integer written as optional sign and digits. It is invalid if
-it is `0`, if it has more than 100 digits, or if it is not an integer. In M1
+it is `0`, if it has more than 100 digits, or if it is not an integer.
 `Backend.Validation` rejects it with a message naming the offending field; the
-LiveView displays that message and no queue job and no database entry are
-created. HTTP 400 for the same rejection is part of the planned HTTP API.
+LiveView displays that message, the API answers HTTP 400, and no queue job and
+no database entry are created.
 
 Division truncates toward zero: `7 / 2 = 3` and `-7 / 2 = -3`. The result `0`
 is valid.
 
 ## 5. Non-Functional Requirements
 
-| ID | Requirement | Category | Target | M1 status |
+| ID | Requirement | Category | Target | M5 status |
 |----|-------------|----------|--------|-----------|
-| NFR-001 | Parallel calculation | capacity | 16 workers | 2 workers implemented |
-| NFR-002 | Pending queue | capacity | 128 jobs, then 503 | 128 pending implemented; HTTP 503 planned |
-| NFR-003 | Browser poll interval | latency | every 500 ms | planned |
-| NFR-004 | Poll timeout | latency | 5 s | planned; the M1 RPC timeout is 4500 ms to stay within the budget |
-| NFR-005 | Traceability | observability | OTel/OTLP traces across all components | implemented for frontend, backend, calc_add |
+| NFR-001 | Parallel calculation | capacity | 16 workers | implemented: 16 is the default (`BACKEND_MAX_WORKERS`) |
+| NFR-002 | Pending queue | capacity | 128 jobs, then 503 | implemented: 128 pending default (`BACKEND_MAX_PENDING`); 503 tested |
+| NFR-003 | Browser poll interval | latency | every 500 ms | planned: the UI shows the synchronous RPC answer |
+| NFR-004 | Poll timeout | latency | 5 s | planned; the RPC timeout is 4500 ms to stay within the budget |
+| NFR-005 | Traceability | observability | OTel/OTLP traces across all components | implemented for frontend, backend and the `calc_*` apps |
 | NFR-006 | Correlation in logs | observability | every log line carries the correlation ID | implemented via Logger metadata |
 | NFR-007 | Single host exposure | security | only the web UI listens on loopback | implemented in `podman-compose.yml` |
 
@@ -120,8 +122,9 @@ User stories use sequential IDs `US-001`, `US-002`, and so on.
 - **Epic:** TASK-4 (no dedicated epic exists yet)
 - **Implementing tasks:** tracked in the backlog; the requirement status is in
   section 4.
-- **M1 note:** the LiveView form submits the expression and shows the result
-  or the error without the HTTP API; polling is planned.
+- **M5 note:** the HTTP API implements the submit and fetch endpoints; the
+  LiveView form submits the expression and shows the result or the error
+  without polling.
 
 ### US-002: See history
 
@@ -135,8 +138,8 @@ User stories use sequential IDs `US-001`, `US-002`, and so on.
 - **Epic:** TASK-4 (no dedicated epic exists yet)
 - **Implementing tasks:** tracked in the backlog; the requirement status is in
   section 4.
-- **M1 note:** there is no history list in the UI; the rows are stored in the
-  `calculations` table and asserted by the integration and e2e tests.
+- **M5 note:** `GET /api/history` returns the rows from the `calculations`
+  table; the web UI has no history list yet.
 
 ### US-003: Check health
 
@@ -149,19 +152,22 @@ User stories use sequential IDs `US-001`, `US-002`, and so on.
 - **Epic:** TASK-4 (no dedicated epic exists yet)
 - **Implementing tasks:** tracked in the backlog; the requirement status is in
   section 4.
-- **M1 note:** no health endpoint exists yet; container restart policies cover
-  crashes in the compose stack.
+- **M5 note:** `GET /api/health` answers `{"status": "ok"}` for the web node;
+  it does not probe the backend, database or collector.
 
 ## 7. Interfaces and Data
 
 - **Interfaces:** see [architecture.md](architecture.md), section 6.
 - **Data model:** a `calculations` table holds the correlation ID (uuid
-  primary key), the operands as text, the operator, the result as text, and a
-  timestamp (`inserted_at`). There is no error column in M1; only successful
-  calculations are stored. The correlation ID is the idempotency key. History
-  is a query over this table, ordered by timestamp descending, limited to 10
-  rows; the query and its API are planned, the rows already exist. The data
-  model is extended for per-user history in M11 (see
+  primary key), the operands as text, the operator, a nullable result as text,
+  a `status` (`pending`, `completed`, `failed`), a nullable `error` message and
+  a timestamp (`inserted_at`). The row is written when the job is accepted and
+  updated when it completes or fails; `result` is required for `completed`,
+  `error` for `failed` ([ADR-0006](adr/ADR-0006-calculation-status-and-errors.md)).
+  The correlation ID is the idempotency key. History is a query over this
+  table, ordered by timestamp descending, limited to 10 rows, served by
+  `GET /api/history`; `GET /api/results/:id` reads one row. The data model is
+  extended for per-user history in M11 (see
   [ADR-0002](adr/ADR-0002-auth-at-m11-rauthy.md)). Exact schema:
   [architecture.md](architecture.md) section 5.
 
@@ -181,26 +187,28 @@ User stories use sequential IDs `US-001`, `US-002`, and so on.
 - [ ] A trace for one calculation spans browser request, backend, calc
       service, database and stream.
 
-M1 evidence: only the `2 + 3` path is covered by tests (section 4). The
-trace spans frontend, backend and calc_add; the criterion stays open until
-the remaining `must` requirements are tested.
+M5 evidence: the API acceptance test covers submit, result, 400, 503 and
+history; the `2 + 3` path is also covered end to end (section 4). The trace
+spans frontend, backend and the `calc_*` app; FR-002 to FR-008, FR-013, FR-014
+and FR-017 still lack dedicated tests.
 
 ## 10. Open Questions
 
-- [x] Wire format of the calculation request. Settled for the M1 path: the
-      frontend calls the backend with an Erlang term over Erlang distribution
-      (`:rpc.call/5` on `Backend.Server.calculate/4` with `left`, `right`,
-      `operator` and `traceparent`); the backend calls the `calc_*` app in the
-      same umbrella directly. The external interface is HTTP/JSON, specified
-      in [architecture.md](architecture.md) section 6.
-- [ ] Exact JSON field names and response shape of the HTTP API. Not fixed
-      yet: the M1 UI uses the LiveView form and no HTTP route is implemented.
-      The endpoint list is in [architecture.md](architecture.md) section 6.
-- [ ] Final worker count. The specification targets 16 workers (NFR-001);
-      M1 runs 2 (`Backend.Server`). The value is settled in a later milestone.
-- [ ] Result delivery to the frontend. M1 returns the result synchronously
-      over `:rpc.call/5`; whether the HTTP API path uses browser polling and
-      `XREAD` from the Redis stream is decided with the API.
+- [x] Wire format of the calculation request. Settled: the frontend calls the
+      backend with an Erlang term over Erlang distribution (`:rpc.call/5` on
+      `Backend.Server.calculate/4` with `left`, `right`, `operator` and
+      `traceparent`); the backend calls the `calc_*` node over the same
+      distribution. The external interface is HTTP/JSON
+      ([architecture.md](architecture.md) section 6).
+- [x] Exact JSON field names and response shape of the HTTP API. The request is
+      `{"left", "right", "operator"}`; a result or history row carries `id`,
+      `left`, `right`, `operator`, `status`, `result`, `error`,
+      `inserted_at` ([architecture.md](architecture.md) section 6).
+- [x] Final worker count. 16 workers and 128 pending jobs are the defaults
+      (NFR-001/NFR-002, `Backend.Server`).
+- [ ] Result delivery to the UI. The HTTP result endpoint reads
+      PostgreSQL via the backend; whether the web UI switches from the
+      synchronous RPC answer to browser polling and `XREAD` is still open.
 - [x] Milestone content. Status is tracked in [PROJECT.md](PROJECT.md)
       section 11; the scope of each milestone is maintained in the backlog,
       not in this specification.
@@ -219,3 +227,4 @@ the remaining `must` requirements are tested.
 |------|---------|--------|--------|
 | 2026-12-18 | 0.0.0 | Initial specification for M0 | governance |
 | 2026-12-19 | 0.0.0 | Record the implemented M1 path and reconcile requirements with code and tests | governance |
+| 2026-12-19 | 0.0.0 | Record the M5 service layer: HTTP API, status/error model, distributed dispatch, 16/128 defaults | governance |
