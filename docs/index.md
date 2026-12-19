@@ -20,8 +20,8 @@ Index und auf `docs/PROJECT.md`.
 | Qualität | [quality.md](quality.md) | Hooks und sprachneutrale Qualitätsprüfungen |
 | Tests | [testing.md](testing.md) | Teststrategie und Testnachweise |
 | Sicherheit | [security.md](security.md) | Sicherheitsregeln |
-| Abnahme-Katalog | [abnahme.md](abnahme.md) | Generischer Abnahme-Katalog mit Projektparametern |
-| Abnahme-Bericht | [abnahme-bericht.md](abnahme-bericht.md) | Ausgefüllte Abnahme für M7 mit Nachweisen |
+| Abnahme | [abnahme.md](abnahme.md) | Ausgefüllte Abnahme für M7: Parameter, AB1–AB7, FR-Matrix, Nachweise und Voten (Single Source of Truth) |
+| Abnahme-Bericht (Weiterleitung) | [abnahme-bericht.md](abnahme-bericht.md) | Weiterleitung auf abnahme.md, ohne eigenen Inhalt |
 | Threat-Model | [threat-model.md](threat-model.md) | Bedrohungen je Komponente (STRIDE) |
 | Projektdokumentation | [PROJECT.md](PROJECT.md) | Projektübersicht (Zielbild, Scope, Architektur) |
 | Architektur | [architecture.md](architecture.md) | Architektur-Grundgerüst (C4, Schnittstellen) |
