@@ -131,6 +131,13 @@ services:
       - --config=/etc/otelcol-contrib/otel-collector.yaml
     volumes:
       - ./config/otel-collector.yaml:/etc/otelcol-contrib/otel-collector.yaml:ro,Z
+      # Host-visible telemetry sink for E2E assertions: the collector's file
+      # exporter writes traces.jsonl, metrics.jsonl and logs.jsonl here.
+      # `.tmp/` is gitignored. `U` makes the mounted directory writable for
+      # the collector's user (10001:10001) under rootless podman; create it
+      # first with `mkdir -p .tmp/otel-sink`. Read the files as the host user;
+      # clean them with `podman unshare rm -rf .tmp/otel-sink`.
+      - ./.tmp/otel-sink:/var/lib/otel-sink:Z,U
     networks:
       # Receives OTLP from all application nodes (app_net) and from the
       # backend (core_net).
