@@ -20,7 +20,7 @@ under `docs/` are reachable from here. The README links to this index and to
 | Quality | [quality.md](quality.md) | Hooks and language-neutral quality checks |
 | Tests | [testing.md](testing.md) | Test strategy and test evidence |
 | Security | [security.md](security.md) | Security rules |
-| Acceptance | [abnahme.md](abnahme.md) | Completed acceptance for M7: parameters, AB1–AB7, FR matrix, evidence and votes (single source of truth) |
+| Acceptance | [abnahme.md](abnahme.md) | Acceptance catalog and report for the current state: parameters, AB1–AB7, FR matrix, reproducible evidence and pending votes (single source of truth) |
 | Acceptance report (redirect) | [abnahme-bericht.md](abnahme-bericht.md) | Redirect to abnahme.md, without its own content |
 | Threat model | [threat-model.md](threat-model.md) | Threats per component (STRIDE) |
 | Project documentation | [PROJECT.md](PROJECT.md) | Project overview (target picture, scope, architecture) |
