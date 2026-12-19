@@ -21,6 +21,20 @@ defmodule Frontend.Endpoint do
   plug Plug.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
+  # LiveView client assets. The project deliberately has no node/esbuild
+  # pipeline, so the browser builds shipped inside the dependencies are
+  # served directly from their priv/static. `from: {app, path}` resolves the
+  # app's priv directory, which also works from a release.
+  plug Plug.Static,
+    at: "/assets/vendor",
+    from: {:phoenix, "priv/static"},
+    only: ["phoenix.js"]
+
+  plug Plug.Static,
+    at: "/assets/vendor",
+    from: {:phoenix_live_view, "priv/static"},
+    only: ["phoenix_live_view.js"]
+
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],
