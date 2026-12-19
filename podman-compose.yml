@@ -64,6 +64,11 @@ networks:
 
 volumes:
   pgdata:
+  # Rauthy local state (e.g. the encrypted bootstrap-secrets container).
+  rauthy_data:
+  # Rendered Rauthy first-boot bootstrap JSON. Secrets are never committed:
+  # scripts/rauthy-bootstrap.sh renders them from the environment.
+  rauthy_bootstrap:
 
 services:
   db:
@@ -219,6 +224,134 @@ services:
     # A finished job is not restarted; a failure is visible in the logs and
     # in the exit code instead of being retried in a loop.
     restart: "no"
+
+  # One-shot preparation for Rauthy: creates its PostgreSQL role and database
+  # and renders the first-boot bootstrap JSON from the environment. Rauthy
+  # creates its own schema and initial data on the first start against an empty
+  # database (documented in Rauthy's "First Start" chapter), so no Rauthy
+  # migration service is needed. A rerun is idempotent: role/database creation
+  # is guarded, roles and clients are reconciled by Rauthy, and users.json is
+  # only read while the database is empty.
+  rauthy-init:
+    image: docker.io/library/postgres:16-alpine
+    # psql only, no server: run as the image's postgres user instead of root.
+    user: "70:70"
+    entrypoint:
+      - /bin/sh
+      - -c
+    command:
+      - |
+        set -eu
+        psql -h db -U "$$DATABASE_USER" -d postgres -v ON_ERROR_STOP=1 \
+          -v rauthy_user="$$RAUTHY_DATABASE_USER" \
+          -v pw="$$RAUTHY_DATABASE_PASSWORD" \
+          -v rauthy_db="$$RAUTHY_DATABASE_NAME" <<'SQL'
+        SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'rauthy_user', :'pw')
+        WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'rauthy_user') \gexec
+        ALTER ROLE :"rauthy_user" WITH LOGIN PASSWORD :'pw';
+        SELECT format('CREATE DATABASE %I OWNER %I', :'rauthy_db', :'rauthy_user')
+        WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'rauthy_db') \gexec
+        SQL
+        sh /render-bootstrap.sh
+    environment:
+      PGPASSWORD: "${DATABASE_PASSWORD:-replace-me}"
+      DATABASE_USER: "${DATABASE_USER:-calculator}"
+      RAUTHY_DATABASE_USER: "${RAUTHY_DATABASE_USER:-rauthy}"
+      RAUTHY_DATABASE_PASSWORD: "${RAUTHY_DATABASE_PASSWORD:-replace-me}"
+      RAUTHY_DATABASE_NAME: "${RAUTHY_DATABASE_NAME:-rauthy}"
+      WEBUI_PORT: "${WEBUI_PORT:-8090}"
+      RAUTHY_CLIENT_ID: "${RAUTHY_CLIENT_ID:-vt-frontend}"
+      RAUTHY_CLIENT_SECRET: "${RAUTHY_CLIENT_SECRET:-replace-me}"
+      RAUTHY_REDIRECT_URI: "${RAUTHY_REDIRECT_URI:-}"
+      RAUTHY_TEST_USER_EMAIL: "${RAUTHY_TEST_USER_EMAIL:-test@example.com}"
+      RAUTHY_TEST_USER_PASSWORD: "${RAUTHY_TEST_USER_PASSWORD:-replace-me}"
+    volumes:
+      - ./scripts/rauthy-bootstrap.sh:/render-bootstrap.sh:ro,Z
+      - rauthy_bootstrap:/bootstrap:U
+    networks:
+      - core_net
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+  # Identity provider (OIDC). Internal only: the frontend is the single
+  # host-facing service and proxies /auth/v1 to Rauthy, so the browser sees
+  # Rauthy on the loopback web UI origin (PUB_URL/RP_ORIGIN follow WEBUI_PORT).
+  rauthy:
+    # Exact tag plus digest: a tag alone leaves the manifest open.
+    image: ghcr.io/sebadob/rauthy:0.38.4@sha256:59681c630b6665947a28561fd25267741c6163663eb5ec7acd048bb2846fe51c  # yamllint disable-line rule:line-length
+    environment:
+      # PostgreSQL instead of Rauthy's default Hiqlite. Rauthy migrates and
+      # seeds its own schema on first start; the database must merely exist.
+      HIQLITE: "false"
+      PG_HOST: "db"
+      PG_PORT: "${DATABASE_PORT:-5432}"
+      PG_USER: "${RAUTHY_DATABASE_USER:-rauthy}"
+      PG_PASSWORD: "${RAUTHY_DATABASE_PASSWORD:-replace-me}"
+      PG_DB_NAME: "${RAUTHY_DATABASE_NAME:-rauthy}"
+      PG_TLS: "disable"
+      # Public origin as the browser sees it: host:port without scheme. The
+      # port MUST come from WEBUI_PORT, never from a literal.
+      PUB_URL: "localhost:${WEBUI_PORT:-8090}"
+      LISTEN_SCHEME: "http"
+      LISTEN_ADDRESS: "0.0.0.0"
+      LISTEN_PORT_HTTP: "8080"
+      RP_ID: "localhost"
+      RP_ORIGIN: "http://localhost:${WEBUI_PORT:-8090}"
+      ENC_KEYS: "${RAUTHY_ENC_KEYS:-replace-me}"
+      ENC_KEY_ACTIVE: "${RAUTHY_ENC_KEY_ACTIVE:-replace-me}"
+      BOOTSTRAP_ADMIN_EMAIL: "${RAUTHY_ADMIN_EMAIL:-admin@localhost}"
+      BOOTSTRAP_ADMIN_PASSWORD_PLAIN: "${RAUTHY_ADMIN_PASSWORD:-replace-me}"
+      BOOTSTRAP_DIR: "/bootstrap"
+      # Re-apply roles.json and clients.json on every start; users.json is
+      # only read on an empty database, so a second start duplicates nothing.
+      BOOTSTRAP_RECONCILE: "true"
+      # Bootstrap API key: the access spec is a non-secret base64 JSON
+      # (name "bootstrap" plus Clients/Roles/Groups/Users rights), the actual
+      # secret comes from the environment only and is rotatable there.
+      BOOTSTRAP_API_KEY: >-
+        ${RAUTHY_BOOTSTRAP_ACCESS:-eyJuYW1lIjoiYm9vdHN0cmFwIiwiYWNjZXNzIjpbeyJncm91cCI6IkNsaWVudHMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX0seyJncm91cCI6IlJvbGVzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJHcm91cHMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX0seyJncm91cCI6IlVzZXJzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19XX0=}
+      BOOTSTRAP_API_KEY_SECRET: "${RAUTHY_BOOTSTRAP_API_KEY_SECRET:-replace-me}"
+      # Required by Rauthy's config parser even with HIQLITE=false; the
+      # values are unused by the Postgres backend.
+      HQL_NODE_ID: "1"
+      HQL_NODES: "1 localhost:8100 localhost:8200"
+      HQL_SECRET_RAFT: "${RAUTHY_HQL_SECRET_RAFT:-replace-me}"
+      HQL_SECRET_API: "${RAUTHY_HQL_SECRET_API:-replace-me}"
+      # SMTP is deliberately unset: Rauthy then runs its mailer in test mode
+      # instead of retrying an unreachable SMTP host until it exits. Set
+      # SMTP_URL/SMTP_USERNAME/SMTP_PASSWORD to enable e-mail features.
+    volumes:
+      - rauthy_data:/app/data:U
+      - rauthy_bootstrap:/bootstrap:ro
+    networks:
+      # core_net for PostgreSQL, app_net so the frontend can reach the IdP.
+      - core_net
+      - app_net
+    depends_on:
+      db:
+        condition: service_healthy
+      rauthy-init:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: the image is distroless (no shell, curl or wget) and the
+    # Rauthy binary has no health subcommand. Manual liveness probe from the
+    # network: /auth/v1/.well-known/openid-configuration on port 8080.
+    restart: unless-stopped
 
   frontend:
     build:

@@ -37,6 +37,50 @@ PORT=4000
 SECRET_KEY_BASE=replace-me
 LIVE_VIEW_SIGNING_SALT=replace-me
 
+# --- Authentication (Rauthy OIDC, M11) -------------------------------------
+# Rauthy is internal-only; the frontend proxies /auth/v1 to it on the public
+# web UI origin. The redirect URI and issuer follow WEBUI_PORT automatically
+# (http://localhost:$WEBUI_PORT/...), so only override them deliberately.
+RAUTHY_CLIENT_ID=vt-frontend
+RAUTHY_CLIENT_SECRET=replace-me
+RAUTHY_INTERNAL_URL=http://rauthy:8080
+# RAUTHY_REDIRECT_URI=http://localhost:8090/auth/callback
+# RAUTHY_ISSUER_URL=http://localhost:8090/auth/v1
+
+# Rauthy's own PostgreSQL database on the existing db service.
+RAUTHY_DATABASE_USER=rauthy
+RAUTHY_DATABASE_PASSWORD=replace-me
+RAUTHY_DATABASE_NAME=rauthy
+
+# Rauthy encryption keys (newline separated ID/key values, base64) and the
+# active key ID. Generate with: podman run --rm ghcr.io/sebadob/rauthy \
+# generate-enc-key
+RAUTHY_ENC_KEYS=replace-me
+RAUTHY_ENC_KEY_ACTIVE=replace-me
+
+# Initial admin and test user. The test user is bootstrapped from users.json;
+# the admin password is applied on the first start of an empty database.
+RAUTHY_ADMIN_EMAIL=admin@localhost
+RAUTHY_ADMIN_PASSWORD=replace-me
+RAUTHY_TEST_USER_EMAIL=test@example.com
+RAUTHY_TEST_USER_PASSWORD=replace-me
+
+# Bootstrap API key secret (>= 64 alphanumeric characters). The non-secret
+# access spec is the default in podman-compose.yml; override only if needed.
+RAUTHY_BOOTSTRAP_API_KEY_SECRET=replace-me
+# RAUTHY_BOOTSTRAP_ACCESS=<base64 access spec>
+
+# Rauthy's internal cluster values: required by its config parser even when
+# HIQLITE=false. Use two different random values.
+RAUTHY_HQL_SECRET_RAFT=replace-me
+RAUTHY_HQL_SECRET_API=replace-me
+# SMTP is optional. Unset, Rauthy runs its mailer in test mode (no e-mail is
+# sent, the login flow still works). To enable e-mail features, provide a
+# reachable relay; Rauthy exits if the host cannot be reached:
+# RAUTHY_SMTP_URL=smtp.example.com
+# RAUTHY_SMTP_USERNAME=replace-me
+# RAUTHY_SMTP_PASSWORD=replace-me
+
 # Distributed Erlang (name@host and a shared cookie for all nodes).
 # RELEASE_DISTRIBUTION=sname selects short node names. The node names must
 # match the container hostnames from podman-compose.yml.
