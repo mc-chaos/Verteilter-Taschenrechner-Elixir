@@ -4,6 +4,9 @@ defmodule Backend.Application do
 
   @impl true
   def start(_type, _args) do
+    Backend.Metrics.start_provider()
+    Backend.Metrics.setup()
+
     children =
       [
         {Task.Supervisor, name: Backend.TaskSupervisor},
