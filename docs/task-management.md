@@ -293,7 +293,7 @@ in Abschnitt 9).
 - Lange Nachweise liegen als Datei unter `docs/nachweise/<task-id>.md` und
   werden aus dem Task verlinkt. Ein Protokoll unter `tmp/` ist kein
   dauerhafter Verweis; siehe
-  [Testkonzept](testing.md#nachweise-müssen-versioniert-sein).
+  [Testkonzept](testing.md#evidence-must-be-under-version-control).
 
 ## 9. Regeln
 
