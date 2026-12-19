@@ -132,7 +132,13 @@ configuration, not code; see
   [ADR-0003](adr/ADR-0003-postgresql-history-store.md) for PostgreSQL as the
   history store).
 - **Persistence:** PostgreSQL is the source of truth. Redis Streams only
-  carries results to consumers and is not the store.
+  carries results to consumers and is not the store. The stream
+  `calculations:results` is bounded: `Backend.Redis` appends with
+  `XADD ... MAXLEN ~ 10000` (`@max_length 10_000`), an approximate trim, so
+  old entries are dropped once it grows past that. Nothing reads the stream
+  yet (no `XREAD` in the frontend), and trimming only discards results that
+  were never consumed, because every entry already has a committed
+  PostgreSQL row ([ADR-0004](adr/ADR-0004-redis-streams-result-channel.md)).
 
 ## 6. Interfaces
 
