@@ -182,6 +182,12 @@ Further topics:
 All changes go through a feature branch and a pull request against `main`.
 The binding rules are in **[AGENTS.md](AGENTS.md)**.
 
+Pull requests follow
+[.github/pull_request_template.md](.github/pull_request_template.md), issues use
+the templates in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/), and
+[.github/CODEOWNERS](.github/CODEOWNERS) routes reviews to the responsible
+owners.
+
 ## Task hierarchy
 
 Tasks are organized hierarchically as Epic → Story → Task → Subtask.
