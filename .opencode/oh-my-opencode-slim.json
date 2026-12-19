@@ -1011,7 +1011,13 @@
           "worktrees/**/mix.exs": "allow",
           "worktrees/**/apps/*/mix.exs": "allow",
           "worktrees/**/mix.lock": "allow",
-          "worktrees/**/.formatter.exs": "allow"
+          "worktrees/**/.formatter.exs": "allow",
+          "priv/**": "allow",
+          "apps/*/priv/**": "allow",
+          "apps/*/assets/**": "allow",
+          "worktrees/**/priv/**": "allow",
+          "worktrees/**/apps/*/priv/**": "allow",
+          "worktrees/**/apps/*/assets/**": "allow"
         },
         "write": {
           "*": "deny",
@@ -1072,7 +1078,13 @@
           "worktrees/**/mix.exs": "allow",
           "worktrees/**/apps/*/mix.exs": "allow",
           "worktrees/**/mix.lock": "allow",
-          "worktrees/**/.formatter.exs": "allow"
+          "worktrees/**/.formatter.exs": "allow",
+          "priv/**": "allow",
+          "apps/*/priv/**": "allow",
+          "apps/*/assets/**": "allow",
+          "worktrees/**/priv/**": "allow",
+          "worktrees/**/apps/*/priv/**": "allow",
+          "worktrees/**/apps/*/assets/**": "allow"
         },
         "apply_patch": "deny",
         "bash": {
@@ -1225,6 +1237,9 @@
           "LICENSE": "allow",
           "CONTRIBUTING.md": "allow",
           "CODE_OF_CONDUCT.md": "allow",
+          "Containerfile": "allow",
+          "Containerfile.*": "allow",
+          "container/**": "allow",
           "worktrees/**/podman-compose.yml": "allow",
           "worktrees/**/config/**": "allow",
           "worktrees/**/services/db/**": "allow",
@@ -1244,7 +1259,10 @@
           "worktrees/**/LICENSE": "allow",
           "worktrees/**/CONTRIBUTING.md": "allow",
           "worktrees/**/CODE_OF_CONDUCT.md": "allow",
-          "worktrees/**/.opencode/oh-my-opencode-slim.json": "allow"
+          "worktrees/**/.opencode/oh-my-opencode-slim.json": "allow",
+          "worktrees/**/Containerfile": "allow",
+          "worktrees/**/Containerfile.*": "allow",
+          "worktrees/**/container/**": "allow"
         },
         "write": {
           "*": "deny",
@@ -1270,6 +1288,9 @@
           "LICENSE": "allow",
           "CONTRIBUTING.md": "allow",
           "CODE_OF_CONDUCT.md": "allow",
+          "Containerfile": "allow",
+          "Containerfile.*": "allow",
+          "container/**": "allow",
           "worktrees/**/podman-compose.yml": "allow",
           "worktrees/**/config/**": "allow",
           "worktrees/**/services/db/**": "allow",
@@ -1289,7 +1310,10 @@
           "worktrees/**/LICENSE": "allow",
           "worktrees/**/CONTRIBUTING.md": "allow",
           "worktrees/**/CODE_OF_CONDUCT.md": "allow",
-          "worktrees/**/.opencode/oh-my-opencode-slim.json": "allow"
+          "worktrees/**/.opencode/oh-my-opencode-slim.json": "allow",
+          "worktrees/**/Containerfile": "allow",
+          "worktrees/**/Containerfile.*": "allow",
+          "worktrees/**/container/**": "allow"
         },
         "apply_patch": {
           "*": "deny",
