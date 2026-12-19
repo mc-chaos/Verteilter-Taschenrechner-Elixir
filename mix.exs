@@ -14,6 +14,8 @@ defmodule VerteilterTaschenrechner.MixProject do
   # Target runtime is OTP 27.
   # Run "mix help deps" for examples and options.
   defp deps do
-    []
+    [
+      {:stream_data, "~> 1.1", only: :test}
+    ]
   end
 end
