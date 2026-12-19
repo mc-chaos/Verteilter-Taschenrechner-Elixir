@@ -34,6 +34,14 @@ defmodule Frontend.Router do
     live "/", CalculatorLive
   end
 
+  scope "/auth", Frontend do
+    pipe_through :browser
+
+    get("/login", AuthController, :login)
+    get("/callback", AuthController, :callback)
+    get("/logout", AuthController, :logout)
+  end
+
   scope "/api", Frontend do
     pipe_through :api
 
