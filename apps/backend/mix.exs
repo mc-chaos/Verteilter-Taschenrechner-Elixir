@@ -32,6 +32,7 @@ defmodule Backend.MixProject do
       {:jason, "~> 1.4"},
       {:opentelemetry_api, "~> 1.4"},
       {:opentelemetry, "~> 1.7"},
+      {:opentelemetry_experimental, "~> 0.6"},
       {:opentelemetry_exporter, "~> 1.8"},
       {:opentelemetry_ecto, "~> 1.2"},
       {:calc_add, in_umbrella: true},

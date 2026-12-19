@@ -27,7 +27,7 @@ defmodule Backend.Server do
   use GenServer
   require Logger
 
-  alias Backend.{Calculations, Calculator, Job, Redis, Telemetry, Validation}
+  alias Backend.{Calculations, Calculator, Job, Metrics, Redis, Telemetry, Validation}
 
   @default_max_workers 16
   @default_max_pending 128
@@ -93,10 +93,12 @@ defmodule Backend.Server do
             accept_and_enqueue(job, from, state)
 
           true ->
+            Metrics.record_error(:backend_busy)
             {:reply, {:error, @busy_message}, state}
         end
 
       {:error, message} ->
+        Metrics.record_error(:invalid_input)
         {:reply, {:error, message}, state}
     end
   end
@@ -109,8 +111,9 @@ defmodule Backend.Server do
 
   def handle_info({:DOWN, ref, :process, _pid, reason}, state) do
     case Map.fetch(state.running, ref) do
-      {:ok, {_from, job_id}} ->
+      {:ok, {_from, job_id, _operator}} ->
         Logger.error("calculation worker crashed: #{inspect(reason)}")
+        Metrics.record_error(:worker_crashed)
         mark_failed(job_id, "calculation failed")
         {:noreply, finish(ref, {:error, "calculation failed"}, state)}
 
@@ -123,9 +126,16 @@ defmodule Backend.Server do
   # request never leaves a pending row behind.
   defp accept_and_start(job, from, state) do
     case accept(job) do
-      {:ok, _calculation} -> {:noreply, start_job(job, from, state)}
-      {:db_error, message} -> {:reply, {:error, message}, state}
-      {:error, changeset} -> {:reply, persist_error(changeset), state}
+      {:ok, _calculation} ->
+        {:noreply, start_job(job, from, state)}
+
+      {:db_error, message} ->
+        Metrics.record_error(:database_unavailable)
+        {:reply, {:error, message}, state}
+
+      {:error, changeset} ->
+        Metrics.record_error(:persist_failed)
+        {:reply, persist_error(changeset), state}
     end
   end
 
@@ -135,9 +145,11 @@ defmodule Backend.Server do
         {:noreply, %{state | queue: :queue.in({job, from}, state.queue)}}
 
       {:db_error, message} ->
+        Metrics.record_error(:database_unavailable)
         {:reply, {:error, message}, state}
 
       {:error, changeset} ->
+        Metrics.record_error(:persist_failed)
         {:reply, persist_error(changeset), state}
     end
   end
@@ -152,7 +164,11 @@ defmodule Backend.Server do
 
   defp start_job(job, from, state) do
     task = Task.Supervisor.async_nolink(Backend.TaskSupervisor, fn -> run(job) end)
-    %{state | running: Map.put(state.running, task.ref, {from, job.id})}
+
+    %{
+      state
+      | running: Map.put(state.running, task.ref, {from, job.id, job.operator})
+    }
   end
 
   defp run(job) do
@@ -169,10 +185,18 @@ defmodule Backend.Server do
       Logger.metadata(trace_id: Telemetry.trace_id(span_ctx))
       Logger.info("backend: calculation started")
 
+      started = System.monotonic_time()
       result = execute(job)
+      Metrics.record_duration(duration_ms(started))
       Logger.info("backend: calculation finished: #{inspect(result)}")
       result
     end)
+  end
+
+  defp duration_ms(started) do
+    System.monotonic_time()
+    |> Kernel.-(started)
+    |> System.convert_time_unit(:native, :millisecond)
   end
 
   defp execute(job) do
@@ -181,6 +205,7 @@ defmodule Backend.Server do
         complete_and_publish(job, result)
 
       {:error, message} when is_binary(message) ->
+        Metrics.record_error(:calculation_failed)
         mark_failed(job.id, message)
         {:error, message}
     end
@@ -195,16 +220,19 @@ defmodule Backend.Server do
 
           {:error, reason} ->
             message = "could not publish calculation: #{inspect(reason)}"
+            Metrics.record_error(:publish_failed)
             mark_failed(job.id, message)
             {:error, message}
         end
 
       {:db_error, message} ->
+        Metrics.record_error(:database_unavailable)
         mark_failed(job.id, message)
         {:error, message}
 
       {:error, reason} ->
         message = "could not persist calculation: #{inspect(reason)}"
+        Metrics.record_error(:persist_failed)
         mark_failed(job.id, message)
         {:error, message}
     end
@@ -303,10 +331,14 @@ defmodule Backend.Server do
   end
 
   defp finish(ref, result, state) do
-    {{from, _job_id}, running} = Map.pop(state.running, ref)
+    {{from, _job_id, operator}, running} = Map.pop(state.running, ref)
+    Metrics.record_calculation(operator, result_status(result))
     GenServer.reply(from, result)
     start_next(%{state | running: running})
   end
+
+  defp result_status({:ok, _result}), do: :completed
+  defp result_status({:error, _message}), do: :failed
 
   defp start_next(state) do
     case :queue.out(state.queue) do
