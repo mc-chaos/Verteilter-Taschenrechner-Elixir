@@ -5,6 +5,8 @@ defmodule Frontend.Layouts do
   use Phoenix.Component
 
   def root(assigns) do
+    assigns = assign_new(assigns, :trace_id, fn -> Frontend.Trace.current_trace_id() end)
+
     ~H"""
     <!DOCTYPE html>
     <html lang="en">
@@ -12,6 +14,7 @@ defmodule Frontend.Layouts do
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="csrf-token" content={Plug.CSRFProtection.get_csrf_token()} />
+        <meta name="trace-id" content={@trace_id} />
         <title>Distributed Calculator</title>
         <script defer src="/assets/vendor/phoenix.js"></script>
         <script defer src="/assets/vendor/phoenix_live_view.js"></script>
@@ -25,8 +28,23 @@ defmodule Frontend.Layouts do
             var csrf = document
               .querySelector("meta[name='csrf-token']")
               .getAttribute("content")
+            // Forward the trace ID of the page to later requests: as the
+            // x-trace-id header on fetch and as a LiveView connect parameter.
+            var traceId = document
+              .querySelector("meta[name='trace-id']")
+              .getAttribute("content")
+            if (traceId && window.fetch) {
+              var originalFetch = window.fetch
+              window.fetch = function (input, init) {
+                init = init || {}
+                var headers = new Headers(init.headers || {})
+                headers.set("x-trace-id", traceId)
+                init.headers = headers
+                return originalFetch(input, init)
+              }
+            }
             var liveSocket = new LiveView.LiveSocket("/live", Phoenix.Socket, {
-              params: {_csrf_token: csrf}
+              params: {_csrf_token: csrf, trace_id: traceId}
             })
             liveSocket.connect()
           })
