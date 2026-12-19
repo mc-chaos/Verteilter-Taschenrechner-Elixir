@@ -60,7 +60,7 @@ Distributed Calculator ──OTLP──▶ OTel collector
 | PostgreSQL | Durable store of calculations | PostgreSQL 16 | Implemented; `calculations` table with status and error |
 | Redis | Result stream between backend and consumers | Redis 7 Streams | Implemented for `XADD`; `XREAD` in the frontend planned |
 | otel-collector | Collect and export telemetry | OpenTelemetry Collector Contrib 0.114.0 | Implemented |
-| migrate | Apply database migrations once at startup | Ecto migrations | Planned; no compose service, migrations are applied manually |
+| migrate | Apply database migrations once at startup | Ecto migrations | Implemented as a one-shot compose service; backend and frontend wait for it |
 
 The frontend and backend are separate BEAM nodes in compose. The four
 `calc_*` applications run as their own compose services, and the backend
@@ -101,7 +101,8 @@ configuration, not code; see
 
 - **Table:** `calculations`
   (`apps/backend/priv/repo/migrations/20261219000000_create_calculations.exs`
-  plus `20261219010000_add_status_and_error_to_calculations.exs`).
+  plus `20261219010000_add_status_and_error_to_calculations.exs` and
+  `20261219020000_add_history_index_and_status_constraint.exs`).
 - **Columns:** `id` (`uuid`, primary key, the correlation ID), `left_operand`
   (`text`, not null), `right_operand` (`text`, not null), `operator` (`text`,
   not null), `result` (`text`, nullable), `status` (`text`, not null, default
@@ -111,6 +112,10 @@ configuration, not code; see
   arbitrary-precision integers of up to 100 digits.
 - **Uniqueness:** the correlation ID is the primary key, so a repeated ID
   cannot create a second row. There is no separate unique index.
+- **Index and constraint:** `calculations_inserted_at_id_index` is a
+  descending composite index on `inserted_at DESC, id` that serves the history
+  query; a check constraint limits `status` to `pending`, `completed` and
+  `failed` (`20261219020000_add_history_index_and_status_constraint.exs`).
 - **Status model:** a row is inserted when a job is accepted, with
   `status = "pending"` and no result. The worker marks it `"completed"` with
   the result, or `"failed"` with the error message. The changeset allows only
@@ -192,13 +197,14 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 | Service | Image | Networks | Notes |
 |---------|-------|----------|-------|
 | `frontend` | `localhost/vt-elixir-frontend:0.1.0` (built) | `edge_net`, `app_net` | Only published port `127.0.0.1:${WEBUI_PORT:-8090}:4000`; hostname `frontend`; `RELEASE_NODE=frontend@frontend` |
-| `backend` | `localhost/vt-elixir-backend:0.1.0` (built) | `core_net`, `app_net` | Hostname `backend`; `RELEASE_NODE=backend@backend`; waits for healthy `db` and `mq`; `CALC_*_NODE` per operator |
+| `backend` | `localhost/vt-elixir-backend:0.1.0` (built) | `core_net`, `app_net` | Hostname `backend`; `RELEASE_NODE=backend@backend`; waits for healthy `db` and `mq` and for the completed `migrate` service; `CALC_*_NODE` per operator |
+| `migrate` | `localhost/vt-elixir-backend:0.1.0` (built, entrypoint overridden) | `core_net` | One-shot: `eval` runs `Ecto.Migrator.run(repo, :up, all: true)`; `restart: "no"` |
 | `calc_add` | `localhost/vt-elixir-calc-add:0.1.0` (built) | `app_net` | Hostname `calc-add`; `RELEASE_NODE=calc_add@calc-add` |
 | `calc_sub` | `localhost/vt-elixir-calc-sub:0.1.0` (built) | `app_net` | Hostname `calc-sub`; `RELEASE_NODE=calc_sub@calc-sub` |
 | `calc_mul` | `localhost/vt-elixir-calc-mul:0.1.0` (built) | `app_net` | Hostname `calc-mul`; `RELEASE_NODE=calc_mul@calc-mul` |
 | `calc_div` | `localhost/vt-elixir-calc-div:0.1.0` (built) | `app_net` | Hostname `calc-div`; `RELEASE_NODE=calc_div@calc-div` |
 | `db` | `postgres:16-alpine` | `core_net` | Volume `pgdata` |
-| `mq` | `redis:7-alpine` | `core_net` | Persistence off (`--save "" --appendonly no`) |
+| `mq` | `redis:7-alpine` | `core_net` | Persistence off (`--save "" --appendonly no`), no authentication (internal network only) |
 | `otel-collector` | `opentelemetry-collector-contrib:0.114.0` | `app_net`, `core_net` | Config `config/otel-collector.yaml` |
 
 - **Networks:** `edge_net` is a host-facing bridge; `core_net` and `app_net`
@@ -212,16 +218,30 @@ The M5 runtime topology is defined by `podman-compose.yml`:
   from the environment (`podman-compose` reads `.env`); the repository only
   carries placeholders in `config/env-template`. Defaults are in
   `config/runtime.exs`.
-- **Startup:** there is still no `migrate` service. The database starts empty
-  and migrations are applied once against the running backend container
-  (`Ecto.Migrator`, command in the compose header).
+- **Startup:** the one-shot `migrate` service runs the backend release with an
+  `eval` entrypoint that applies all pending migrations
+  (`Ecto.Migrator.with_repo/2`, `Ecto.Migrator.run(repo, :up, all: true)`);
+  backend and frontend use `depends_on` with
+  `condition: service_completed_successfully`. A rerun is a no-op because
+  applied versions are recorded in `schema_migrations`. podman-compose 1.6.0
+  maps that condition to `podman wait --condition=stopped`, and `podman wait`
+  exits 0 even for a failed container, so a failed migration does not abort
+  startup; check `podman logs <project>_migrate_1` and the exit code
+  (`podman-compose.yml` header).
+- **Database backup:** [`scripts/db-backup.sh`](../scripts/db-backup.sh) and
+  [`scripts/db-restore.sh`](../scripts/db-restore.sh) dump and restore the
+  compose database; the default backup directory is `.tmp/db-backups/`
+  (git-ignored). See [observability.md](observability.md) section 11.
 - **Hardening:** pinned image tags, read-only root filesystem, `/tmp` as
   tmpfs, `cap_drop: [ALL]` where the image allows it, `no-new-privileges`.
 - **Observability:** see [observability.md](observability.md). OTel/OTLP is
   used from the start; the exporter uses gRPC to `otel-collector:4317`
   (`http://localhost:4317` locally). Service names are `frontend`, `backend`,
   `calc_add`, `calc_sub`, `calc_mul` and `calc_div`. Logs carry the
-  correlation ID and the trace ID where a span exists.
+  correlation ID and the trace ID where a span exists. The collector bounds
+  its memory with `memory_limiter` (256 MiB limit, 64 MiB spike) and exposes
+  the `health_check` extension on port 13133, which is internal only
+  (`config/otel-collector.yaml`).
 
 ## 8. Cross-Cutting Concerns
 

@@ -51,9 +51,17 @@ section 7), so the question is which Redis mechanism to use as the channel.
   configured from `config :backend, :redis` with host and port from
   `REDIS_HOST` and `REDIS_PORT` (`apps/backend/lib/backend/application.ex`,
   `config/runtime.exs`).
-- **The frontend reads the stream with `XREAD`** and serves the result to the
-  browser through `GET /api/results/:id`, which the browser polls every 500 ms
-  with a 5 s timeout ([architecture.md](../architecture.md) section 6).
+- **The frontend is planned to read the stream with `XREAD`** and serve the
+  result to the browser through `GET /api/results/:id`, which the browser polls
+  every 500 ms with a 5 s timeout ([architecture.md](../architecture.md)
+  section 6). The reader is not implemented yet; the frontend currently reads
+  PostgreSQL through the backend instead.
+- **Redis holds no durable state:** persistence is off (`--save ""`,
+  `--appendonly no`) and there is no authentication
+  (`podman-compose.yml`, `config/runtime.exs`). PostgreSQL is the durable
+  store and the stream is ephemeral transport, so losing the queue on restart
+  loses no record; the service is reachable only on `core_net`, an internal
+  compose network without a published port, so it needs no credentials.
 - **The publish is traced:** it runs in an OpenTelemetry span
   `backend.redis.publish` with the attributes `db.system = "redis"` and
   `correlation.id` (`apps/backend/lib/backend/redis.ex`).
@@ -75,9 +83,12 @@ section 7), so the question is which Redis mechanism to use as the channel.
 - Negative: Redis is another service in the compose network, with its own
   container, configuration and credentials
   ([architecture.md](../architecture.md) section 7).
-- Negative: the publisher uses `XADD` without `MAXLEN`
-  (`apps/backend/lib/backend/redis.ex`), so the stream is not trimmed and grows
-  with every calculation. A retention policy is still open.
+- Negative: the publisher trims the stream with an approximate `MAXLEN` of
+  10,000 entries (`XADD ... MAXLEN ~ 10000`,
+  `apps/backend/lib/backend/redis.ex`), so old entries are dropped once the
+  stream grows past that. This is acceptable because the stream is transport,
+  not storage: every entry corresponds to a row already committed in
+  PostgreSQL, and trimming only discards results that were never consumed.
 - Negative: the stream is transport, not storage. A delivered entry is not the
   durable record; history and single-result lookups come from PostgreSQL
   ([ADR-0003](ADR-0003-postgresql-history-store.md)).

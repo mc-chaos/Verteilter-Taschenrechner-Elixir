@@ -147,8 +147,8 @@ frontend / backend / services ──OTLP──▶ otel-collector
 | `M2` | `Concept and specifications` | `not set` | `abgeschlossen` |
 | `M3` | `Repository infrastructure` | `not set` | `abgeschlossen` |
 | `M4` | `Calc core` | `not set` | `abgeschlossen` |
-| `M5` | `Services` | `not set` | `aktiv` |
-| `M6` | `Database, queue and collector` | `not set` | `geplant` |
+| `M5` | `Services` | `not set` | `abgeschlossen` |
+| `M6` | `Database, queue and collector` | `not set` | `aktiv` |
 | `M7` | `Acceptance tests including E2E observability` | `not set` | `geplant` |
 | `M8` | `Documentation` | `not set` | `geplant` |
 | `M9` | `GitHub CI` | `not set` | `geplant` |
