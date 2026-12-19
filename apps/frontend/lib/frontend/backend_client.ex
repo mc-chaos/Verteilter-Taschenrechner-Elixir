@@ -98,6 +98,55 @@ defmodule Frontend.BackendClient do
   defp normalize(other), do: {:error, "unexpected backend answer: #{inspect(other)}"}
 
   @doc """
+  Validates `left <operator> right` on the backend without creating a job.
+
+  Returns `:ok` or `{:error, message}` (the HTTP 400 path).
+  """
+  @spec validate(term(), term(), term(), keyword()) :: :ok | {:error, String.t()}
+  def validate(left, right, operator, opts \\ []) do
+    case rpc(Backend.Validation, :validate, [left, right, operator], opts) do
+      {:ok, _parsed} -> :ok
+      {:error, message} when is_binary(message) -> {:error, message}
+      other -> normalize(other)
+    end
+  end
+
+  @doc """
+  Reads one calculation row from the backend's PostgreSQL store.
+
+  Returns `{:ok, entry}` with a plain map, `{:error, :not_found}` for an
+  unknown ID, or `{:error, message}` when the backend is unreachable.
+  """
+  @spec result(String.t(), keyword()) :: {:ok, map()} | {:error, :not_found | String.t()}
+  def result(id, opts \\ []) do
+    case rpc(Backend.Calculations, :get, [id], opts) do
+      {:ok, entry} -> {:ok, entry}
+      {:error, :not_found} -> {:error, :not_found}
+      other -> normalize(other)
+    end
+  end
+
+  @doc """
+  Reads the newest calculations from the backend, excluding `exclude_id`.
+
+  Returns `{:ok, entries}` or `{:error, message}`.
+  """
+  @spec history(String.t() | nil, keyword()) :: {:ok, [map()]} | {:error, String.t()}
+  def history(exclude_id \\ nil, opts \\ []) do
+    case rpc(Backend.Calculations, :history, [exclude_id], opts) do
+      entries when is_list(entries) -> {:ok, entries}
+      other -> normalize(other)
+    end
+  end
+
+  defp rpc(module, function, args, opts) do
+    node = Keyword.get(opts, :node, backend_node())
+    timeout = Keyword.get(opts, :timeout, @default_timeout)
+
+    :rpc.call(node, module, function, args, timeout)
+  end
+
+  @doc """
   Returns the backend node used by `calculate/4`.
   """
   @spec backend_node() :: node()

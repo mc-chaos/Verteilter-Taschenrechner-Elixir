@@ -14,9 +14,22 @@ defmodule Frontend.Router do
     plug :put_secure_browser_headers
   end
 
+  pipeline :api do
+    plug :accepts, ["json"]
+  end
+
   scope "/", Frontend do
     pipe_through :browser
 
     live "/", CalculatorLive
+  end
+
+  scope "/api", Frontend do
+    pipe_through :api
+
+    post("/calculate", ApiController, :calculate)
+    get("/results/:id", ApiController, :result)
+    get("/history", ApiController, :history)
+    get("/health", ApiController, :health)
   end
 end
