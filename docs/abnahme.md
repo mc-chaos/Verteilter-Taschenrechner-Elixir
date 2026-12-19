@@ -190,8 +190,18 @@ podman exec verteilter-taschenrechner-elixir_db_1 psql -U calculator \
 podman exec verteilter-taschenrechner-elixir_mq_1 redis-cli XLEN calculations:results
 
 # C9  Trace of one calculation (the <uuid> is the id from C6 / C3)
-grep '<uuid>' .tmp/otel-sink/traces.jsonl | grep -o '"traceId":"[^"]*"' | sort -u
-grep '<uuid>' .tmp/otel-sink/traces.jsonl | grep -o '"name":"[^"]*"' | sort -u
+# Filter by the correlation.id attribute first: the bare id also appears in
+# other records, so a plain grep '<uuid>' lists several trace IDs.
+tid=$(grep -hE '"correlation\.id"[^}]*"<uuid>"' .tmp/otel-sink/traces.jsonl \
+  | grep -o '"traceId":"[^"]*"' | sort -u | cut -d'"' -f4)
+echo "$tid"
+# expected: exactly one line, a 32-character lowercase hex trace ID
+
+# Span names of that trace
+grep -h "\"traceId\":\"$tid\"" .tmp/otel-sink/traces.jsonl \
+  | grep -o '"name":"[^"]*"' | sort -u
+# expected: the calculation spans of one trace, including
+#           frontend.backend_call, backend.calculate and backend.redis.publish
 
 # C10 Restart the data and application services (keeps the pgdata volume)
 podman-compose restart db backend frontend
@@ -216,9 +226,9 @@ The UI is `http://localhost:8090` (C1). Fill the last column for every row.
 | FR-011 | Run C4 with the id from C3; then with `00000000-0000-0000-0000-000000000000` | 200 with the row (`id`, `left`, `right`, `operator`, `status`, `result`, `error`, `inserted_at`); then 404 `{"error":"calculation not found"}` | |
 | FR-012 | Do 11 UI calculations, then run C5; run C5 with `?id=ID` | JSON array, newest first, at most 10 entries; the `?id=` row is not in the list | |
 | FR-013 | Run C2 | `{"status":"ok"}` (liveness of the web node only, not backend/DB/collector) | |
-| FR-014 | See [§8.5](#85-not-checkable-by-a-human) | Cannot be checked by hand: the API has no retry path (FR-014 is `partial` in `docs/SPECS.md`). Record as *pending*, not *passed*. | |
+| FR-014 | See [§8.5](#85-not-checkable-by-a-human) | Cannot be checked by hand: the API has no retry path (FR-014 is `partial` in `docs/SPECS.md`). Record as *pending*, not *passed*. Automated coverage: `apps/frontend/test/frontend/fr_matrix_acceptance_test.exs:132` (partial). | |
 | FR-015 | See [§8.5](#85-not-checkable-by-a-human) | Not practical by hand (needs 128 pending jobs). Covered by `api_controller_acceptance_test.exs:83`. | |
-| FR-016 | Run C8, calculate once, then run C8 and C6 again | The stream length increased by one and the newest row is `completed` with a result. That both entries exist is checkable; the order (row before publish) is not observable afterwards. | |
+| FR-016 | Run C8, calculate once, then run C8 and C6 again | The stream length increased by one and the newest row is `completed` with a result. That both entries exist is checkable; the order (row before publish) is not observable afterwards. The order is covered automatically: `apps/frontend/test/frontend/calculator_live_test.exs:72-77`. | |
 | FR-017 | Calculate, note the id, run C10, wait for C2, then C5 and C6 | The row with the noted id is still returned after the restart. | |
 | FR-018 | UI: click *Deutsch*, then *English*; also open `http://localhost:8090/?lang=de` in a new tab | The page's `lang` attribute switches `en`↔`de`, labels become *Linker Operand* / *Rechter Operand* / *Berechnen* / *Ergebnis*, the choice persists for the session, default is English | |
 
@@ -245,7 +255,8 @@ creates no queue job and no database row (check with C7 before and after).
   observable, not their order.
 - **AB2.4/AB2.5 (trace completeness):** C9 confirms that the correlation ID is
   in one trace with the expected span names, not that every chain member has a
-  span and no span is orphaned.
+  span and no span is orphaned. No automated test asserts them either (§3), so
+  C9 does not close this gap.
 
 Record these as *pending* and name the automated test that covers them.
 
