@@ -2,6 +2,10 @@
 # Receives OTLP from the application services and prints it (debug
 # exporter). A real backend is added later; the receivers stay the same.
 # Mounted into the container by podman-compose.yml.
+#
+# No OTLP exporter: the stack has no downstream backend endpoint. Adding
+# one would point at a service that does not exist in podman-compose.yml,
+# so the debug exporter stays the only sink for local inspection.
 
 receivers:
   otlp:
@@ -12,6 +16,13 @@ receivers:
         endpoint: 0.0.0.0:4318
 
 processors:
+  # Bound memory before batching can buffer unboundedly. limit_mib is the
+  # hard ceiling for the collector process, spike_limit_mib the headroom
+  # reserved for in-flight data during a GC cycle.
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
   batch:
 
 exporters:
@@ -20,6 +31,7 @@ exporters:
 
 extensions:
   health_check:
+    # Internal only: 13133 is not published by podman-compose.yml.
     endpoint: 0.0.0.0:13133
 
 service:
@@ -27,13 +39,13 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [batch]
+      processors: [memory_limiter, batch]
       exporters: [debug]
     metrics:
       receivers: [otlp]
-      processors: [batch]
+      processors: [memory_limiter, batch]
       exporters: [debug]
     logs:
       receivers: [otlp]
-      processors: [batch]
+      processors: [memory_limiter, batch]
       exporters: [debug]
