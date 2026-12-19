@@ -133,7 +133,18 @@ this checklist yet.
 
 ### 8.1 Preconditions
 
-1. Start the stack from the checkout that should serve the UI. The collector
+1. Provide a real `SECRET_KEY_BASE` of at least 64 bytes before starting the
+   stack. The placeholder `replace-me` from `podman-compose.yml:236` and
+   `config/env-template` is only 10 bytes, and the cookie store rejects it, so
+   the web UI answers HTTP 500. For example, export a random value in the
+   shell that runs `podman-compose` (never commit it):
+
+   ```bash
+   export SECRET_KEY_BASE=$(head -c 64 /dev/urandom | base64)
+   ```
+
+   The other variables in `config/env-template` are described there.
+2. Start the stack from the checkout that should serve the UI. The collector
    writes its sink relative to this directory, so run it here:
 
    ```bash
@@ -142,16 +153,16 @@ this checklist yet.
 
    The web UI is the only host-published port, on loopback:
    `http://localhost:8090` (`podman-compose.yml:232`).
-2. Wait until the web node answers (command C2 below). If the stack runs from a
+3. Wait until the web node answers (command C2 below). If the stack runs from a
    different checkout than this document, use that checkout for the sink path
    in C9 (`test/e2e/README.md:56-63`).
-3. The commands below use the compose container names
+4. The commands below use the compose container names
    `verteilter-taschenrechner-elixir_db_1` and
    `verteilter-taschenrechner-elixir_mq_1`. If `podman-compose` chose other
    names, look them up with
    `podman ps --filter label=io.podman.compose.service=db --format '{{.Names}}'`
    (use `mq` for Redis) and substitute them.
-4. Optional, before the manual pass: run the automated acceptance and keep its
+5. Optional, before the manual pass: run the automated acceptance and keep its
    output: `scripts/acceptance.sh` (both levels, one `PASS`/`FAIL` line per
    level).
 
