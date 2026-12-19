@@ -11,7 +11,7 @@ split into web, queue, worker and persistence parts.
 - **Scope:** arithmetic over arbitrary-precision integers, a web UI and an
   HTTP/JSON API, asynchronous calculation, result history, health reporting,
   local containerized deployment and observability.
-- **Version:** `0.0.0` (see `VERSION`)
+- **Version:** `0.2.0` (see `VERSION`)
 - **Status:** accepted for M0. The M5 service layer is recorded in section 4;
   later milestones refine the remaining details.
 
