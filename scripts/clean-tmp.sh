@@ -60,27 +60,27 @@ dirs=()
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --dir)
-      [ $# -ge 2 ] || die "Option --dir erwartet einen Pfad."
-      dirs+=("$2")
-      shift 2
-      ;;
-    --older-than)
-      [ $# -ge 2 ] || die "Option --older-than erwartet eine Zahl (Minuten)."
-      older_minutes="$2"
-      shift 2
-      ;;
-    --apply)
-      apply=1
-      shift
-      ;;
-    -h|--help)
-      usage
-      exit 0
-      ;;
-    *)
-      die "Unbekannte Option: $1. Erlaubt: --dir <pfad>, --older-than <min>, --apply."
-      ;;
+  --dir)
+    [ $# -ge 2 ] || die "Option --dir erwartet einen Pfad."
+    dirs+=("$2")
+    shift 2
+    ;;
+  --older-than)
+    [ $# -ge 2 ] || die "Option --older-than erwartet eine Zahl (Minuten)."
+    older_minutes="$2"
+    shift 2
+    ;;
+  --apply)
+    apply=1
+    shift
+    ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    die "Unbekannte Option: $1. Erlaubt: --dir <pfad>, --older-than <min>, --apply."
+    ;;
   esac
 done
 
@@ -99,8 +99,8 @@ abs_path() {
   p="${p%/}"
   [ -n "$p" ] || p="/"
   case "$p" in
-    /*) printf '%s\n' "$p" ;;
-    *)  printf '%s/%s\n' "$PWD" "$p" ;;
+  /*) printf '%s\n' "$p" ;;
+  *) printf '%s/%s\n' "$PWD" "$p" ;;
   esac
 }
 
@@ -123,7 +123,7 @@ is_protected() {
 # Glob interpretiert werden; so wird eine verfolgte Datei nie übersehen.
 is_tracked() {
   local root="$1" rel="$2"
-  git -C "$root" ls-files --error-unmatch -- ':(literal)'"$rel" > /dev/null 2>&1
+  git -C "$root" ls-files --error-unmatch -- ':(literal)'"$rel" >/dev/null 2>&1
 }
 
 # Größe eines Eintrags in Bytes (Datei: stat; Verzeichnis: du, rekursiv).
@@ -138,7 +138,7 @@ entry_size() {
 }
 
 now="$(date +%s)"
-cutoff=$(( now - older_minutes * 60 ))
+cutoff=$((now - older_minutes * 60))
 
 candidates=()
 total_size=0
@@ -214,9 +214,9 @@ for target in "${dirs[@]}"; do
       fi
     fi
 
-    age_min=$(( (now - mtime) / 60 ))
+    age_min=$(((now - mtime) / 60))
     size="$(entry_size "$entry")"
-    total_size=$(( total_size + size ))
+    total_size=$((total_size + size))
     candidates+=("$entry")
     printf 'Kandidat: %s %s — %s B, %s Minuten alt\n' "$typ" "$entry" "$size" "$age_min"
   done
@@ -236,11 +236,11 @@ if [ "$apply" -eq 1 ]; then
       typ="Datei"
     fi
     if delete_one "$entry"; then
-      deleted=$(( deleted + 1 ))
-      freed=$(( freed + size ))
+      deleted=$((deleted + 1))
+      freed=$((freed + size))
       printf 'Gelöscht (%s): %s\n' "$typ" "$entry"
     else
-      failed=$(( failed + 1 ))
+      failed=$((failed + 1))
       echo "FEHLER: Löschen fehlgeschlagen: $entry" >&2
     fi
   done

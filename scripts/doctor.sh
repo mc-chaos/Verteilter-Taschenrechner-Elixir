@@ -375,9 +375,9 @@ if [ -n "$repo_root" ]; then
   worktree_paths=()
   while IFS= read -r line; do
     case "$line" in
-      "worktree "*)
-        worktree_paths+=("${line#worktree }")
-        ;;
+    "worktree "*)
+      worktree_paths+=("${line#worktree }")
+      ;;
     esac
   done < <(git worktree list --porcelain)
 
@@ -419,32 +419,32 @@ if [ -f "$lib_path" ]; then
     while IFS= read -r line; do
       [ -n "$line" ] || continue
       case "$line" in
-        "OK "*"(entfaellt:"*)
-          na "Projektstart: $line"
-          ;;
-        "OK "*)
-          ok "Projektstart: ${line#OK }"
-          ;;
-        "FEHLT "*)
-          fail "Projektstart: ${line#FEHLT } (siehe docs/project-start.md)"
-          ;;
-        *)
-          warn "Projektstart: $line"
-          ;;
+      "OK "*"(entfaellt:"*)
+        na "Projektstart: $line"
+        ;;
+      "OK "*)
+        ok "Projektstart: ${line#OK }"
+        ;;
+      "FEHLT "*)
+        fail "Projektstart: ${line#FEHLT } (siehe docs/project-start.md)"
+        ;;
+      *)
+        warn "Projektstart: $line"
+        ;;
       esac
     done < <(project_start_direct_checks "$repo_root")
     while IFS= read -r line; do
       [ -n "$line" ] || continue
       case "$line" in
-        "OK "*)
-          ok "Projektstart: ${line#OK }"
-          ;;
-        "FEHLT "*)
-          fail "Projektstart: ${line#FEHLT } (siehe docs/project-start.md)"
-          ;;
-        *)
-          warn "Projektstart: $line"
-          ;;
+      "OK "*)
+        ok "Projektstart: ${line#OK }"
+        ;;
+      "FEHLT "*)
+        fail "Projektstart: ${line#FEHLT } (siehe docs/project-start.md)"
+        ;;
+      *)
+        warn "Projektstart: $line"
+        ;;
       esac
     done < <(project_start_marker_checks "$repo_root")
   fi

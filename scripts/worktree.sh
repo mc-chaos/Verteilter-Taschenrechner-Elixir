@@ -119,43 +119,43 @@ cmd_remove() {
 
 command="${1:-}"
 case "$command" in
-  create)
-    shift
-    if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
-      usage >&2
-      exit 2
-    fi
-    validate_branch "$1"
-    cmd_create "$@"
-    ;;
-  list)
-    shift
-    if [ "$#" -ne 0 ]; then
-      echo "worktree.sh: list takes no arguments." >&2
-      usage >&2
-      exit 2
-    fi
-    cmd_list
-    ;;
-  remove)
-    shift
-    if [ "$#" -ne 1 ]; then
-      usage >&2
-      exit 2
-    fi
-    validate_branch "$1"
-    cmd_remove "$1"
-    ;;
-  help | --help | -h)
-    usage
-    ;;
-  "")
+create)
+  shift
+  if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
     usage >&2
     exit 2
-    ;;
-  *)
-    echo "worktree.sh: unknown command: $command" >&2
+  fi
+  validate_branch "$1"
+  cmd_create "$@"
+  ;;
+list)
+  shift
+  if [ "$#" -ne 0 ]; then
+    echo "worktree.sh: list takes no arguments." >&2
     usage >&2
     exit 2
-    ;;
+  fi
+  cmd_list
+  ;;
+remove)
+  shift
+  if [ "$#" -ne 1 ]; then
+    usage >&2
+    exit 2
+  fi
+  validate_branch "$1"
+  cmd_remove "$1"
+  ;;
+help | --help | -h)
+  usage
+  ;;
+"")
+  usage >&2
+  exit 2
+  ;;
+*)
+  echo "worktree.sh: unknown command: $command" >&2
+  usage >&2
+  exit 2
+  ;;
 esac

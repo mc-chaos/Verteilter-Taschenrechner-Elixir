@@ -12,6 +12,9 @@
 # voraussetzen; ohne Remote bricht der Lauf ab. Deshalb prüft MegaLinter den
 # gesamten Baum. Das ist die einzige Ausnahme von der Beschränkung der
 # übrigen pre-commit-Prüfungen auf gestagte Dateien.
+# In der CI gilt die Ausnahme nicht: Der Workflow setzt per Umgebung
+# VALIDATE_ALL_CODEBASE=false (fetch-depth: 0 liefert origin/main), damit
+# nur geänderte Dateien geprüft werden.
 VALIDATE_ALL_CODEBASE: true
 
 # Native-Mode: Diese Linter werden ohne Docker ausgeführt.
