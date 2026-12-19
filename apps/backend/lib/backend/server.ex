@@ -19,7 +19,7 @@ defmodule Backend.Server do
   use GenServer
   require Logger
 
-  alias Backend.{Calculations, Calculator, Job, Redis, Validation}
+  alias Backend.{Calculations, Calculator, Job, Redis, Telemetry, Validation}
 
   @max_workers 2
   @max_pending 128
@@ -30,11 +30,19 @@ defmodule Backend.Server do
 
   Returns `{:ok, %{id: correlation_id, result: result}}` or
   `{:error, message}` for invalid input or a full backend.
+
+  `traceparent` is the optional W3C trace context of the caller (a carrier
+  as produced by `Backend.Telemetry.inject/0`). It is carried into the
+  worker process so the backend and the `calc_*` app continue the trace.
   """
-  @spec calculate(term(), term(), term()) ::
+  @spec calculate(term(), term(), term(), Backend.Job.traceparent()) ::
           {:ok, %{id: String.t(), result: String.t()}} | {:error, String.t()}
-  def calculate(left, right, operator) do
-    GenServer.call(__MODULE__, {:calculate, left, right, operator}, @call_timeout)
+  def calculate(left, right, operator, traceparent \\ nil) do
+    GenServer.call(
+      __MODULE__,
+      {:calculate, left, right, operator, traceparent},
+      @call_timeout
+    )
   end
 
   @doc false
@@ -48,14 +56,15 @@ defmodule Backend.Server do
   end
 
   @impl true
-  def handle_call({:calculate, left, right, operator}, from, state) do
+  def handle_call({:calculate, left, right, operator, traceparent}, from, state) do
     case Validation.validate(left, right, operator) do
       {:ok, {left, right, operator}} ->
         job = %Job{
           id: Ecto.UUID.generate(),
           left: left,
           right: right,
-          operator: operator
+          operator: operator,
+          traceparent: traceparent
         }
 
         {:noreply, schedule(job, from, state)}
@@ -100,6 +109,26 @@ defmodule Backend.Server do
   end
 
   defp run(job) do
+    # The worker is a fresh Task process: re-attach the correlation ID and the
+    # trace context of the frontend before any child span is started.
+    Logger.metadata(correlation_id: job.id)
+
+    attributes = %{
+      "correlation.id" => job.id,
+      "calc.operator" => job.operator
+    }
+
+    Telemetry.with_span_from(job.traceparent, "backend.calculate", attributes, fn span_ctx ->
+      Logger.metadata(trace_id: Telemetry.trace_id(span_ctx))
+      Logger.info("backend: calculation started")
+
+      result = execute(job)
+      Logger.info("backend: calculation finished: #{inspect(result)}")
+      result
+    end)
+  end
+
+  defp execute(job) do
     with {:ok, result} <- Calculator.dispatch(job.operator, job.left, job.right),
          {:ok, _calculation} <- Calculations.persist(job, result) do
       publish(job, result)

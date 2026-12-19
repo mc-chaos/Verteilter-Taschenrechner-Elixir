@@ -56,21 +56,71 @@ The Elixir language server (ElixirLS) is installed project-locally under
 
 See [docs/lsp.md](docs/lsp.md) and [docs/tools.md](docs/tools.md) for details.
 
-## Usage
+## Running locally
 
 The stack runs with rootless Podman and `podman-compose` under the compose
-project `verteilter-taschenrechner-elixir`. The web UI listens on loopback,
-port 8090 by default. The concrete start commands are documented as milestones
-M0 and M1 add them.
+project `verteilter-taschenrechner-elixir`.
+
+1. Configure the environment. Copy `config/env-template` to an untracked file
+   and fill in local values: `.env` at the project root is read by
+   `podman-compose`; `config/local-secrets.conf` is used for a Mix run. Never
+   commit real values.
+
+2. Start the stack:
+
+   ```bash
+   podman-compose up -d
+   ```
+
+   This starts PostgreSQL (`db`), Redis (`mq`) and the OpenTelemetry collector
+   (`otel-collector`). Validate the file without starting anything with
+   `podman-compose config`. The application services (`frontend`, `backend`,
+   `calc_add`) are added to the stack as runnable releases in TASK-8. Once they
+   are in the stack, the web UI is the only host-published port and listens on
+   loopback only: `127.0.0.1:8090` by default, taken from `PORT` in the
+   environment file.
+
+3. Apply the database migration:
+
+   ```bash
+   MIX_HOME=$PWD/.tools/mix mix ecto.migrate -r Backend.Repo
+   ```
+
+   This creates the `calculations` table from
+   `apps/backend/priv/repo/migrations/`; the connection values come from the
+   `DATABASE_*` environment variables.
+
+The web UI is a Phoenix LiveView page at `/`: two operands, one operator and
+the result or error. A submit travels from the frontend over Erlang
+distribution to the backend, which dispatches to `calc_add`, `calc_sub`,
+`calc_mul` or `calc_div`, persists the row and publishes the result to Redis.
+The end-to-end path is described in [docs/architecture.md](docs/architecture.md).
 
 Tests run with:
 
 ```bash
-mix test
+MIX_HOME=$PWD/.tools/mix mix test
 ```
 
 The test stack is ExUnit with StreamData for property tests and Playwright for
 end-to-end tests (see [docs/testing.md](docs/testing.md)).
+
+## Observability
+
+- Telemetry is exported with OTLP/gRPC. `OTEL_EXPORTER_OTLP_ENDPOINT` sets the
+  collector endpoint (default `http://localhost:4317`; inside the compose
+  network, use the collector service name). `OTEL_SERVICE_NAME` overrides the
+  service name, which otherwise defaults to the release name.
+- The `otel-collector` service receives OTLP on gRPC port 4317 and HTTP port
+  4318 and prints telemetry with the debug exporter; a real backend is added
+  later. Its configuration is `config/otel-collector.yaml`.
+- Trace context propagates from the frontend to the backend (W3C
+  `traceparent` over Erlang distribution) and into the `calc_*` spans.
+- Log lines carry the calculation's correlation ID (the UUIDv4 job ID) and the
+  trace ID as Logger metadata.
+
+Details: [docs/observability.md](docs/observability.md) and
+[docs/architecture.md](docs/architecture.md).
 
 ## Project structure
 

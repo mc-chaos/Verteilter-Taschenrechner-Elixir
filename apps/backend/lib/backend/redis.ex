@@ -30,6 +30,15 @@ defmodule Backend.Redis do
       Integer.to_string(result)
     ]
 
-    Redix.command(Backend.RedisConnection, ["XADD", @stream, "*" | fields])
+    attributes = %{"db.system" => "redis", "correlation.id" => job.id}
+
+    :otel_tracer.with_span(
+      :opentelemetry.get_tracer(),
+      "backend.redis.publish",
+      %{attributes: attributes},
+      fn _span_ctx ->
+        Redix.command(Backend.RedisConnection, ["XADD", @stream, "*" | fields])
+      end
+    )
   end
 end

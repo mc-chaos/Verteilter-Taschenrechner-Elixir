@@ -42,5 +42,8 @@ FRONTEND_NODE=frontend@frontend
 BACKEND_NODE=backend@backend
 CALC_ADD_NODE=calc_add@calc-add
 
-# OpenTelemetry: OTLP endpoint of the collector (gRPC port).
+# OpenTelemetry: OTLP endpoint of the collector (gRPC port). podman-compose
+# uses the collector service name; localhost is the default for a host run.
 OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+# Optional: overrides the service name (defaults to the release name)
+OTEL_SERVICE_NAME=frontend

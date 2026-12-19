@@ -53,3 +53,28 @@ end
 if release_cookie = System.get_env("RELEASE_COOKIE") do
   config :backend, :release_cookie, release_cookie
 end
+
+# --- OpenTelemetry ---------------------------------------------------------
+
+# OTLP endpoint of the collector. The exporter uses gRPC, so the port is the
+# collector's gRPC receiver (4317). podman-compose points this at the
+# collector service; localhost is the local default.
+otlp_endpoint = System.get_env("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")
+
+# Service name of this app in the collector. A release sets RELEASE_NAME
+# (frontend, backend, calc_add); OTEL_SERVICE_NAME overrides it.
+service_name =
+  System.get_env("OTEL_SERVICE_NAME") ||
+    System.get_env("RELEASE_NAME") ||
+    "verteilter-taschenrechner"
+
+config :opentelemetry,
+  # Batch processing keeps export off the request path: an unreachable
+  # collector never blocks a calculation.
+  span_processor: :batch,
+  traces_exporter: :otlp,
+  resource: [service: [name: service_name]]
+
+config :opentelemetry_exporter,
+  otlp_protocol: :grpc,
+  otlp_endpoint: otlp_endpoint

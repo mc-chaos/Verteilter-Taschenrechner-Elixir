@@ -30,7 +30,11 @@ defmodule Frontend.MixProject do
       {:phoenix_live_view, "~> 1.2"},
       {:phoenix_html, "~> 4.4"},
       {:plug_cowboy, "~> 2.9"},
-      {:jason, "~> 1.4"}
+      {:jason, "~> 1.4"},
+      {:opentelemetry_api, "~> 1.4"},
+      {:opentelemetry, "~> 1.7"},
+      {:opentelemetry_exporter, "~> 1.8"},
+      {:opentelemetry_phoenix, "~> 2.0"}
     ]
   end
 end
