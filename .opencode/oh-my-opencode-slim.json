@@ -18,9 +18,7 @@
             "variant": "medium"
           }
         ],
-        "skills": [
-          "*"
-        ]
+        "skills": ["*"]
       },
       "oracle": {
         "model": [
@@ -33,26 +31,13 @@
             "variant": "high"
           }
         ],
-        "skills": [
-          "simplify",
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "skills": ["simplify", "project-manager-backlog", "ponytail", "caveman"]
       },
       "explorer": {
         "model": "openai/gpt-6-luna",
         "variant": "low",
-        "mcps": [
-          "otel",
-          "gh_grep",
-          "context7"
-        ],
-        "skills": [
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "mcps": ["otel", "gh_grep", "context7"],
+        "skills": ["project-manager-backlog", "ponytail", "caveman"]
       },
       "designer": {
         "model": "openai/gpt-6-luna",
@@ -78,12 +63,7 @@
             "variant": "high"
           }
         ],
-        "skills": [
-          "simplify",
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "skills": ["simplify", "project-manager-backlog", "ponytail", "caveman"]
       },
       "smith": {
         "model": [
@@ -134,9 +114,7 @@
             "variant": "high"
           }
         ],
-        "skills": [
-          "*"
-        ],
+        "skills": ["*"],
         "skills_remove": [
           "using-superpowers",
           "subagent-driven-development",
@@ -146,9 +124,7 @@
           "finishing-a-development-branch",
           "diagnosing-superpowers"
         ],
-        "mcps": [
-          "otel"
-        ]
+        "mcps": ["otel"]
       },
       "oracle": {
         "model": [
@@ -161,12 +137,7 @@
             "variant": "max"
           }
         ],
-        "skills": [
-          "simplify",
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "skills": ["simplify", "project-manager-backlog", "ponytail", "caveman"]
       },
       "explorer": {
         "model": [
@@ -185,11 +156,7 @@
           "ponytail",
           "caveman"
         ],
-        "mcps": [
-          "otel",
-          "context7",
-          "gh_grep"
-        ]
+        "mcps": ["otel", "context7", "gh_grep"]
       },
       "designer": {
         "model": [
@@ -239,20 +206,11 @@
           "ponytail",
           "caveman"
         ],
-        "mcps": [
-          "otel"
-        ]
+        "mcps": ["otel"]
       },
       "observer": {
-        "model": [
-          "opencode-go/mimo-v2.6-flash",
-          "opencode-go/mimo-v2.6-pro"
-        ],
-        "skills": [
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "model": ["opencode-go/mimo-v2.6-flash", "opencode-go/mimo-v2.6-pro"],
+        "skills": ["project-manager-backlog", "ponytail", "caveman"]
       },
       "paladin": {
         "model": [
@@ -450,9 +408,7 @@
             "variant": "high"
           }
         ],
-        "skills": [
-          "*"
-        ],
+        "skills": ["*"],
         "skills_remove": [
           "using-superpowers",
           "subagent-driven-development",
@@ -462,9 +418,7 @@
           "finishing-a-development-branch",
           "diagnosing-superpowers"
         ],
-        "mcps": [
-          "otel"
-        ]
+        "mcps": ["otel"]
       },
       "oracle": {
         "model": [
@@ -477,12 +431,7 @@
             "variant": "max"
           }
         ],
-        "skills": [
-          "simplify",
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "skills": ["simplify", "project-manager-backlog", "ponytail", "caveman"]
       },
       "explorer": {
         "model": [
@@ -500,11 +449,7 @@
           "ponytail",
           "caveman"
         ],
-        "mcps": [
-          "otel",
-          "context7",
-          "gh_grep"
-        ]
+        "mcps": ["otel", "context7", "gh_grep"]
       },
       "designer": {
         "model": [
@@ -554,9 +499,7 @@
           "ponytail",
           "caveman"
         ],
-        "mcps": [
-          "otel"
-        ]
+        "mcps": ["otel"]
       },
       "observer": {
         "model": [
@@ -568,11 +511,7 @@
             "variant": "high"
           }
         ],
-        "skills": [
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "skills": ["project-manager-backlog", "ponytail", "caveman"]
       },
       "paladin": {
         "model": [
@@ -761,74 +700,238 @@
     "opencode-test": {
       "extends": "free",
       "agents": {
-        "orchestrator": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "oracle": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "max" }] },
+        "orchestrator": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "oracle": {
+          "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "max" }]
+        },
         "explorer": { "model": [{ "id": "opencode-go/subq-savant-1.4-free" }] },
-        "fixer": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "observer": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "paladin": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "validator": { "model": [{ "id": "opencode-go/subq-savant-1.4-free" }] },
-        "judge": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "skeptic": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "fast-generic": { "model": [{ "id": "opencode-go/subq-savant-1.4-free" }] },
-        "smith": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "prover": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "warden": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] }
+        "fixer": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "observer": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "paladin": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "validator": {
+          "model": [{ "id": "opencode-go/subq-savant-1.4-free" }]
+        },
+        "judge": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "skeptic": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "fast-generic": {
+          "model": [{ "id": "opencode-go/subq-savant-1.4-free" }]
+        },
+        "smith": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "prover": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "warden": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        }
       }
-    }
-,
+    },
     "OpenRouter-Free": {
       "extends": "free",
       "agents": {
-        "orchestrator": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }, { "id": "console-openrouter/google/gemma-4-31b-it:free" }] },
-        "oracle": { "model": [{ "id": "console-openrouter/google/gemma-4-31b-it:free" }, { "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "explorer": { "model": [{ "id": "console-openrouter/liquid/lfm-3-1.7b:free" }, { "id": "console-openrouter/scaledown/toolcall-fast:free" }] },
-        "designer": { "model": [{ "id": "console-openrouter/google/gemma-4-31b-it:free" }] },
-        "fixer": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "observer": { "model": [{ "id": "console-openrouter/google/gemma-4-31b-it:free" }] },
-        "paladin": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "documenter": { "model": [{ "id": "console-openrouter/google/gemma-4-26b-a4b-it:free" }] },
-        "validator": { "model": [{ "id": "console-openrouter/scaledown/toolcall:free" }] },
-        "judge": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "skeptic": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "chronicler": { "model": [{ "id": "console-openrouter/google/gemma-4-26b-a4b-it:free" }] },
-        "fast-generic": { "model": [{ "id": "console-openrouter/scaledown/toolcall-fast:free" }] },
-        "smith": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "prover": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "warden": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] }
+        "orchestrator": {
+          "model": [
+            { "id": "console-openrouter/z-ai/glm-5.3:free" },
+            { "id": "console-openrouter/google/gemma-4-31b-it:free" }
+          ]
+        },
+        "oracle": {
+          "model": [
+            { "id": "console-openrouter/google/gemma-4-31b-it:free" },
+            { "id": "console-openrouter/z-ai/glm-5.3:free" }
+          ]
+        },
+        "explorer": {
+          "model": [
+            { "id": "console-openrouter/liquid/lfm-3-1.7b:free" },
+            { "id": "console-openrouter/scaledown/toolcall-fast:free" }
+          ]
+        },
+        "designer": {
+          "model": [{ "id": "console-openrouter/google/gemma-4-31b-it:free" }]
+        },
+        "fixer": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "observer": {
+          "model": [{ "id": "console-openrouter/google/gemma-4-31b-it:free" }]
+        },
+        "paladin": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "documenter": {
+          "model": [
+            { "id": "console-openrouter/google/gemma-4-26b-a4b-it:free" }
+          ]
+        },
+        "validator": {
+          "model": [{ "id": "console-openrouter/scaledown/toolcall:free" }]
+        },
+        "judge": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "skeptic": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "chronicler": {
+          "model": [
+            { "id": "console-openrouter/google/gemma-4-26b-a4b-it:free" }
+          ]
+        },
+        "fast-generic": {
+          "model": [{ "id": "console-openrouter/scaledown/toolcall-fast:free" }]
+        },
+        "smith": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "prover": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "warden": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        }
       }
     },
     "OpenRouter-Nvidia": {
       "extends": "free",
       "agents": {
-        "orchestrator": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }, { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "oracle": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "explorer": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "designer": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-super-vl:free" }] },
-        "fixer": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "observer": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-super-vl:free" }] },
-        "paladin": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "documenter": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "validator": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "judge": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "skeptic": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "chronicler": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "fast-generic": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "smith": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "prover": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "warden": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] }
+        "orchestrator": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            },
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "oracle": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "explorer": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "designer": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-super-vl:free" }
+          ]
+        },
+        "fixer": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "observer": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-super-vl:free" }
+          ]
+        },
+        "paladin": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "documenter": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "validator": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "judge": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "skeptic": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "chronicler": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "fast-generic": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "smith": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "prover": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "warden": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        }
       }
     }
   },
   "agents": {
     "judge": {
       "description": "Use for the judge gate: verify acceptance criteria against evidence, check that proofs are complete and that conditions from earlier gates are closed. Writes only the vote file. Not for style, architecture or security review.",
-      "skills": [
-        "judge",
-        "project-manager-backlog",
-        "ponytail",
-        "caveman"
-      ],
+      "skills": ["judge", "project-manager-backlog", "ponytail", "caveman"],
       "permission": {
         "*": "deny",
         "read": {
@@ -937,9 +1040,7 @@
           "*codemap.mjs*": "allow"
         }
       },
-      "skills_add": [
-        "find-skills"
-      ]
+      "skills_add": ["find-skills"]
     },
     "smith": {
       "description": "Use for implementing product code under src/, crates/ and services/. Makes the Prover's red test green without touching it. Not for writing tests, documentation or infrastructure.",

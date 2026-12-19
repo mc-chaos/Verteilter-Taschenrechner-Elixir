@@ -63,28 +63,28 @@ opt_version=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --dry-run | --apply)
-      if [ -n "$mode_seen" ] && [ "$mode_seen" != "$1" ]; then
-        die "--dry-run und --apply schliessen sich aus"
-      fi
-      mode_seen="$1"
-      if [ "$1" = "--apply" ]; then mode=apply; else mode=dry-run; fi
-      ;;
-    --version)
-      [ "$#" -ge 2 ] || die "--version braucht einen Wert"
-      opt_version="$2"
-      shift
-      ;;
-    --version=*)
-      opt_version="${1#*=}"
-      ;;
-    -h | --help)
-      usage
-      exit 0
-      ;;
-    *)
-      die "unbekannte Option: $1 (siehe --help)"
-      ;;
+  --dry-run | --apply)
+    if [ -n "$mode_seen" ] && [ "$mode_seen" != "$1" ]; then
+      die "--dry-run und --apply schliessen sich aus"
+    fi
+    mode_seen="$1"
+    if [ "$1" = "--apply" ]; then mode=apply; else mode=dry-run; fi
+    ;;
+  --version)
+    [ "$#" -ge 2 ] || die "--version braucht einen Wert"
+    opt_version="$2"
+    shift
+    ;;
+  --version=*)
+    opt_version="${1#*=}"
+    ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    die "unbekannte Option: $1 (siehe --help)"
+    ;;
   esac
   shift
 done

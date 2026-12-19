@@ -1,0 +1,95 @@
+# Static analysis and linting: shell scripts, Markdown links, MegaLinter.
+#
+# Every finding fails the job: no step uses continue-on-error.
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Run ShellCheck
+        # Collects every tracked script under scripts/ and .githooks/ by its
+        # shebang, so extensionless hook files are covered too.
+        run: |
+          mapfile -t files < <(git grep -l -E '^#!.*(bash|/sh)' -- scripts .githooks)
+          echo "Checking ${#files[@]} script(s)"
+          printf '  %s\n' "${files[@]}"
+          shellcheck -x "${files[@]}"
+
+  markdown-links:
+    name: Markdown links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check links (offline)
+        # Same mode as .githooks/hooks/pre-commit/050-markdown-links:
+        # offline, with anchor (fragment) checking. Generated trees are
+        # excluded, matching the local hook's scope of tracked sources.
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8  # v2.9.0
+        with:
+          fail: true
+          args: >-
+            --offline --no-progress --include-fragments
+            --exclude-path backlog --exclude-path .agents
+            --exclude-path worktrees .
+
+  megalinter:
+    name: MegaLinter (native)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history: changed-files mode diffs against origin/main.
+          fetch-depth: 0
+
+      - name: Install MegaLinter
+        # Native mode, as in the local hook: no Docker image is used.
+        run: python3 -m pip install --user megalinter
+
+      - name: Run MegaLinter
+        # .megalinter.yaml at the repository root is picked up automatically.
+        # In CI the remote exists, so override the whole-tree exception there:
+        # only files changed in the PR/push are linted (env wins over config).
+        env:
+          VALIDATE_ALL_CODEBASE: "false"
+          DEFAULT_BRANCH: main
+        run: megalinter run --runtimes auto
+
+      - name: Upload MegaLinter reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: megalinter-reports
+          path: megalinter-reports
+          if-no-files-found: warn
+          retention-days: 7

@@ -69,18 +69,35 @@ EOF
 
 while (($# > 0)); do
   case "$1" in
-    --yes) assume_yes=true; shift ;;
-    --container) [[ $# -ge 2 ]] || usage_error "--container needs a value"; container="$2"; shift 2 ;;
-    --database) [[ $# -ge 2 ]] || usage_error "--database needs a value"; db_name="$2"; shift 2 ;;
-    --user) [[ $# -ge 2 ]] || usage_error "--user needs a value"; db_user="$2"; shift 2 ;;
-    -h|--help) usage; exit 0 ;;
-    --) shift; [[ $# -eq 1 ]] || usage_error "expected exactly one dump file after --"; dump_file="$1"; shift ;;
-    -*) usage_error "unknown option: $1" ;;
-    *)
-      [[ -z "${dump_file}" ]] || usage_error "only one dump file may be given"
-      dump_file="$1"
-      shift
-      ;;
+  --yes)
+    assume_yes=true; shift
+    ;;
+  --container)
+    [[ $# -ge 2 ]] || usage_error "--container needs a value"
+    container="$2"; shift 2
+    ;;
+  --database)
+    [[ $# -ge 2 ]] || usage_error "--database needs a value"
+    db_name="$2"; shift 2
+    ;;
+  --user)
+    [[ $# -ge 2 ]] || usage_error "--user needs a value"
+    db_user="$2"; shift 2
+    ;;
+  -h | --help)
+    usage; exit 0
+    ;;
+  --)
+    shift
+    [[ $# -eq 1 ]] || usage_error "expected exactly one dump file after --"
+    dump_file="$1"; shift
+    ;;
+  -*) usage_error "unknown option: $1" ;;
+  *)
+    [[ -z "${dump_file}" ]] || usage_error "only one dump file may be given"
+    dump_file="$1"
+    shift
+    ;;
   esac
 done
 
@@ -108,8 +125,8 @@ resolve_container() {
 
 container="$(resolve_container)"
 podman container exists "${container}" 2>/dev/null || die "container '${container}' does not exist"
-[[ "$(podman inspect --format '{{.State.Running}}' "${container}")" == "true" ]] \
-  || die "container '${container}' is not running"
+[[ "$(podman inspect --format '{{.State.Running}}' "${container}")" == "true" ]] ||
+  die "container '${container}' is not running"
 
 # Fail before touching the database: a file that pg_restore cannot list is
 # not a custom-format dump.

@@ -69,12 +69,26 @@ EOF
 
 while (($# > 0)); do
   case "$1" in
-    --dir) [[ $# -ge 2 ]] || usage_error "--dir needs a value"; backup_dir="$2"; shift 2 ;;
-    --container) [[ $# -ge 2 ]] || usage_error "--container needs a value"; container="$2"; shift 2 ;;
-    --database) [[ $# -ge 2 ]] || usage_error "--database needs a value"; db_name="$2"; shift 2 ;;
-    --user) [[ $# -ge 2 ]] || usage_error "--user needs a value"; db_user="$2"; shift 2 ;;
-    -h|--help) usage; exit 0 ;;
-    *) usage_error "unknown argument: $1" ;;
+  --dir)
+    [[ $# -ge 2 ]] || usage_error "--dir needs a value"
+    backup_dir="$2"; shift 2
+    ;;
+  --container)
+    [[ $# -ge 2 ]] || usage_error "--container needs a value"
+    container="$2"; shift 2
+    ;;
+  --database)
+    [[ $# -ge 2 ]] || usage_error "--database needs a value"
+    db_name="$2"; shift 2
+    ;;
+  --user)
+    [[ $# -ge 2 ]] || usage_error "--user needs a value"
+    db_user="$2"; shift 2
+    ;;
+  -h | --help)
+    usage; exit 0
+    ;;
+  *) usage_error "unknown argument: $1" ;;
   esac
 done
 
@@ -97,8 +111,8 @@ resolve_container() {
 
 container="$(resolve_container)"
 podman container exists "${container}" 2>/dev/null || die "container '${container}' does not exist"
-[[ "$(podman inspect --format '{{.State.Running}}' "${container}")" == "true" ]] \
-  || die "container '${container}' is not running"
+[[ "$(podman inspect --format '{{.State.Running}}' "${container}")" == "true" ]] ||
+  die "container '${container}' is not running"
 
 mkdir -p -- "${backup_dir}"
 [[ -w "${backup_dir}" ]] || die "backup directory '${backup_dir}' is not writable"
