@@ -171,6 +171,39 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   switch, the per-operation Playwright runs, and AB6 kept as pending the human
   vote.
 
+### M11 – Authentication (Rauthy)
+
+#### Added
+
+- Rauthy OIDC identity provider in the compose stack
+  (`ghcr.io/sebadob/rauthy:0.38.4`, PostgreSQL storage with
+  `HIQLITE=false`) and a one-shot `rauthy-init` that creates its database
+  role and database and renders the first-boot bootstrap JSON
+  (`roles.json` with `admin`/`user`, `users.json` with the test user,
+  `clients.json` with the frontend client) from the environment.
+- OIDC authorization-code flow with PKCE (S256), state check and ID-token
+  verification: `/auth/login`, `/auth/callback` and `/auth/logout`, with
+  `subject`, `roles` and the ID token in the session (`Frontend.AuthController`,
+  `Frontend.Oidc`).
+- Session-cookie protection of `/api/*` and the LiveView with 401/403 guards
+  (`Frontend.AuthGuard`), CSRF protection, and `SameSite=Lax`/`HttpOnly`
+  cookies (`Frontend.Endpoint`).
+- Per-user history: `user_id` column (the verified OIDC `sub`) with an index;
+  pre-M11 anonymous rows are counted, backed up and deleted in the migration
+  (E7).
+- ADR-0010 and PDR-0004 for the Rauthy integration, the roles model and the
+  data policy.
+
+#### Changed
+
+- `docs/security.md`, `docs/architecture.md`, `docs/threat-model.md` and
+  `README.md` document the authentication, the auth data flow and the
+  Rauthy/OIDC threats and mitigations.
+- `docs/abnahme.md`: AB7.3 now references the recorded AB6 vote instead of a
+  pending one.
+- `config/env-template` and `podman-compose.yml` carry the Rauthy
+  configuration (placeholders only, no secrets).
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
