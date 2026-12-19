@@ -20,9 +20,10 @@ defmodule Backend.FailureTest do
   @migrations Path.expand("../../priv/repo/migrations", __DIR__)
 
   # Overall deadline for the database-down answer. The server itself bounds
-  # the outage path (see the pool `timeout` in setup_all), but the test polls
-  # instead of trusting one short yield: on a loaded CI runner the scheduler
-  # can delay the task, and the assertion is about the answer, not its speed.
+  # the outage path (see the pool queue bounds in setup_all), but the test
+  # polls instead of trusting one short yield: on a loaded CI runner the
+  # scheduler can delay the task, and the assertion is about the answer, not
+  # its speed.
   @answer_deadline_ms 15_000
 
   setup_all do
@@ -82,12 +83,16 @@ defmodule Backend.FailureTest do
         username: "calculator",
         password: "replace-me",
         database: "calculator_dev",
-        # The pool checkout is bounded by this query timeout (Ecto passes it
-        # to DBConnection). The default 15 s outlives the server's own 5 s
-        # call budget, so a stopped database could turn a slow checkout into
-        # a caller timeout instead of the documented error answer. 2 s of
-        # checkout plus the server's 1 s retry window stays below 5 s.
-        timeout: 2_000
+        # DBConnection drops queued checkouts once the queue time reaches
+        # twice queue_target (1 s here), measured over queue_interval. That
+        # is what bounds a request stuck behind a stopped database: the
+        # default 10 s would let it wait past the server's own 5 s call
+        # budget, turning the documented error answer into a caller timeout.
+        # The query timeout stays above the server's 1 s retry window so the
+        # server, not the checkout, decides the answer.
+        timeout: 2_000,
+        queue_target: 500,
+        queue_interval: 1_000
       )
     )
 
@@ -133,9 +138,13 @@ defmodule Backend.FailureTest do
     on_exit(fn -> podman!(engine, ["start", db]) end)
 
     # Not linked to the test process: the caller of a crashed server exits,
-    # the test observes the outcome.
+    # the test observes the outcome. The call itself waits without a timeout
+    # so the pool queue bounds decide when the server answers; the 15 s poll
+    # deadline below stays the only deadline of this test.
     task =
-      Task.Supervisor.async_nolink(Backend.TaskSupervisor, fn -> Server.calculate(1, 2, "+") end)
+      Task.Supervisor.async_nolink(Backend.TaskSupervisor, fn ->
+        GenServer.call(server, {:calculate, 1, 2, "+", nil}, :infinity)
+      end)
 
     deadline = System.monotonic_time(:millisecond) + @answer_deadline_ms
     outcome = await_answer(task, deadline)
