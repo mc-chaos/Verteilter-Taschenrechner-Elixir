@@ -1,4 +1,10 @@
-# CodeQL: statische Sicherheitsanalyse des Python-Codes.
+# CodeQL: statische Analyse der GitHub-Actions-Workflows.
+#
+# CodeQL hat keinen Elixir-Extraktor; der Elixir-Code kann also nicht
+# analysiert werden. Die fruehere Python-Analyse war irrefuehrend:
+# pyproject.toml ist hier reine Tooling-Konfiguration, der Projektcode ist
+# Elixir. Stattdessen analysiert dieser Workflow die Workflow-Dateien selbst
+# (language "actions"), damit die Konfiguration nicht wirkungslos ist.
 name: CodeQL
 
 on:
@@ -16,7 +22,7 @@ permissions:
 
 jobs:
   analyze:
-    name: Analyze (python)
+    name: Analyze (actions)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,7 +34,7 @@ jobs:
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
-          languages: python
+          languages: actions
           queries: security-extended
 
       - name: Analyze

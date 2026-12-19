@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["dockerfile", "docker-compose"],
+  "description": "Container images only. mix/uv/github-actions remain with Dependabot.",
+  "dockerfile": {
+    "managerFilePatterns": ["/(^|/)Containerfile$/"]
+  },
+  "docker-compose": {
+    "managerFilePatterns": ["/(^|/)podman-compose\\.ya?ml$/"]
+  },
+  "pinDigests": true,
+  "packageRules": [
+    {
+      "matchDatasources": ["docker"],
+      "groupName": "container images"
+    }
+  ]
+}
