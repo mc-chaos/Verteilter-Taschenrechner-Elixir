@@ -62,6 +62,7 @@ defmodule Backend.Server do
     GenServer.start_link(__MODULE__, opts, name: __MODULE__)
   end
 
+  @doc false
   @impl true
   def init(_opts) do
     {:ok,
@@ -73,6 +74,7 @@ defmodule Backend.Server do
      }}
   end
 
+  @doc false
   @impl true
   def handle_call({:calculate, left, right, operator, traceparent}, from, state) do
     case Validation.validate(left, right, operator) do
@@ -103,6 +105,7 @@ defmodule Backend.Server do
     end
   end
 
+  @doc false
   @impl true
   def handle_info({ref, result}, state) when is_reference(ref) do
     Process.demonitor(ref, [:flush])

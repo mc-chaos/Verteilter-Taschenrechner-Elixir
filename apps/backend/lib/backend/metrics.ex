@@ -12,7 +12,7 @@ defmodule Backend.Metrics do
     * `backend.calculation.duration` (histogram, milliseconds) records how
       long the calculator dispatch and persistence of one job took.
 
-  The meter is registered in `Backend.Application.start/2`. The SDK is the
+  The meter is registered in Backend.Application.start/2. The SDK is the
   `opentelemetry_experimental` metrics implementation; it exports over OTLP
   to the collector. Only low-cardinality attributes are used: the
   correlation ID and the trace ID are never metric dimensions.
@@ -62,7 +62,7 @@ defmodule Backend.Metrics do
   @doc """
   Starts the meter provider with an OTLP reader.
 
-  Called from `Backend.Application.start/2` before `setup/0`. The endpoint is
+  Called from Backend.Application.start/2 before `setup/0`. The endpoint is
   the same one the trace exporter uses.
   """
   @spec start_provider() :: :ok

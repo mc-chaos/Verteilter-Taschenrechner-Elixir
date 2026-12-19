@@ -11,7 +11,8 @@ defmodule Backend.MixProject do
       lockfile: "../../mix.lock",
       elixir: "~> 1.20",
       start_permanent: Mix.env() == :prod,
-      deps: deps()
+      deps: deps(),
+      docs: [main: "Backend"]
     ]
   end
 
@@ -35,6 +36,7 @@ defmodule Backend.MixProject do
       {:opentelemetry_experimental, "~> 0.6"},
       {:opentelemetry_exporter, "~> 1.8"},
       {:opentelemetry_ecto, "~> 1.2"},
+      {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:calc_add, in_umbrella: true},
       {:calc_sub, in_umbrella: true},
       {:calc_mul, in_umbrella: true},

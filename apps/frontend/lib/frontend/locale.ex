@@ -12,12 +12,20 @@ defmodule Frontend.Locale do
   @default_locale "en"
   @locales ~w(en de)
 
+  @doc "Returns the locale used when neither the query nor the session sets one."
   def default_locale, do: @default_locale
 
+  @doc "Returns the supported UI locales."
   def locales, do: @locales
 
+  @doc false
   def init(opts), do: opts
 
+  @doc """
+  Resolves the locale for a request and stores it in the session and assigns.
+
+  `?lang=` wins over the session, and the session wins over the default.
+  """
   def call(conn, _opts) do
     locale =
       case conn.query_params["lang"] do

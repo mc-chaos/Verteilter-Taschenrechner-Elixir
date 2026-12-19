@@ -2,6 +2,7 @@ defmodule Backend.Application do
   @moduledoc false
   use Application
 
+  @doc false
   @impl true
   def start(_type, _args) do
     Backend.Metrics.start_provider()

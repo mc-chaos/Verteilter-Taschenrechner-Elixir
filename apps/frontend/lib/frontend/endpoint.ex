@@ -3,7 +3,7 @@ defmodule Frontend.Endpoint do
   Phoenix endpoint of the web UI.
 
   `secret_key_base`, `pubsub_server` and the LiveView `signing_salt` are added
-  at runtime by `Frontend.Application` unless the environment provides them;
+  at runtime by Frontend.Application unless the environment provides them;
   the port and host come from `config/runtime.exs`.
   """
   use Phoenix.Endpoint, otp_app: :frontend
