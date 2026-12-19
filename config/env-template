@@ -7,6 +7,10 @@
 # (DATABASE_HOST=db, REDIS_HOST=mq); the localhost defaults below are for
 # running the apps directly on the host.
 
+# Application image tags. Unset: the default in podman-compose.yml is used,
+# which tracks VERSION. Set only to run a different tag deliberately.
+# APP_VERSION=0.2.0
+
 # PostgreSQL
 DATABASE_HOST=localhost
 DATABASE_PORT=5432

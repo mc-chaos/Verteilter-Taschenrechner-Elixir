@@ -13,6 +13,12 @@
 # which uses the same value as the backend's own RELEASE_NODE. All nodes share
 # RELEASE_COOKIE.
 #
+# Application image tags: `${APP_VERSION:-0.2.0}`. VERSION is the source of
+# truth for the release version; the default here must match it and is
+# overridable from the environment (podman-compose reads `.env`). A redeploy
+# after a version bump rebuilds the images: `podman-compose build` then
+# `podman-compose up -d`, because existing containers keep the old tag.
+#
 # Hardening: pinned image tags (no `latest`), read-only root filesystem,
 # /tmp as tmpfs, cap_drop [ALL] where the image allows it and
 # no-new-privileges. Secrets are supplied at runtime from the environment
@@ -180,7 +186,7 @@ services:
       context: .
       dockerfile: container/Containerfile
       target: backend
-    image: localhost/vt-elixir-backend:0.1.0
+    image: localhost/vt-elixir-backend:${APP_VERSION:-0.2.0}
     entrypoint:
       - /app/bin/backend
       - eval
@@ -219,7 +225,7 @@ services:
       context: .
       dockerfile: container/Containerfile
       target: frontend
-    image: localhost/vt-elixir-frontend:0.1.0
+    image: localhost/vt-elixir-frontend:${APP_VERSION:-0.2.0}
     hostname: frontend
     ports:
       # The only published port of the stack, bound to loopback.
@@ -261,7 +267,7 @@ services:
       context: .
       dockerfile: container/Containerfile
       target: backend
-    image: localhost/vt-elixir-backend:0.1.0
+    image: localhost/vt-elixir-backend:${APP_VERSION:-0.2.0}
     hostname: backend
     environment:
       DATABASE_HOST: "db"
@@ -309,7 +315,7 @@ services:
       context: .
       dockerfile: container/Containerfile
       target: calc_add
-    image: localhost/vt-elixir-calc-add:0.1.0
+    image: localhost/vt-elixir-calc-add:${APP_VERSION:-0.2.0}
     hostname: calc-add
     environment:
       RELEASE_DISTRIBUTION: "sname"
@@ -335,7 +341,7 @@ services:
       context: .
       dockerfile: container/Containerfile
       target: calc_sub
-    image: localhost/vt-elixir-calc-sub:0.1.0
+    image: localhost/vt-elixir-calc-sub:${APP_VERSION:-0.2.0}
     hostname: calc-sub
     environment:
       RELEASE_DISTRIBUTION: "sname"
@@ -361,7 +367,7 @@ services:
       context: .
       dockerfile: container/Containerfile
       target: calc_mul
-    image: localhost/vt-elixir-calc-mul:0.1.0
+    image: localhost/vt-elixir-calc-mul:${APP_VERSION:-0.2.0}
     hostname: calc-mul
     environment:
       RELEASE_DISTRIBUTION: "sname"
@@ -387,7 +393,7 @@ services:
       context: .
       dockerfile: container/Containerfile
       target: calc_div
-    image: localhost/vt-elixir-calc-div:0.1.0
+    image: localhost/vt-elixir-calc-div:${APP_VERSION:-0.2.0}
     hostname: calc-div
     environment:
       RELEASE_DISTRIBUTION: "sname"
