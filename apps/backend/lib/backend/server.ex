@@ -2,10 +2,11 @@ defmodule Backend.Server do
   @moduledoc """
   Entry point for calculation jobs and the bounded worker pool.
 
-  The pool runs at most two jobs at the same time in M1 (the specification
-  targets 16 workers and 128 pending jobs later) and keeps up to 128 jobs
-  waiting; a job beyond that is rejected instead of growing the queue
-  without bound.
+  The pool runs at most `max_workers` jobs at the same time (16 by default,
+  configurable with `BACKEND_MAX_WORKERS` or the `:max_workers` application
+  environment) and keeps up to `max_pending` jobs waiting (128 by default,
+  configurable with `BACKEND_MAX_PENDING` or `:max_pending`); a job beyond
+  that is rejected instead of growing the queue without bound.
 
   Flow of one accepted job:
 
@@ -23,8 +24,9 @@ defmodule Backend.Server do
 
   alias Backend.{Calculations, Calculator, Job, Redis, Telemetry, Validation}
 
-  @max_workers 2
-  @max_pending 128
+  @default_max_workers 16
+  @default_max_pending 128
+  @busy_message "backend is busy, try again later"
   @call_timeout 5_000
 
   @doc """
@@ -54,7 +56,13 @@ defmodule Backend.Server do
 
   @impl true
   def init(_opts) do
-    {:ok, %{running: %{}, queue: :queue.new()}}
+    {:ok,
+     %{
+       running: %{},
+       queue: :queue.new(),
+       max_workers: positive_integer(:max_workers, "BACKEND_MAX_WORKERS", @default_max_workers),
+       max_pending: positive_integer(:max_pending, "BACKEND_MAX_PENDING", @default_max_pending)
+     }}
   end
 
   @impl true
@@ -70,14 +78,14 @@ defmodule Backend.Server do
         }
 
         cond do
-          map_size(state.running) < @max_workers ->
+          map_size(state.running) < state.max_workers ->
             accept_and_start(job, from, state)
 
-          :queue.len(state.queue) < @max_pending ->
+          :queue.len(state.queue) < state.max_pending ->
             accept_and_enqueue(job, from, state)
 
           true ->
-            {:reply, {:error, "backend is busy, try again later"}, state}
+            {:reply, {:error, @busy_message}, state}
         end
 
       {:error, message} ->
@@ -214,6 +222,29 @@ defmodule Backend.Server do
     case :queue.out(state.queue) do
       {{:value, {job, from}}, queue} -> start_job(job, from, %{state | queue: queue})
       {:empty, _queue} -> state
+    end
+  end
+
+  # Application environment first, then the environment variable, then the
+  # default. A non-positive or unparsable value falls back to the default.
+  defp positive_integer(app_key, env_var, default) do
+    value =
+      Application.get_env(:backend, app_key) ||
+        System.get_env(env_var) ||
+        default
+
+    case value do
+      number when is_integer(number) and number > 0 ->
+        number
+
+      text when is_binary(text) ->
+        case Integer.parse(text) do
+          {number, ""} when number > 0 -> number
+          _ -> default
+        end
+
+      _ ->
+        default
     end
   end
 end
