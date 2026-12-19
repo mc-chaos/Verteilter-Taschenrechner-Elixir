@@ -1,56 +1,57 @@
-# Dokumentation — Index
+# Documentation — Index
 
 [README](../README.md) → **docs/index.md** → [PROJECT.md](PROJECT.md)
 
-Zentraler Einstiegspunkt für die Projektdokumentation. Von hier aus sind alle
-vorhandenen Dokumente unter `docs/` erreichbar. Das README verlinkt auf diesen
-Index und auf `docs/PROJECT.md`.
+Central entry point for the project documentation. All existing documents
+under `docs/` are reachable from here. The README links to this index and to
+`docs/PROJECT.md`.
 
-## Dokumente
+## Documents
 
-| Dokument | Pfad | Beschreibung |
-|----------|------|--------------|
-| README | [../README.md](../README.md) | Einstieg, Setup und Nutzung |
-| Grundprinzipien | [principles.md](principles.md) | Verbindliche Arbeitsprinzipien |
-| Projektstart | [project-start.md](project-start.md) | Walking Skeleton, Spikes, Gates, Metriken |
-| Post-Finish | [post-finish.md](post-finish.md) | Meilenstein-Abschluss und Validierungs-Vorlage |
-| Workflow | [workflow.md](workflow.md) | Branches, Commits, Workflow-Befehle |
-| Agenten-Übersicht | [agents.md](agents.md) | Rollen, Schreibhoheit, Agenten-Katalog und Gates |
-| Task-Management | [task-management.md](task-management.md) | Backlog und Aufgaben |
-| Qualität | [quality.md](quality.md) | Hooks und sprachneutrale Qualitätsprüfungen |
-| Tests | [testing.md](testing.md) | Teststrategie und Testnachweise |
-| Sicherheit | [security.md](security.md) | Sicherheitsregeln |
-| Abnahme | [abnahme.md](abnahme.md) | Ausgefüllte Abnahme für M7: Parameter, AB1–AB7, FR-Matrix, Nachweise und Voten (Single Source of Truth) |
-| Abnahme-Bericht (Weiterleitung) | [abnahme-bericht.md](abnahme-bericht.md) | Weiterleitung auf abnahme.md, ohne eigenen Inhalt |
-| Threat-Model | [threat-model.md](threat-model.md) | Bedrohungen je Komponente (STRIDE) |
-| Projektdokumentation | [PROJECT.md](PROJECT.md) | Projektübersicht (Zielbild, Scope, Architektur) |
-| Architektur | [architecture.md](architecture.md) | Architektur-Grundgerüst (C4, Schnittstellen) |
-| Spezifikation | [SPECS.md](SPECS.md) | Anforderungs- und Spezifikations-Grundgerüst |
-| Architekturentscheidungen | [adr/README.md](adr/README.md) | ADR-Verzeichnis, Vorlage und Prozess |
-| Produktentscheidungen | [pdr/README.md](pdr/README.md) | PDR-Verzeichnis, Vorlage und Prozess |
-| Werkzeuge und Bezugsquellen | [tools.md](tools.md) | Bezugsquellen und projektlokale Beschaffung der Werkzeuge |
-| Language Server | [lsp.md](lsp.md) | OpenCode-Konfiguration und Language Server |
-| Observability | [observability.md](observability.md) | Logs, Metriken und Traces |
-| Testautomatisierung (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot-Framework-Beispiel unter `examples/atdd-pricing/` |
-| Kommunikation | [communication.md](communication.md) | Agent-Bus, Kontext und Übergabe |
-| Empfohlene Skills | [suggested_skills.md](suggested_skills.md) | Empfohlene Agent-Skills und Installation |
-| Projektrichtlinien | [../AGENTS.md](../AGENTS.md) | Agenten-Regeln und Workflow |
-| Judge-Skill | [../.agents/skills/judge/SKILL.md](../.agents/skills/judge/SKILL.md) | Prüfung im Judge-Gate |
+| Document | Path | Description |
+|----------|------|-------------|
+| README | [../README.md](../README.md) | Entry point, setup and usage |
+| Guiding principles | [principles.md](principles.md) | Binding working principles |
+| Project start | [project-start.md](project-start.md) | Walking skeleton, spikes, gates, metrics |
+| Post-finish | [post-finish.md](post-finish.md) | Milestone completion and validation template |
+| Workflow | [workflow.md](workflow.md) | Branches, commits, workflow commands |
+| Agent overview | [agents.md](agents.md) | Roles, write authority, agent catalog and gates |
+| Task management | [task-management.md](task-management.md) | Backlog and tasks |
+| Quality | [quality.md](quality.md) | Hooks and language-neutral quality checks |
+| Tests | [testing.md](testing.md) | Test strategy and test evidence |
+| Security | [security.md](security.md) | Security rules |
+| Acceptance | [abnahme.md](abnahme.md) | Completed acceptance for M7: parameters, AB1–AB7, FR matrix, evidence and votes (single source of truth) |
+| Acceptance report (redirect) | [abnahme-bericht.md](abnahme-bericht.md) | Redirect to abnahme.md, without its own content |
+| Threat model | [threat-model.md](threat-model.md) | Threats per component (STRIDE) |
+| Project documentation | [PROJECT.md](PROJECT.md) | Project overview (target picture, scope, architecture) |
+| Architecture | [architecture.md](architecture.md) | Architecture skeleton (C4, interfaces) |
+| Specification | [SPECS.md](SPECS.md) | Requirements and specification skeleton |
+| Architecture decisions | [adr/README.md](adr/README.md) | ADR directory, template and process |
+| Product decisions | [pdr/README.md](pdr/README.md) | PDR directory, template and process |
+| Tools and sources | [tools.md](tools.md) | Sources and project-local acquisition of the tools |
+| Language server | [lsp.md](lsp.md) | OpenCode configuration and language server |
+| Observability | [observability.md](observability.md) | Logs, metrics and traces |
+| Release notes | [release-notes.md](release-notes.md) | Version reconciliation and release notes |
+| Test automation (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot Framework example under `examples/atdd-pricing/` |
+| Communication | [communication.md](communication.md) | Agent bus, context and handover |
+| Suggested skills | [suggested_skills.md](suggested_skills.md) | Recommended agent skills and installation |
+| Project rules | [../AGENTS.md](../AGENTS.md) | Agent rules and workflow |
+| Judge skill | [../.agents/skills/judge/SKILL.md](../.agents/skills/judge/SKILL.md) | Check in the Judge gate |
 
-## Vorlagen
+## Templates
 
-- [feature.md](templates/feature.md) — Feature-Prompt-Template
-- [bug.md](templates/bug.md) — Bug-Prompt-Template
-- [refactor.md](templates/refactor.md) — Refactoring-Prompt-Template
-- [review.md](templates/review.md) — Review-Prompt-Template
-- [votum.md](templates/votum.md) — Vorlage für ein Gate-Votum
-- [adr.md](templates/adr.md) — ADR-Prompt-Template
-- [spec-delta.md](templates/spec-delta.md) — Spezifikationsänderung
-- [spec.md](templates/spec.md) — Vorlage für eine neue Spezifikation
+- [feature.md](templates/feature.md) — feature prompt template
+- [bug.md](templates/bug.md) — bug prompt template
+- [refactor.md](templates/refactor.md) — refactoring prompt template
+- [review.md](templates/review.md) — review prompt template
+- [votum.md](templates/votum.md) — template for a gate vote
+- [adr.md](templates/adr.md) — ADR prompt template
+- [spec-delta.md](templates/spec-delta.md) — specification change
+- [spec.md](templates/spec.md) — template for a new specification
 
-## Anker-Kette
+## Anchor chain
 
-Die Dokumente verweisen in einer festen Reihenfolge aufeinander:
+The documents reference each other in a fixed order:
 
 ```text
 README.md  ->  docs/index.md  ->  docs/PROJECT.md
@@ -84,19 +85,17 @@ README.md  ->  docs/index.md  ->  docs/abnahme.md
 README.md  ->  docs/index.md  ->  docs/threat-model.md
 ```
 
-- [README.md](../README.md) verlinkt auf diesen Index.
-- Dieser Index verlinkt auf alle vorhandenen Dokumente unter `docs/`.
-- Die Detail-Docs (`workflow`, `quality`, `security`, `task-management`,
-  `project-start`) verlinken zurück zu `AGENTS.md` und diesem Index.
+- [README.md](../README.md) links to this index.
+- This index links to every existing document under `docs/`.
+- The detail docs (`workflow`, `quality`, `security`, `task-management`,
+  `project-start`) link back to `AGENTS.md` and this index.
 
-## Geplante Dokumente
+## Project state
 
-- Das Verzeichnis `backlog/` ist nach dem Klonen noch nicht vorhanden. Ein
-  Projekt muss `backlog init` ausführen; Aufgaben liegen danach in
-  `backlog/tasks/` (siehe [Task-Management](task-management.md)).
+- `backlog/` is set up in this repository; tasks live in
+  `backlog/tasks/` (see [task management](task-management.md)).
 
-## Hinweise
+## Notes
 
-- Ein Thema pro Datei (kurze, fokussierte Markdown-Dateien).
-- Neue Dokumente werden hier im Index eingetragen und in die Anker-Kette
-  aufgenommen.
+- One topic per file (short, focused Markdown files).
+- New documents are entered here in the index and added to the anchor chain.
