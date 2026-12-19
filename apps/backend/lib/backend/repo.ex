@@ -4,6 +4,7 @@ defmodule Backend.Repo do
     otp_app: :backend,
     adapter: Ecto.Adapters.Postgres
 
+  @doc false
   @impl true
   def init(_type, config) do
     {:ok, Keyword.merge(config, pool_options())}

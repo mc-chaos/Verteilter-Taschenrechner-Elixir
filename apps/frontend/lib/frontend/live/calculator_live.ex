@@ -14,6 +14,7 @@ defmodule Frontend.CalculatorLive do
 
   @operators ["+", "-", "*", "/"]
 
+  @doc false
   @impl true
   def mount(_params, session, socket) do
     trace_id = session["trace_id"] || Frontend.Trace.current_trace_id()
@@ -33,6 +34,7 @@ defmodule Frontend.CalculatorLive do
      )}
   end
 
+  @doc false
   @impl true
   def handle_event("calculate", params, socket) do
     left = params["left"] || ""
@@ -50,6 +52,7 @@ defmodule Frontend.CalculatorLive do
     end
   end
 
+  @doc false
   @impl true
   def render(assigns) do
     ~H"""
