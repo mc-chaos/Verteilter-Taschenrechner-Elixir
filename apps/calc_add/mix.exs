@@ -25,6 +25,7 @@ defmodule CalcAdd.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
+      {:stream_data, "~> 1.1", only: :test},
       {:opentelemetry_api, "~> 1.4"},
       {:opentelemetry, "~> 1.7"},
       {:opentelemetry_exporter, "~> 1.8"},
