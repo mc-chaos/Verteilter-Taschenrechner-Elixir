@@ -15,7 +15,35 @@ defmodule Frontend.Endpoint do
     same_site: "Lax"
   ]
 
-  socket "/live", Phoenix.LiveView.Socket, websocket: [connect_info: [session: @session_options]]
+  # The UI is loopback-only. The LiveView socket therefore accepts the
+  # configured public host (PHX_HOST, see config/runtime.exs) and both
+  # loopback names on the UI port: localhost and the numeric loopback address
+  # 127.0.0.1. The port is the URL port the browser uses (8090 by default),
+  # not the internal HTTP port. This is an explicit list, not a wildcard.
+  @loopback_hosts ["localhost", "127.0.0.1"]
+
+  socket "/live", Phoenix.LiveView.Socket,
+    websocket: [
+      connect_info: [session: @session_options],
+      check_origin: {__MODULE__, :origin_allowed?, []}
+    ]
+
+  @doc """
+  Returns true for websocket origins on the UI port whose host is the
+  configured public host or one of the loopback names.
+
+  Used as the `check_origin` MFA of the LiveView socket. It reads the URL
+  config at request time, so `PHX_HOST` and the UI port stay authoritative.
+  """
+  def origin_allowed?(%URI{host: host, port: port, scheme: scheme})
+      when scheme in ["http", "https"] do
+    url = config(:url)
+    allowed_hosts = [url[:host] |> to_string() | @loopback_hosts]
+
+    host in allowed_hosts and port == url[:port]
+  end
+
+  def origin_allowed?(_origin), do: false
 
   plug Plug.RequestId
   plug Frontend.TracePlug
