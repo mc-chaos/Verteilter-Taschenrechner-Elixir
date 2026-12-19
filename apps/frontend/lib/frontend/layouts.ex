@@ -4,6 +4,12 @@ defmodule Frontend.Layouts do
   """
   use Phoenix.Component
 
+  @doc """
+  Renders the root layout with the locale switch and the shared browser setup.
+
+  `:inner_content` carries the page body. `:trace_id` and `:locale` fall back
+  to the current trace and the default locale when they are not assigned.
+  """
   def root(assigns) do
     assigns = assign_new(assigns, :trace_id, fn -> Frontend.Trace.current_trace_id() end)
     assigns = assign_new(assigns, :locale, fn -> Frontend.Locale.default_locale() end)

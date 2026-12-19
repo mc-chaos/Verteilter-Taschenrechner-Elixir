@@ -11,7 +11,8 @@ defmodule CalcSub.MixProject do
       lockfile: "../../mix.lock",
       elixir: "~> 1.20",
       start_permanent: Mix.env() == :prod,
-      deps: deps()
+      deps: deps(),
+      docs: [main: "CalcSub"]
     ]
   end
 
@@ -28,7 +29,8 @@ defmodule CalcSub.MixProject do
       {:stream_data, "~> 1.1", only: :test},
       {:opentelemetry_api, "~> 1.4"},
       {:opentelemetry, "~> 1.7"},
-      {:opentelemetry_exporter, "~> 1.8"}
+      {:opentelemetry_exporter, "~> 1.8"},
+      {:ex_doc, "~> 0.40", only: :dev, runtime: false}
       # {:dep_from_hexpm, "~> 0.3.0"},
       # {:dep_from_git, git: "https://github.com/elixir-lang/my_dep.git", tag: "0.1.0"},
       # {:sibling_app_in_umbrella, in_umbrella: true}

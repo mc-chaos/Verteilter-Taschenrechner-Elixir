@@ -1,6 +1,6 @@
 defmodule Backend.Calculations do
   @moduledoc """
-  Durable store of calculations (PostgreSQL via `Backend.Repo`).
+  Durable store of calculations (PostgreSQL via Backend.Repo).
 
   The row is written when a job is accepted and updated when the worker
   finishes. It therefore exists before the Redis publish, and a result is

@@ -2,6 +2,7 @@ defmodule Frontend.Application do
   @moduledoc false
   use Application
 
+  @doc false
   @impl true
   def start(_type, _args) do
     configure_endpoint()

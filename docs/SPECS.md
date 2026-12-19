@@ -80,7 +80,7 @@ compose stack). Requirements without a dedicated test stay `implemented`.
 | FR-015 | Backpressure | must | the backend runs 16 parallel workers with 128 pending jobs and answers 503 when full | implemented: 16/128 are the defaults (`BACKEND_MAX_WORKERS`, `BACKEND_MAX_PENDING`); the 503 path is tested |
 | FR-016 | Durable ordering | must | a result is persisted to PostgreSQL before it is published to Redis Streams | implemented: the row is completed before the publish (`Backend.Server`); the integration test checks both the row and the stream entry |
 | FR-017 | History across restarts | must | history survives a restart because it is read from PostgreSQL | implemented: `GET /api/history` reads PostgreSQL; a restart test is missing |
-| FR-018 | Bilingual UI | should | the web UI has an EN/DE toggle, default English | planned |
+| FR-018 | Bilingual UI | should | the web UI has an EN/DE toggle, default English | implemented: `?lang` toggle, session-remembered; `localization_test.exs` |
 
 ### Input validation rules
 

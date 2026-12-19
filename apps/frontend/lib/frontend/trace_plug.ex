@@ -10,9 +10,15 @@ defmodule Frontend.TracePlug do
 
   @behaviour Plug
 
+  @doc false
   @impl true
   def init(opts), do: opts
 
+  @doc """
+  Starts a server span for the request and assigns its trace ID to `conn`.
+
+  The span is ended by a `register_before_send` callback.
+  """
   @impl true
   def call(conn, _opts) do
     attributes = %{
