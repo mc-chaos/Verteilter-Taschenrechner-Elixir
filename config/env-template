@@ -22,3 +22,9 @@ PORT=8090
 # Distributed Erlang (name@host and a shared cookie)
 RELEASE_NODE=backend@127.0.0.1
 RELEASE_COOKIE=replace-me
+
+# OpenTelemetry (OTLP gRPC endpoint of the collector; podman-compose uses the
+# collector service name, localhost is the default for a host run)
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+# Optional: overrides the service name (defaults to the release name)
+OTEL_SERVICE_NAME=frontend
