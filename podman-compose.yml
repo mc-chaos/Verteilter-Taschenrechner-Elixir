@@ -24,12 +24,20 @@
 #   podman-compose up -d
 #   podman-compose config     # validate without starting anything
 #
-# The database starts empty. Apply the migrations once against the running
-# backend container:
-#   podman exec verteilter-taschenrechner-elixir_backend_1 \
-#     /app/bin/backend eval \
-#     "Ecto.Migrator.with_repo(Backend.Repo, fn repo -> \
-#        Ecto.Migrator.run(repo, :up, all: true) end)"
+# The database starts empty. The one-shot `migrate` service applies the
+# migrations before backend and frontend start (depends_on with
+# condition: service_completed_successfully). A rerun is a no-op: Ecto
+# records applied versions in schema_migrations.
+#
+# podman-compose 1.6.0 accepts service_completed_successfully and maps it to
+# `podman wait --condition=stopped` (verified against podman 6.2.1). That
+# waits for the container to stop, but `podman wait` exits 0 even when the
+# container failed (it only prints the container's exit code), so a FAILED
+# migration does not abort startup: backend and frontend start anyway.
+# Documented limitation - check `podman logs <project>_migrate_1` and its
+# exit code after `up` if the schema looks stale. A wait loop inside the app
+# containers cannot see another container's exit code, so it would not be
+# more reliable.
 
 name: verteilter-taschenrechner-elixir
 
@@ -140,6 +148,51 @@ services:
     # a compose probe.
     restart: unless-stopped
 
+  # One-shot schema migration. Runs the backend release image (which
+  # contains Ecto and the migrations under priv/repo/migrations) but replaces
+  # the entrypoint: `eval` loads the release without starting the application
+  # or the distribution, applies all pending migrations and exits. Backend and
+  # frontend wait for a zero exit (see the usage note above for the
+  # podman-compose limitation on failures).
+  migrate:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      target: backend
+    image: localhost/vt-elixir-backend:0.1.0
+    entrypoint:
+      - /app/bin/backend
+      - eval
+      - >-
+        Ecto.Migrator.with_repo(Backend.Repo, fn repo ->
+        Ecto.Migrator.run(repo, :up, all: true) end)
+    environment:
+      DATABASE_HOST: "db"
+      DATABASE_PORT: "${DATABASE_PORT:-5432}"
+      DATABASE_USER: "${DATABASE_USER:-calculator}"
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:-replace-me}"
+      DATABASE_NAME: "${DATABASE_NAME:-calculator_dev}"
+      DATABASE_POOL_SIZE: "${DATABASE_POOL_SIZE:-10}"
+      # The release launcher reads the cookie even for `eval` (no
+      # distribution is started). Any shared value works; keep it identical
+      # to the app nodes.
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+    networks:
+      - core_net
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # A finished job is not restarted; a failure is visible in the logs and
+    # in the exit code instead of being retried in a loop.
+    restart: "no"
+
   frontend:
     build:
       context: .
@@ -166,7 +219,10 @@ services:
       - edge_net
       - app_net
     depends_on:
-      - backend
+      migrate:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
     read_only: true
     tmpfs:
       - /tmp
@@ -215,6 +271,8 @@ services:
         condition: service_healthy
       mq:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     read_only: true
     tmpfs:
       - /tmp
