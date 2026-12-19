@@ -155,9 +155,18 @@ User stories use sequential IDs `US-001`, `US-002`, and so on.
 
 ## 10. Open Questions
 
-- [ ] Exact wire format of the calculation request (field names, JSON shape)
-      is fixed in M1.
-- [ ] The milestone content between M1 and M10 is detailed in the backlog.
+- [x] Wire format of the calculation request. Settled for the M1 path: the
+      frontend calls the backend with an Erlang term over Erlang distribution
+      (`:rpc.call/5` on `Backend.Server.calculate/4` with `left`, `right`,
+      `operator` and `traceparent`); the backend calls the `calc_*` app in the
+      same umbrella directly. The external interface is HTTP/JSON, specified
+      in [architecture.md](architecture.md) section 6.
+- [ ] Exact JSON field names and response shape of the HTTP API. Not fixed
+      yet: the M1 UI uses the LiveView form and no HTTP route is implemented.
+      The endpoint list is in [architecture.md](architecture.md) section 6.
+- [x] Milestone content. Status is tracked in [PROJECT.md](PROJECT.md)
+      section 11; the scope of each milestone is maintained in the backlog,
+      not in this specification.
 
 ## 11. References
 
