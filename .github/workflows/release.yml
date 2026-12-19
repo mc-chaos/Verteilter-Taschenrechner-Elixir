@@ -1,0 +1,72 @@
+# Release: ein v* Tag veroeffentlicht die Version aus VERSION.
+#
+# Ablauf: Tag-Pruefung (Tag == v<VERSION>) -> Release-Dry-Run des Skripts
+# -> GitHub Release mit generierten Notizen.
+# Ein manueller Start (workflow_dispatch) ist immer ein Dry-Run: er prueft
+# optional einen simulierten Tag und legt kein Release an. So ist der
+# Ablauf auf einem Branch oder in einem Pull Request testbar.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Simulierter Tag fuer den Dry-Run, z. B. v0.2.0 (leer: Pruefung auslassen)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify tag matches VERSION
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-$REF_NAME}"
+          expected="v$(tr -d '[:space:]' < VERSION)"
+          if [ "$EVENT" != "push" ] && [ -z "$INPUT_TAG" ]; then
+            echo "::notice::kein Tag angegeben; Pruefung gegen $expected uebersprungen"
+            exit 0
+          fi
+          if [ "$tag" != "$expected" ]; then
+            echo "::error::Tag '$tag' stimmt nicht mit '$expected' aus VERSION ueberein"
+            exit 1
+          fi
+          echo "Tag $tag stimmt mit VERSION ueberein"
+
+      - name: Release dry run
+        run: scripts/release.sh --dry-run
+
+      - name: Create GitHub Release
+        if: github.event_name == 'push'
+        env:
+          API_URL: ${{ github.api_url }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          payload="$(printf '{"tag_name":"%s","name":"%s","generate_release_notes":true}' \
+            "$GITHUB_REF_NAME" "$GITHUB_REF_NAME")"
+          curl --fail-with-body -sS \
+            -X POST "$API_URL/repos/$REPO/releases" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $TOKEN" \
+            -d "$payload"
