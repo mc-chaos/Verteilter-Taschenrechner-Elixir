@@ -17,7 +17,10 @@ const BACKEND_CONTAINER =
   "verteilter-taschenrechner-elixir_backend_1";
 // The collector's host-visible sink (config/otel-collector.yaml, mounted by
 // podman-compose.yml from the repository root). test/e2e/tests -> root.
+// The stack writes it relative to the directory it was started from, so a run
+// in a worktree must point OTEL_SINK_DIR at the checkout that runs the stack.
 const OTEL_SINK =
+  environment.OTEL_SINK_DIR ||
   environment.E2E_OTEL_SINK ||
   path.resolve(__dirname, "../../../.tmp/otel-sink");
 
@@ -90,6 +93,11 @@ function readSpans() {
   return spans;
 }
 
+/** Returns all exported spans that belong to one trace ID. */
+function spansOfTrace(traceId) {
+  return readSpans().filter((span) => span.traceId === traceId);
+}
+
 /**
  * Groups all spans by trace ID and returns the traces whose spans carry the
  * given `correlation.id`.
@@ -156,6 +164,13 @@ test("2 + 3 shows the result and stores exactly one history row", async ({
 }) => {
   await page.goto("/");
 
+  // The page embeds the trace ID of its request in a meta tag, so the E2E run
+  // (like the client script) can read it: a 32-char lowercase hex ID.
+  const pageTraceId = await page
+    .locator('meta[name="trace-id"]')
+    .getAttribute("content");
+  expect(pageTraceId).toMatch(/^[0-9a-f]{32}$/);
+
   await page.getByLabel("Left operand").fill("2");
   await page.getByLabel("Operator").selectOption("+");
   await page.getByLabel("Right operand").fill("3");
@@ -192,6 +207,15 @@ test("2 + 3 shows the result and stores exactly one history row", async ({
   const [trace] = tracesWithCorrelation(correlationId);
   expect(trace.spanNames).toContain("backend.calculate");
   expect(trace.spanNames).toContain("backend.redis.publish");
+
+  // The trace ID read from the page is exported by the collector too: the
+  // frontend request span of exactly that trace is in the sink.
+  await expect
+    .poll(() => spansOfTrace(pageTraceId).map((span) => span.name), {
+      timeout: EXPORT_TIMEOUT_MS,
+      intervals: [250, 500, 1000],
+    })
+    .toContain("frontend.request");
 
   // Log correlation: the backend logs the calculation result including the
   // correlation ID, so the ID is greppable in the container log. The

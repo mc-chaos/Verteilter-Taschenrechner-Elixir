@@ -50,6 +50,23 @@ non-zero on any failure.
 | `E2E_DB_CONTAINER` | `verteilter-taschenrechner-elixir_db_1` | PostgreSQL container of the stack |
 | `E2E_DB_USER` | `calculator` | Database user |
 | `E2E_DB_NAME` | `calculator_dev` | Database name |
+| `OTEL_SINK_DIR` | `<repo>/.tmp/otel-sink` | Directory of the collector sink (`traces.jsonl`) |
+| `E2E_OTEL_SINK` | — | Deprecated alias for `OTEL_SINK_DIR` |
+
+`OTEL_SINK_DIR` must point at the sink of the checkout that started the
+compose stack: the collector writes to `./.tmp/otel-sink` relative to the
+directory `podman-compose up` ran in. A run inside a worktree therefore sets
+it to the main checkout's sink, for example:
+
+```bash
+OTEL_SINK_DIR=/path/to/main-checkout/.tmp/otel-sink npm run acceptance
+```
+
+The spec reads `meta[name="trace-id"]` from the page, asserts it is a
+32-char lowercase hex string, and asserts that this trace ID is exported to
+the sink (its `frontend.request` span). The calculation spans
+(`frontend.backend_call`, `backend.calculate`, `backend.redis.publish`) are
+verified in the sink via the calculation's correlation ID.
 
 ## Note on the history
 
