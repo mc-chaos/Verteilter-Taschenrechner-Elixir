@@ -34,12 +34,36 @@ config :backend, :redis,
 
 # --- Web UI ----------------------------------------------------------------
 
-# PHX_HOST is the public host name, PORT the HTTP port of the web UI
-# (the only host-published port of the stack).
+# PHX_HOST is the public host name, PORT the HTTP port the frontend listens
+# on inside its container and WEBUI_PORT the published loopback port (the only
+# host-published port of the stack). The endpoint URL uses WEBUI_PORT so the
+# public URL and every derived redirect follow one variable.
+phx_host = System.get_env("PHX_HOST", "localhost")
+webui_port = String.to_integer(System.get_env("WEBUI_PORT", "8090"))
+
 config :frontend, Frontend.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "8090"))],
-  url: [host: System.get_env("PHX_HOST", "localhost"), port: 8090],
+  url: [host: phx_host, port: webui_port],
   server: true
+
+# --- Authentication (Rauthy OIDC) ------------------------------------------
+
+# Rauthy is internal-only. The browser reaches it through the frontend proxy
+# on the public origin, so the issuer and the exact loopback redirect URI are
+# derived from WEBUI_PORT, never from a literal port.
+rauthy_origin = "http://localhost:#{webui_port}"
+
+rauthy_config =
+  [
+    issuer_url: System.get_env("RAUTHY_ISSUER_URL", "http://#{phx_host}:#{webui_port}/auth/v1"),
+    internal_url: System.get_env("RAUTHY_INTERNAL_URL", "http://rauthy:8080"),
+    client_id: System.get_env("RAUTHY_CLIENT_ID", "vt-frontend"),
+    redirect_uri: System.get_env("RAUTHY_REDIRECT_URI", "#{rauthy_origin}/auth/callback")
+  ]
+  |> Keyword.put(:client_secret, System.get_env("RAUTHY_CLIENT_SECRET"))
+
+config :frontend, :rauthy, rauthy_config
+config :backend, :rauthy, Keyword.take(rauthy_config, [:issuer_url, :internal_url])
 
 # --- Distributed Erlang ----------------------------------------------------
 
