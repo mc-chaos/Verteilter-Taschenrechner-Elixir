@@ -43,7 +43,9 @@ defmodule Frontend.CalculatorLive do
 
     socket = assign(socket, left: left, right: right, operator: operator)
 
-    case BackendClient.calculate(left, right, operator) do
+    actor = %{subject: socket.assigns[:subject], roles: socket.assigns[:roles] || []}
+
+    case BackendClient.calculate(left, right, operator, actor) do
       {:ok, %{result: result}} ->
         {:noreply, assign(socket, result: result, error: nil)}
 

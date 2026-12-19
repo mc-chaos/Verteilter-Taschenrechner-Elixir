@@ -21,6 +21,8 @@ defmodule Backend.Calculation do
     field(:result, :string)
     field(:status, :string, default: "pending")
     field(:error, :string)
+    # OIDC subject of the session that created the row (E7).
+    field(:user_id, :string)
     field(:inserted_at, :utc_datetime_usec)
   end
 
@@ -36,6 +38,7 @@ defmodule Backend.Calculation do
     :result,
     :status,
     :error,
+    :user_id,
     :inserted_at
   ]
 

@@ -17,7 +17,7 @@ defmodule Frontend.ApiController do
     operator = params["operator"]
 
     with :ok <- BackendClient.validate(left, right, operator),
-         {:ok, %{id: id}} <- BackendClient.calculate(left, right, operator) do
+         {:ok, %{id: id}} <- BackendClient.calculate(left, right, operator, actor(conn)) do
       conn
       |> put_status(:accepted)
       |> json(%{id: id, status: "accepted"})
@@ -28,7 +28,7 @@ defmodule Frontend.ApiController do
 
   @doc "GET /api/results/:id - one row from PostgreSQL, or 404."
   def result(conn, %{"id" => id}) do
-    case BackendClient.result(id) do
+    case BackendClient.result(id, actor(conn)) do
       {:ok, entry} ->
         json(conn, entry)
 
@@ -40,9 +40,9 @@ defmodule Frontend.ApiController do
     end
   end
 
-  @doc "GET /api/history - the last 10 entries, newest first."
+  @doc "GET /api/history - the last 10 entries of the caller, newest first."
   def history(conn, params) do
-    case BackendClient.history(params["id"]) do
+    case BackendClient.history(params["id"], actor(conn)) do
       {:ok, entries} -> json(conn, entries)
       {:error, message} -> error(conn, :service_unavailable, message)
     end
@@ -63,6 +63,15 @@ defmodule Frontend.ApiController do
   end
 
   defp backend_error(conn, message), do: error(conn, :bad_request, inspect(message))
+
+  # The verified session is the source of truth (E5, E6); the backend scopes
+  # reads and stores the owner from it.
+  defp actor(conn) do
+    %{
+      subject: Plug.Conn.get_session(conn, "subject"),
+      roles: Plug.Conn.get_session(conn, "roles") || []
+    }
+  end
 
   defp error(conn, status, message) do
     conn

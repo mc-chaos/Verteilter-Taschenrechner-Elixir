@@ -46,13 +46,17 @@ defmodule Backend.Server do
   `traceparent` is the optional W3C trace context of the caller (a carrier
   as produced by `Backend.Telemetry.inject/0`). It is carried into the
   worker process so the backend and the `calc_*` app continue the trace.
+
+  `actor` is the authenticated caller (`%{subject: ..., roles: [...]}`, from
+  the verified frontend session) or `nil` for an internal caller. Its subject
+  becomes the `user_id` of the stored row.
   """
-  @spec calculate(term(), term(), term(), Backend.Job.traceparent()) ::
+  @spec calculate(term(), term(), term(), map() | nil, Backend.Job.traceparent()) ::
           {:ok, %{id: String.t(), result: String.t()}} | {:error, String.t()}
-  def calculate(left, right, operator, traceparent \\ nil) do
+  def calculate(left, right, operator, actor \\ nil, traceparent \\ nil) do
     GenServer.call(
       __MODULE__,
-      {:calculate, left, right, operator, traceparent},
+      {:calculate, left, right, operator, actor, traceparent},
       @call_timeout
     )
   end
@@ -77,6 +81,11 @@ defmodule Backend.Server do
   @doc false
   @impl true
   def handle_call({:calculate, left, right, operator, traceparent}, from, state) do
+    # Legacy message shape without an actor (internal callers and older tests).
+    handle_call({:calculate, left, right, operator, nil, traceparent}, from, state)
+  end
+
+  def handle_call({:calculate, left, right, operator, actor, traceparent}, from, state) do
     case Validation.validate(left, right, operator) do
       {:ok, {left, right, operator}} ->
         job = %Job{
@@ -84,7 +93,8 @@ defmodule Backend.Server do
           left: left,
           right: right,
           operator: operator,
-          traceparent: traceparent
+          traceparent: traceparent,
+          user_id: user_id(actor)
         }
 
         cond do
@@ -342,6 +352,9 @@ defmodule Backend.Server do
 
   defp result_status({:ok, _result}), do: :completed
   defp result_status({:error, _message}), do: :failed
+
+  defp user_id(%{subject: subject}) when is_binary(subject), do: subject
+  defp user_id(_actor), do: nil
 
   defp start_next(state) do
     case :queue.out(state.queue) do
