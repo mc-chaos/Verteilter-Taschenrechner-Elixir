@@ -1,0 +1,95 @@
+# CI: ExUnit suite for every pull request and for main.
+#
+# The database and message queue match the local test setup
+# (scripts/acceptance.sh, config/runtime.exs): PostgreSQL on 5432,
+# Redis on 6379, both with throwaway credentials.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ExUnit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: calculator
+          POSTGRES_PASSWORD: replace-me
+          POSTGRES_DB: calculator_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U calculator -d calculator_dev"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_HOST: localhost
+      DATABASE_PORT: 5432
+      DATABASE_USER: calculator
+      DATABASE_PASSWORD: replace-me
+      DATABASE_NAME: calculator_dev
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up BEAM
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          elixir-version: "1.20"
+
+      - name: Cache Hex packages and build
+        uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ runner.os }}-mix-${{ hashFiles('**/mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Check formatting
+        run: mix format --check-formatted
+
+      - name: Prepare test database
+        run: |
+          mix ecto.create -r Backend.Repo
+          mix ecto.migrate -r Backend.Repo
+        env:
+          MIX_ENV: test
+
+      - name: Run tests
+        run: mix test
