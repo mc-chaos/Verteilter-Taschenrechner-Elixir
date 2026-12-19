@@ -8,6 +8,154 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 
 ## [Unreleased]
 
+### M2 – Concept and specifications
+
+#### Added
+
+- ADR-0003 (PostgreSQL as history store), ADR-0004 (Redis Streams as
+  result channel) and ADR-0005 (OTel/OTLP export and rootless Podman
+  compose topology), indexed in `docs/adr/README.md`.
+- Host permission and model routing configuration for the Elixir project;
+  `VERSION` added to `warden`'s write scope after Q1, together with the
+  role hook, `docs/agents.md` and the host permissions.
+
+#### Changed
+
+- `docs/architecture.md` and `docs/SPECS.md` record the implemented M1
+  modules and interfaces; the milestone table in `docs/PROJECT.md` matches
+  the backlog, and the SPECS open questions are answered or re-scoped.
+- `VERSION` and every `mix.exs` reconciled to 0.2.0 per the release plan
+  (`docs/release-notes.md`); the `[0.2.0]` CHANGELOG heading added.
+- The M1 handover note `docs/uebergabe.md` retired and archived.
+
+### M3 – Repository infrastructure
+
+#### Added
+
+- GitHub repository settings: protected `main` (pull request required,
+  force-push disabled), delete-branch-on-merge, description, topics and a
+  disabled wiki.
+- Pull request template, issue templates and `CODEOWNERS` under
+  `.github/`, referenced from the README.
+- `scripts/worktree.sh` (create/list/remove, idempotent) and extended
+  `scripts/doctor.sh` checks for `gh`, the backlog wrapper, Podman and
+  Mix; `gh` listed as a README prerequisite.
+- Dependency and release policy: Dependabot for Hex dependencies,
+  Renovate for container images, a clarified CodeQL scope,
+  `scripts/release.sh` for the release flow and a tag check against the
+  project version.
+
+#### Changed
+
+- `.github/` ownership assigned to `warden` in the role table and in the
+  role-write-scope hook.
+- The backlog configuration gains the `Cancelled` status, matching
+  `docs/task-management.md` section 7.
+
+### M4 – Calc core
+
+#### Added
+
+- `stream_data` as an umbrella test dependency and StreamData property
+  tests for the four operations (Euclidean invariant, truncating division
+  toward zero, operands up to 100 digits); doctests enabled.
+- Validation tests for operands, limits and operators: 100-digit operands
+  accepted and 101 rejected, zero operand rejected per operator, the
+  division-by-zero error and signed or non-numeric input handling.
+- Calculator dispatch tests: all four operators routed correctly, an
+  unknown operator returns an error tuple.
+
+#### Changed
+
+- The four `calc_*` apps share one span and log structure
+  (`calc.operator`, `calc.left`, `calc.right`, span and result log)
+  without changing the arithmetic.
+
+### M5 – Services
+
+#### Added
+
+- Asynchronous job lifecycle in PostgreSQL: `status`
+  (`pending`/`completed`/`failed`) and `error` columns, a pending row
+  inserted at acceptance with the correlation ID and status transitions
+  on success and on publish failure.
+- Dispatch over Erlang distribution: one node per operation, a
+  configurable worker pool (default 16 workers and 128 pending jobs) and
+  HTTP 503 when the queue is full.
+- HTTP/JSON API: `POST /api/calculate` (202 with UUID),
+  `GET /api/results/:id` (from PostgreSQL, 404 for unknown IDs),
+  `GET /api/history` (last 10, newest first, `?id=` excluded) and
+  `GET /api/health`, with 400/404/503 mapping.
+- The four operation services deployed as named Erlang nodes
+  (`calc_add`, `calc_sub`, `calc_mul`, `calc_div`) in the compose stack
+  and Containerfile.
+- ExUnit service acceptance tests for the API, the correlation flow, the
+  503 limit and history, run against temporary PostgreSQL/Redis
+  containers.
+
+#### Changed
+
+- `docs/architecture.md` and `docs/SPECS.md` describe the implemented API
+  and status model; ADR-0006 records the status/error decision;
+  `docs/PROJECT.md` shows M2-M4 complete and M5 active.
+- `.formatter.exs` covers the umbrella apps, so the root formatter no
+  longer skips them.
+
+### M6 – Database, queue and collector
+
+#### Added
+
+- One-shot `migrate` compose service that applies all migrations before
+  `backend` and `frontend` start (both wait for its successful exit); an
+  empty database volume gets the full schema and a rerun is a no-op.
+- History index on `(inserted_at DESC, id)` and a `status` CHECK
+  constraint via a reversible migration.
+- Redis stream retention: approximate `MAXLEN` of 10,000 entries, bounded
+  under load; no `XREAD` consumer exists yet because the frontend reads
+  PostgreSQL.
+- PostgreSQL backup and restore scripts (`scripts/db-backup.sh`,
+  `scripts/db-restore.sh`) with a documented restore procedure.
+- Collector hardening: `memory_limiter` and `health_check` extension.
+- Failure and restart acceptance tests: database or queue down returns a
+  clear error without a crash, a backend restart keeps the history and
+  migration idempotency is tested.
+
+#### Changed
+
+- Architecture, SPECS and ADR-0003/ADR-0004 updated for the migration
+  lifecycle, stream retention, durability and backup; the Redis
+  persistence-off and no-auth rationale is documented.
+
+### M7 – Acceptance tests incl. E2E observability
+
+#### Added
+
+- FR matrix acceptance tests for FR-002 to FR-008, FR-013, FR-014 and
+  FR-017 (ExUnit/StreamData with a documented seed), plus one Playwright
+  run per operation.
+- Trace ID exposed in the page (`<meta name="trace-id">`), forwarded by
+  the client JS and readable by the E2E test.
+- Backend OTel metrics: calculation counter, error counter and duration
+  histogram, exported over OTLP; a test shows the counters increasing for
+  a valid and an invalid request.
+- Collector test sink and E2E assertions: exactly one trace carrying the
+  correlation ID and log lines greppable by the UUID.
+- English/German UI with Gettext and a language switch (English default,
+  `?lang=de`), covered by an E2E test.
+
+#### Changed
+
+- The acceptance report `docs/abnahme.md` filled with the project
+  parameters, AB1-AB7 status, FR matrix, execution evidence and the AB6
+  vote table; the human acceptance (AB7) handed over.
+
+#### Fixed
+
+- The residual DBConnection checkout flake isolated and fixed (service
+  readiness via `pg_isready`/`redis-cli ping` instead of port waiting);
+  `scripts/acceptance.sh` trusts the `migrate` service; 10 consecutive
+  green test runs documented.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
