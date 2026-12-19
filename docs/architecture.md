@@ -6,7 +6,7 @@
 
 The Distributed Calculator is an Elixir umbrella application with six apps:
 `frontend`, `backend`, `calc_add`, `calc_sub`, `calc_mul` and `calc_div`
-(`apps/`, umbrella version `0.1.0`). In the M5 service layer the browser
+(`apps/`, umbrella version `0.2.0`). In the M5 service layer the browser
 talks to `frontend`, which serves both a Phoenix LiveView page and an
 HTTP/JSON API. Both call `Backend.Server` on the separate `backend` BEAM node
 over Erlang distribution. The backend validates the input, writes a row with
@@ -202,13 +202,13 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 
 | Service | Image | Networks | Notes |
 |---------|-------|----------|-------|
-| `frontend` | `localhost/vt-elixir-frontend:0.1.0` (built) | `edge_net`, `app_net` | Only published port `127.0.0.1:${WEBUI_PORT:-8090}:4000`; hostname `frontend`; `RELEASE_NODE=frontend@frontend` |
-| `backend` | `localhost/vt-elixir-backend:0.1.0` (built) | `core_net`, `app_net` | Hostname `backend`; `RELEASE_NODE=backend@backend`; waits for healthy `db` and `mq` and for the completed `migrate` service; `CALC_*_NODE` per operator |
-| `migrate` | `localhost/vt-elixir-backend:0.1.0` (built, entrypoint overridden) | `core_net` | One-shot: `eval` runs `Ecto.Migrator.run(repo, :up, all: true)`; `restart: "no"` |
-| `calc_add` | `localhost/vt-elixir-calc-add:0.1.0` (built) | `app_net` | Hostname `calc-add`; `RELEASE_NODE=calc_add@calc-add` |
-| `calc_sub` | `localhost/vt-elixir-calc-sub:0.1.0` (built) | `app_net` | Hostname `calc-sub`; `RELEASE_NODE=calc_sub@calc-sub` |
-| `calc_mul` | `localhost/vt-elixir-calc-mul:0.1.0` (built) | `app_net` | Hostname `calc-mul`; `RELEASE_NODE=calc_mul@calc-mul` |
-| `calc_div` | `localhost/vt-elixir-calc-div:0.1.0` (built) | `app_net` | Hostname `calc-div`; `RELEASE_NODE=calc_div@calc-div` |
+| `frontend` | `localhost/vt-elixir-frontend:0.2.0` (built) | `edge_net`, `app_net` | Only published port `127.0.0.1:${WEBUI_PORT:-8090}:4000`; hostname `frontend`; `RELEASE_NODE=frontend@frontend` |
+| `backend` | `localhost/vt-elixir-backend:0.2.0` (built) | `core_net`, `app_net` | Hostname `backend`; `RELEASE_NODE=backend@backend`; waits for healthy `db` and `mq` and for the completed `migrate` service; `CALC_*_NODE` per operator |
+| `migrate` | `localhost/vt-elixir-backend:0.2.0` (built, entrypoint overridden) | `core_net` | One-shot: `eval` runs `Ecto.Migrator.run(repo, :up, all: true)`; `restart: "no"` |
+| `calc_add` | `localhost/vt-elixir-calc-add:0.2.0` (built) | `app_net` | Hostname `calc-add`; `RELEASE_NODE=calc_add@calc-add` |
+| `calc_sub` | `localhost/vt-elixir-calc-sub:0.2.0` (built) | `app_net` | Hostname `calc-sub`; `RELEASE_NODE=calc_sub@calc-sub` |
+| `calc_mul` | `localhost/vt-elixir-calc-mul:0.2.0` (built) | `app_net` | Hostname `calc-mul`; `RELEASE_NODE=calc_mul@calc-mul` |
+| `calc_div` | `localhost/vt-elixir-calc-div:0.2.0` (built) | `app_net` | Hostname `calc-div`; `RELEASE_NODE=calc_div@calc-div` |
 | `db` | `postgres:16-alpine` | `core_net` | Volume `pgdata` |
 | `mq` | `redis:7-alpine` | `core_net` | Persistence off (`--save "" --appendonly no`), no authentication (internal network only) |
 | `otel-collector` | `opentelemetry-collector-contrib:0.114.0` | `app_net`, `core_net` | Config `config/otel-collector.yaml` |

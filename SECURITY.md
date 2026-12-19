@@ -8,7 +8,7 @@ als Pull Request. Die allgemeinen Sicherheitsregeln des Projekts stehen in
 
 | Version | Unterstützt |
 | ------- | ----------- |
-| `0.0.0` | ✅ Ja |
+| `0.2.0` | ✅ Ja |
 | ältere  | ❌ Nein |
 
 Die Tabelle beim ersten Release an die tatsächlichen Versionen anpassen.

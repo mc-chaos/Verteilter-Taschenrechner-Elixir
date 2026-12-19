@@ -198,7 +198,7 @@ Details: [docs/task-management.md](docs/task-management.md).
 Semantic Versioning (SemVer) applies to the project. Details on the version
 source, tag rule and release flow are in
 [docs/workflow.md](docs/workflow.md#5-semver--und-release-regeln). Version tags
-have the format `v` followed by the version, for example `v0.0.0` (the current
+have the format `v` followed by the version, for example `v0.2.0` (the current
 version).
 
 ## Task management (backlog.md)
