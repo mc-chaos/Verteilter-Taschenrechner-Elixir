@@ -8,10 +8,12 @@ defmodule Frontend.ProjectHeaderTest do
 
   import Phoenix.ConnTest
 
+  import Frontend.AuthTestHelper, only: [authenticated_conn: 0]
+
   @endpoint Frontend.Endpoint
 
   test "the English page shows the project name and the stack" do
-    html = build_conn() |> get("/?lang=en") |> html_response(200)
+    html = authenticated_conn() |> get("/?lang=en") |> html_response(200)
 
     assert html =~ ~r/<p class="project-name">/
     assert html =~ "Verteilter Taschenrechner"
@@ -22,7 +24,7 @@ defmodule Frontend.ProjectHeaderTest do
   end
 
   test "the German page shows the translated labels and the same name and stack" do
-    html = build_conn() |> get("/?lang=de") |> html_response(200)
+    html = authenticated_conn() |> get("/?lang=de") |> html_response(200)
 
     assert html =~ "Projekt"
     assert html =~ "Technologie"

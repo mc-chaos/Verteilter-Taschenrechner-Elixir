@@ -16,6 +16,8 @@ defmodule Frontend.ApiControllerAcceptanceTest do
   import Phoenix.ConnTest
   import Plug.Conn, only: [put_req_header: 3]
 
+  import Frontend.AuthTestHelper
+
   alias Backend.{Calculation, Calculations, Job, RedisConnection, Repo}
 
   @endpoint Frontend.Endpoint
@@ -164,14 +166,15 @@ defmodule Frontend.ApiControllerAcceptanceTest do
     json_conn() |> get(path, params)
   end
 
-  defp post_calculation(params) do
-    json_conn()
-    |> put_req_header("content-type", "application/json")
-    |> post("/api/calculate", Jason.encode!(params))
+  defp json_conn do
+    json_authenticated_conn()
   end
 
-  defp json_conn do
-    build_conn() |> put_req_header("accept", "application/json")
+  # State-changing requests need the CSRF token of the authenticated session.
+  defp post_calculation(params) do
+    json_authenticated_conn_with_csrf()
+    |> put_req_header("content-type", "application/json")
+    |> post("/api/calculate", Jason.encode!(params))
   end
 
   defp restart_server(max_workers, max_pending) do

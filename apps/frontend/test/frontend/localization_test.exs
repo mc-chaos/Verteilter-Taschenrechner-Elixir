@@ -9,6 +9,8 @@ defmodule Frontend.LocalizationTest do
   import Phoenix.ConnTest
   import Plug.Conn, only: [get_session: 2]
 
+  import Frontend.AuthTestHelper, only: [authenticated_conn: 0]
+
   @endpoint Frontend.Endpoint
 
   @template_files [
@@ -17,7 +19,7 @@ defmodule Frontend.LocalizationTest do
   ]
 
   test "the default page is English and declares lang=\"en\"" do
-    html = build_conn() |> get("/") |> html_response(200)
+    html = authenticated_conn() |> get("/") |> html_response(200)
 
     assert html =~ ~r/<html lang="en">/
     refute html =~ ~r/<html lang="de">/
@@ -28,7 +30,7 @@ defmodule Frontend.LocalizationTest do
   end
 
   test "?lang=de renders the German labels and declares lang=\"de\"" do
-    html = build_conn() |> get("/?lang=de") |> html_response(200)
+    html = authenticated_conn() |> get("/?lang=de") |> html_response(200)
 
     assert html =~ ~r/<html lang="de">/
     refute html =~ ~r/<html lang="en">/
@@ -39,7 +41,7 @@ defmodule Frontend.LocalizationTest do
   end
 
   test "the language choice is kept in the session for the following request" do
-    conn = get(build_conn(), "/?lang=de")
+    conn = get(authenticated_conn(), "/?lang=de")
     assert get_session(conn, "locale") == "de"
 
     html = conn |> recycle() |> get("/") |> html_response(200)

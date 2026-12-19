@@ -29,6 +29,8 @@ defmodule Frontend.FrMatrixAcceptanceTest do
   import Phoenix.ConnTest
   import Plug.Conn, only: [put_req_header: 3]
 
+  import Frontend.AuthTestHelper
+
   alias Backend.{Calculation, Calculations, Job, RedisConnection, Repo}
 
   @endpoint Frontend.Endpoint
@@ -123,7 +125,10 @@ defmodule Frontend.FrMatrixAcceptanceTest do
 
   describe "service requirements" do
     test "FR-013 GET /api/health reports the service health without authentication" do
-      conn = get_json("/api/health")
+      conn =
+        build_conn()
+        |> put_req_header("accept", "application/json")
+        |> get("/api/health")
 
       assert conn.status == 200
       assert json_response(conn, 200) == %{"status" => "ok"}
@@ -200,12 +205,12 @@ defmodule Frontend.FrMatrixAcceptanceTest do
   defp get_json(path, params \\ %{}), do: json_conn() |> get(path, params)
 
   defp post_calculation(params) do
-    json_conn()
+    json_authenticated_conn_with_csrf()
     |> put_req_header("content-type", "application/json")
     |> post("/api/calculate", Jason.encode!(params))
   end
 
-  defp json_conn, do: build_conn() |> put_req_header("accept", "application/json")
+  defp json_conn, do: json_authenticated_conn()
 
   defp start_repo do
     if Process.whereis(Repo) == nil, do: start_supervised!(Repo)

@@ -16,6 +16,8 @@ defmodule Frontend.CalculatorLiveTest do
   import Phoenix.ConnTest
   import Phoenix.LiveViewTest
 
+  import Frontend.AuthTestHelper, only: [authenticated_conn: 0]
+
   alias Backend.{Calculation, RedisConnection, Repo}
 
   @endpoint Frontend.Endpoint
@@ -49,7 +51,7 @@ defmodule Frontend.CalculatorLiveTest do
   end
 
   test "the form calculates 2 + 3 end-to-end and keeps exactly one history entry" do
-    {:ok, view, _html} = live(build_conn(), "/")
+    {:ok, view, _html} = live(authenticated_conn(), "/")
 
     html =
       view
