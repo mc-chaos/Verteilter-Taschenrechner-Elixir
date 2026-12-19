@@ -11,10 +11,12 @@ defmodule Backend.Server do
 
     1. `Backend.Validation` checks the input. Invalid input is answered with
        `{:error, message}` (the documented 400 path) and creates no job.
-    2. A UUIDv4 correlation ID is generated.
+    2. A UUIDv4 correlation ID is generated and the row is inserted with
+       status `"pending"` (`Backend.Calculations.accept/1`).
     3. A worker calls `Backend.Calculator` (the matching `calc_*` app),
-       persists the row with `Backend.Calculations` and only then publishes
-       it with `Backend.Redis`.
+       marks the row `"completed"` with the result and only then publishes
+       it with `Backend.Redis`. A failure marks the row `"failed"` with the
+       error message; nothing is published to the stream.
   """
   use GenServer
   require Logger
@@ -67,7 +69,16 @@ defmodule Backend.Server do
           traceparent: traceparent
         }
 
-        {:noreply, schedule(job, from, state)}
+        cond do
+          map_size(state.running) < @max_workers ->
+            accept_and_start(job, from, state)
+
+          :queue.len(state.queue) < @max_pending ->
+            accept_and_enqueue(job, from, state)
+
+          true ->
+            {:reply, {:error, "backend is busy, try again later"}, state}
+        end
 
       {:error, message} ->
         {:reply, {:error, message}, state}
@@ -81,31 +92,43 @@ defmodule Backend.Server do
   end
 
   def handle_info({:DOWN, ref, :process, _pid, reason}, state) do
-    if Map.has_key?(state.running, ref) do
-      Logger.error("calculation worker crashed: #{inspect(reason)}")
-      {:noreply, finish(ref, {:error, "calculation failed"}, state)}
-    else
-      {:noreply, state}
+    case Map.fetch(state.running, ref) do
+      {:ok, {_from, job_id}} ->
+        Logger.error("calculation worker crashed: #{inspect(reason)}")
+        mark_failed(job_id, "calculation failed")
+        {:noreply, finish(ref, {:error, "calculation failed"}, state)}
+
+      :error ->
+        {:noreply, state}
     end
   end
 
-  defp schedule(job, from, %{running: running} = state)
-       when map_size(running) < @max_workers do
-    start_job(job, from, state)
+  # The row is written only for a job that is really accepted, so a rejected
+  # request never leaves a pending row behind.
+  defp accept_and_start(job, from, state) do
+    case Calculations.accept(job) do
+      {:ok, _calculation} -> {:noreply, start_job(job, from, state)}
+      {:error, changeset} -> {:reply, persist_error(changeset), state}
+    end
   end
 
-  defp schedule(job, from, %{queue: queue} = state) do
-    if :queue.len(queue) >= @max_pending do
-      GenServer.reply(from, {:error, "backend is busy, try again later"})
-      state
-    else
-      %{state | queue: :queue.in({job, from}, queue)}
+  defp accept_and_enqueue(job, from, state) do
+    case Calculations.accept(job) do
+      {:ok, _calculation} ->
+        {:noreply, %{state | queue: :queue.in({job, from}, state.queue)}}
+
+      {:error, changeset} ->
+        {:reply, persist_error(changeset), state}
     end
+  end
+
+  defp persist_error(changeset) do
+    {:error, "could not persist calculation: #{inspect(changeset.errors)}"}
   end
 
   defp start_job(job, from, state) do
     task = Task.Supervisor.async_nolink(Backend.TaskSupervisor, fn -> run(job) end)
-    %{state | running: Map.put(state.running, task.ref, from)}
+    %{state | running: Map.put(state.running, task.ref, {from, job.id})}
   end
 
   defp run(job) do
@@ -129,19 +152,37 @@ defmodule Backend.Server do
   end
 
   defp execute(job) do
-    with {:ok, result} <- Calculator.dispatch(job.operator, job.left, job.right),
-         {:ok, _calculation} <- Calculations.persist(job, result) do
-      publish(job, result)
-      {:ok, %{id: job.id, result: Integer.to_string(result)}}
-    else
-      {:error, %Ecto.Changeset{} = changeset} ->
-        {:error, "could not persist calculation: #{inspect(changeset.errors)}"}
+    case Calculator.dispatch(job.operator, job.left, job.right) do
+      {:ok, result} ->
+        complete_and_publish(job, result)
 
       {:error, message} when is_binary(message) ->
+        mark_failed(job.id, message)
         {:error, message}
     end
   end
 
+  defp complete_and_publish(job, result) do
+    case Calculations.complete(job.id, result) do
+      {:ok, _calculation} ->
+        case publish(job, result) do
+          :ok ->
+            {:ok, %{id: job.id, result: Integer.to_string(result)}}
+
+          {:error, reason} ->
+            message = "could not publish calculation: #{inspect(reason)}"
+            mark_failed(job.id, message)
+            {:error, message}
+        end
+
+      {:error, reason} ->
+        message = "could not persist calculation: #{inspect(reason)}"
+        mark_failed(job.id, message)
+        {:error, message}
+    end
+  end
+
+  # Only successful results reach the stream (SPECS FR-016).
   defp publish(job, result) do
     case Redis.publish(job, result) do
       {:ok, _entry_id} ->
@@ -149,12 +190,23 @@ defmodule Backend.Server do
 
       {:error, reason} ->
         Logger.warning("could not publish #{job.id} to Redis: #{inspect(reason)}")
+        {:error, reason}
+    end
+  end
+
+  defp mark_failed(job_id, message) do
+    case Calculations.fail(job_id, message) do
+      {:ok, _calculation} ->
+        :ok
+
+      {:error, reason} ->
+        Logger.error("could not mark #{job_id} as failed: #{inspect(reason)}")
     end
   end
 
   defp finish(ref, result, state) do
-    {from, running} = Map.pop(state.running, ref)
-    if from, do: GenServer.reply(from, result)
+    {{from, _job_id}, running} = Map.pop(state.running, ref)
+    GenServer.reply(from, result)
     start_next(%{state | running: running})
   end
 
