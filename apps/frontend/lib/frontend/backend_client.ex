@@ -33,12 +33,15 @@ defmodule Frontend.BackendClient do
     * `:node` - the backend node (default: `backend_node/0`)
     * `:timeout` - the RPC timeout in milliseconds (default: 4500)
 
+  `actor` is the authenticated caller (`%{subject: ..., roles: [...]}`) or
+  `nil`; the backend stores its subject as the owner of the calculation.
+
   Returns `{:ok, %{id: correlation_id, result: result}}` or
   `{:error, message}`.
   """
-  @spec calculate(term(), term(), term(), keyword()) ::
+  @spec calculate(term(), term(), term(), map() | nil, keyword()) ::
           {:ok, %{id: String.t(), result: String.t()}} | {:error, String.t()}
-  def calculate(left, right, operator, opts \\ []) do
+  def calculate(left, right, operator, actor \\ nil, opts \\ []) do
     node = Keyword.get(opts, :node, backend_node())
     timeout = Keyword.get(opts, :timeout, @default_timeout)
 
@@ -61,7 +64,7 @@ defmodule Frontend.BackendClient do
             node,
             Backend.Server,
             :calculate,
-            [left, right, operator, traceparent],
+            [left, right, operator, actor, traceparent],
             timeout
           )
 
@@ -117,9 +120,10 @@ defmodule Frontend.BackendClient do
   Returns `{:ok, entry}` with a plain map, `{:error, :not_found}` for an
   unknown ID, or `{:error, message}` when the backend is unreachable.
   """
-  @spec result(String.t(), keyword()) :: {:ok, map()} | {:error, :not_found | String.t()}
-  def result(id, opts \\ []) do
-    case rpc(Backend.Calculations, :get, [id], opts) do
+  @spec result(String.t(), map() | nil, keyword()) ::
+          {:ok, map()} | {:error, :not_found | String.t()}
+  def result(id, actor \\ nil, opts \\ []) do
+    case rpc(Backend.Calculations, :get, [id, actor], opts) do
       {:ok, entry} -> {:ok, entry}
       {:error, :not_found} -> {:error, :not_found}
       other -> normalize(other)
@@ -131,9 +135,9 @@ defmodule Frontend.BackendClient do
 
   Returns `{:ok, entries}` or `{:error, message}`.
   """
-  @spec history(String.t() | nil, keyword()) :: {:ok, [map()]} | {:error, String.t()}
-  def history(exclude_id \\ nil, opts \\ []) do
-    case rpc(Backend.Calculations, :history, [exclude_id], opts) do
+  @spec history(String.t() | nil, map() | nil, keyword()) :: {:ok, [map()]} | {:error, String.t()}
+  def history(exclude_id \\ nil, actor \\ nil, opts \\ []) do
+    case rpc(Backend.Calculations, :history, [exclude_id, actor], opts) do
       entries when is_list(entries) -> {:ok, entries}
       other -> normalize(other)
     end

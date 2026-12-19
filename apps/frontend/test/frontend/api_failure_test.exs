@@ -75,7 +75,8 @@ defmodule Frontend.ApiFailureTest do
             left: i,
             right: 1,
             operator: "+",
-            traceparent: nil
+            traceparent: nil,
+            user_id: subject()
           )
 
         {:ok, _} = Calculations.accept(job)

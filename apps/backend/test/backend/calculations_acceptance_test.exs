@@ -33,7 +33,8 @@ defmodule Backend.CalculationsAcceptanceTest do
     assert completed.status == "completed"
     assert completed.result == "5"
 
-    {:ok, entry} = Calculations.get(job.id)
+    actor = %{subject: "test-user", roles: []}
+    {:ok, entry} = Calculations.get(job.id, actor)
     assert entry["id"] == job.id
     assert entry["status"] == "completed"
     assert entry["result"] == "5"
@@ -49,7 +50,8 @@ defmodule Backend.CalculationsAcceptanceTest do
     assert failed.status == "failed"
     assert failed.error == "division by zero is not allowed"
 
-    {:ok, entry} = Calculations.get(job.id)
+    actor = %{subject: "test-user", roles: []}
+    {:ok, entry} = Calculations.get(job.id, actor)
     assert entry["status"] == "failed"
     assert entry["error"] == "division by zero is not allowed"
     assert entry["result"] == nil
@@ -66,7 +68,8 @@ defmodule Backend.CalculationsAcceptanceTest do
       left: 2,
       right: 3,
       operator: "+",
-      traceparent: nil
+      traceparent: nil,
+      user_id: "test-user"
     }
   end
 end

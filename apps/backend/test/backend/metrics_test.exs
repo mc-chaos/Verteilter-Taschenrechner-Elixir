@@ -36,8 +36,9 @@ defmodule Backend.MetricsTest do
   end
 
   test "the counters increase for one valid and one invalid request" do
-    assert {:ok, %{result: "3"}} = Server.calculate(1, 2, "+")
-    assert {:error, _message} = Server.calculate("not a number", 2, "+")
+    actor = %{subject: "test-user", roles: []}
+    assert {:ok, %{result: "3"}} = Server.calculate(1, 2, "+", actor)
+    assert {:error, _message} = Server.calculate("not a number", 2, "+", actor)
 
     :otel_meter_provider.force_flush(:backend_metrics)
 
