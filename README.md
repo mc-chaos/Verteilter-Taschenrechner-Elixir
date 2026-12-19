@@ -76,10 +76,11 @@ project `verteilter-taschenrechner-elixir`.
    This starts PostgreSQL (`db`), Redis (`mq`) and the OpenTelemetry collector
    (`otel-collector`). Validate the file without starting anything with
    `podman-compose config`. The application services (`frontend`, `backend`,
-   `calc_add`) are added to the stack as runnable releases in TASK-8. Once they
-   are in the stack, the web UI is the only host-published port and listens on
-   loopback only: `127.0.0.1:8090` by default, taken from `PORT` in the
-   environment file.
+   `calc_add`, `calc_sub`, `calc_mul`, `calc_div`) run as releases in the stack
+   (`podman-compose.yml`; their roles are described in
+   [docs/architecture.md](docs/architecture.md)). The web UI is the only
+   host-published port and listens on loopback only: `127.0.0.1:8090` by
+   default, taken from `WEBUI_PORT` in the environment file.
 
 3. Apply the database migration:
 
@@ -238,10 +239,17 @@ Overview (details in [docs/quality.md](docs/quality.md)):
 - `pre-commit/030-secret-scan` — secret scan of the staged diff.
 - `pre-commit/040-typos` — typo check.
 - `pre-commit/050-markdown-links` — Markdown links.
+- `pre-commit/060-role-write-scope` — staged paths against the committing
+  role's write scope (`Role:` trailer).
+- `pre-commit/070-project-start` — project-start prerequisites and marker
+  files (inactive while `backlog/` is missing).
+- `pre-commit/080-backlog-worktree` — `backlog/` changed only in the main
+  checkout, never from a linked worktree.
 - `pre-push/010` — protected branches and branch-to-task binding.
 - `pre-push/020` — tags against the project version.
 - `pre-push/030` — `uv lock --check`.
-- `pre-push/040` — pushed refs against `origin/<default-branch>`.
+- `pre-push/040` — conventional commits over the pushed range against
+  `origin/<default-branch>`.
 - `commit-msg/010` — Conventional Commit format.
 - `post-merge/010`, `post-checkout/010` — `uv sync --frozen`.
 

@@ -18,10 +18,11 @@ backend's PostgreSQL store over Erlang distribution; it never talks to
 PostgreSQL or Redis directly.
 
 Still planned: browser polling of `GET /api/results/:id`, the frontend
-reading the result stream with `XREAD`, the bilingual UI and per-user
-history. Those are marked *planned* in this document. ADR-0001 keeps the
-external contract REST/JSON outside the cluster and Erlang distribution
-inside it.
+reading the result stream with `XREAD` and per-user history. Those are marked
+*planned* in this document. The bilingual UI is implemented: an EN/DE toggle
+via `?lang`, English by default (`Frontend.Locale`, `localization_test.exs`).
+ADR-0001 keeps the external contract REST/JSON outside the cluster and Erlang
+distribution inside it.
 
 ## 2. Context and Goals
 
