@@ -14,32 +14,33 @@ one row.
   ```
 
   The stack publishes only the web UI (`127.0.0.1:${WEBUI_PORT:-8090}`).
+  The acceptance command needs the stack, the published UI port and the
+  PostgreSQL container of the stack.
 - Node.js (LTS) is available.
 
-## Setup (project-local, one time)
+## Install dependencies (once)
 
 ```bash
 cd test/e2e
-npm install
-PLAYWRIGHT_BROWSERS_PATH="$PWD/.browsers" npx playwright install chromium
+npm ci
 ```
 
 `node_modules/` and `.browsers/` are ignored by Git; nothing is installed
 globally.
 
-## Run
+## Acceptance command
+
+With the compose stack up, this single command installs the Chromium
+browser into the project-local `.browsers/` directory and runs the suite:
 
 ```bash
 cd test/e2e
-npm test
+npm run acceptance
 ```
 
-or directly:
-
-```bash
-cd test/e2e
-PLAYWRIGHT_BROWSERS_PATH="$PWD/.browsers" npx playwright test
-```
+The browser install is the `preacceptance` script; the run itself is
+`playwright test` with `PLAYWRIGHT_BROWSERS_PATH=$PWD/.browsers`. It exits
+non-zero on any failure.
 
 ## Configuration
 
