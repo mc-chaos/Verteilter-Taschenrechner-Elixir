@@ -69,8 +69,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-          # Full history: changed-files mode diffs against origin/main.
-          fetch-depth: 0
 
       - name: Install MegaLinter
         # Native mode, as in the local hook: no Docker image is used.
@@ -78,11 +76,8 @@ jobs:
 
       - name: Run MegaLinter
         # .megalinter.yaml at the repository root is picked up automatically.
-        # In CI the remote exists, so override the whole-tree exception there:
-        # only files changed in the PR/push are linted (env wins over config).
-        env:
-          VALIDATE_ALL_CODEBASE: "false"
-          DEFAULT_BRANCH: main
+        # The full tree is linted, as in the local hook; VALIDATE_ALL_CODEBASE
+        # is true in .megalinter.yaml and needs no CI override.
         run: megalinter run --runtimes auto
 
       - name: Upload MegaLinter reports
