@@ -142,9 +142,9 @@ frontend / backend / services ──OTLP──▶ otel-collector
 
 | ID | Milestone | Target date | Status |
 |---------|-------------|------------|--------|
-| `M0` | `Skeleton` | `not set` | `aktiv` |
-| `M1` | `Walking Skeleton` | `not set` | `geplant` |
-| `M2` | `Concept and specifications` | `not set` | `geplant` |
+| `M0` | `Skeleton` | `not set` | `abgeschlossen` |
+| `M1` | `Walking Skeleton` | `not set` | `abgeschlossen` |
+| `M2` | `Concept and specifications` | `not set` | `aktiv` |
 | `M3` | `Repository infrastructure` | `not set` | `geplant` |
 | `M4` | `Calc core` | `not set` | `geplant` |
 | `M5` | `Services` | `not set` | `geplant` |
@@ -175,9 +175,8 @@ and `abgebrochen`. The milestone rules are in
 
 ## 13. Open questions
 
-- [ ] Exact wire format of the calculation request (field names, JSON shape) —
-  fixed in M1.
-- [ ] The milestone content between M1 and M10 is detailed in the backlog.
+The current state of the wire format and of the milestone scope is tracked in
+[SPECS.md](SPECS.md) section 10 and is not duplicated here.
 
 ## 14. References
 
