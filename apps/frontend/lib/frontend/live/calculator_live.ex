@@ -4,9 +4,11 @@ defmodule Frontend.CalculatorLive do
 
   The submit handler calls `Frontend.BackendClient` and therefore the backend
   node. Invalid input is answered with the backend's validation message and
-  nothing is stored.
+  nothing is stored. The UI language comes from the session (see
+  `Frontend.Locale`) and defaults to English.
   """
   use Phoenix.LiveView
+  use Gettext, backend: Frontend.Gettext
 
   alias Frontend.BackendClient
 
@@ -15,10 +17,13 @@ defmodule Frontend.CalculatorLive do
   @impl true
   def mount(_params, session, socket) do
     trace_id = session["trace_id"] || Frontend.Trace.current_trace_id()
+    locale = session["locale"] || Frontend.Locale.default_locale()
+    Gettext.put_locale(Frontend.Gettext, locale)
 
     {:ok,
      assign(socket,
        trace_id: trace_id,
+       locale: locale,
        operators: @operators,
        left: "",
        right: "",
@@ -49,16 +54,16 @@ defmodule Frontend.CalculatorLive do
   def render(assigns) do
     ~H"""
     <main>
-      <h1>Distributed Calculator</h1>
+      <h1>{gettext("Distributed Calculator")}</h1>
 
       <form phx-submit="calculate">
         <label>
-          Left operand
+          {gettext("Left operand")}
           <input type="text" name="left" value={@left} inputmode="numeric" />
         </label>
 
         <label>
-          Operator
+          {gettext("Operator")}
           <select name="operator">
             <option :for={op <- @operators} value={op} selected={op == @operator}>
               {op}
@@ -67,15 +72,19 @@ defmodule Frontend.CalculatorLive do
         </label>
 
         <label>
-          Right operand
+          {gettext("Right operand")}
           <input type="text" name="right" value={@right} inputmode="numeric" />
         </label>
 
-        <button type="submit">Calculate</button>
+        <button type="submit">{gettext("Calculate")}</button>
       </form>
 
-      <p :if={@result} id="result">Result: {@result}</p>
-      <p :if={@error} id="error" class="error">Error: {@error}</p>
+      <p :if={@result} id="result">
+        {gettext("Result: %{result}", result: @result)}
+      </p>
+      <p :if={@error} id="error" class="error">
+        {gettext("Error: %{message}", message: @error)}
+      </p>
     </main>
     """
   end
