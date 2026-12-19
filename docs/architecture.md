@@ -280,6 +280,8 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 - [ADR-0004: Redis Streams as the result channel](adr/ADR-0004-redis-streams-result-channel.md)
 - [ADR-0005: OTel/OTLP export and the rootless Podman compose topology](adr/ADR-0005-otel-otlp-and-compose-topology.md)
 - [ADR-0006: Calculation status and errors on the row](adr/ADR-0006-calculation-status-and-errors.md)
+- [ADR-0007: Consume the Redis result stream later](adr/ADR-0007-consume-redis-stream-later.md)
+- [ADR-0008: Results and history are read from PostgreSQL through the backend](adr/ADR-0008-frontend-reads-postgresql-via-backend.md)
 - Index: [docs/adr/README.md](adr/README.md)
 
 ## 10. Open Questions

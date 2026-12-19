@@ -156,6 +156,21 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   `scripts/acceptance.sh` trusts the `migrate` service; 10 consecutive
   green test runs documented.
 
+### M8 – Documentation
+
+#### Added
+
+- ADR-0007 (the Redis result stream is consumed later), ADR-0008 (results and
+  history are read from PostgreSQL through the backend) and PDR-0003 (the
+  bilingual web UI), indexed in `docs/adr/README.md` and
+  `docs/pdr/README.md`.
+
+#### Changed
+
+- `docs/abnahme.md` reconciled with the current code: the EN/DE language
+  switch, the per-operation Playwright runs, and AB6 kept as pending the human
+  vote.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added

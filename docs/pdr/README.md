@@ -93,6 +93,7 @@ Den Index manuell pflegen:
 |-----|-------|--------|
 | [PDR-0001](PDR-0001-anonymous-calculator.md) | The calculator is anonymous | `accepted` |
 | [PDR-0002](PDR-0002-auth-later.md) | Authentication comes later | `accepted` |
+| [PDR-0003](PDR-0003-bilingual-ui.md) | Bilingual web UI with an EN/DE switch | `accepted` |
 
 ## Prozess
 

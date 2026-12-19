@@ -93,6 +93,8 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 | [ADR-0004](ADR-0004-redis-streams-result-channel.md) | Redis Streams as the result channel | `accepted` |
 | [ADR-0005](ADR-0005-otel-otlp-and-compose-topology.md) | OTel/OTLP export and the rootless Podman compose topology | `accepted` |
 | [ADR-0006](ADR-0006-calculation-status-and-errors.md) | Calculation status and errors on the row | `accepted` |
+| [ADR-0007](ADR-0007-consume-redis-stream-later.md) | Consume the Redis result stream later | `accepted` |
+| [ADR-0008](ADR-0008-frontend-reads-postgresql-via-backend.md) | Results and history are read from PostgreSQL through the backend | `accepted` |
 
 ## Prozess
 
