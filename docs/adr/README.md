@@ -89,6 +89,7 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 |-----|-------|--------|
 | [ADR-0001](ADR-0001-rest-frontend-erlang-distribution.md) | REST/JSON at the edge, Erlang distribution inside | `accepted` |
 | [ADR-0002](ADR-0002-auth-at-m11-rauthy.md) | Authentication at M11 with Rauthy | `accepted` |
+| [ADR-0003](ADR-0003-postgresql-history-store.md) | PostgreSQL as history store | `accepted` |
 
 ## Prozess
 
