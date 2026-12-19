@@ -8,6 +8,8 @@ defmodule Frontend.Router do
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
+    plug :fetch_query_params
+    plug Frontend.Locale
     plug :put_trace_id
     plug :fetch_live_flash
     plug :put_root_layout, html: {Frontend.Layouts, :root}
