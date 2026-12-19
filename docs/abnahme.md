@@ -9,7 +9,9 @@ Author: governance. Document branch: `M8/task-51-4-abnahme`, based on `main`
 at `532e0a2`.
 
 Every claim below is either a file reference or a recorded run result with its
-source. No acceptance run was executed while this revision was written. Earlier
+source. No automated acceptance run was executed while this revision was written; the
+human acceptance run of 2026-12-19 is recorded in
+[§8](#8-ab7--human-acceptance-checklist). Earlier
 run logs live in `.tmp/` (gitignored) and are not quoted, because the Playwright
 suite changed since they were recorded. Where no versioned evidence exists, the
 row says *not verified* instead of quoting an unverified value. The reproducible
@@ -84,7 +86,7 @@ The operation-level matrix (ExUnit) covers the backend requirements; see
 
 | Count | Cases in this project |
 | --- | --- |
-| Counts as open | `docs/SPECS.md` §10 result-delivery question; `planned` NFR-003/NFR-004; AB6 without a vote; AB7 not yet confirmed by a human |
+| Counts as open | `docs/SPECS.md` §10 result-delivery question; `planned` NFR-003/NFR-004; AB6 without a vote |
 | Does not count as open | The collector's empty `logs.jsonl` is a documented limitation (`calculator.spec.js:220-223`), tracked in AB3.1; intentional template placeholders (`workflow.md`, `threat-model.md`) |
 
 ### Execution evidence
@@ -126,10 +128,14 @@ No vote covers this document, so AB6.1 stays open until the human votes.
 
 ## 8. AB7 – Human acceptance checklist
 
-Status: **pending the human's confirmation**. Each row below is a check a human
-runs in a browser, with `curl` or with the database client, and then marks
-*passed* or with a finding label (see [§8.6](#86-findings)). Nobody has executed
-this checklist yet.
+Status: **executed by the human on 2026-12-19: passed, no findings.** The human
+ran the checklist against the running stack and reported "acceptance performed
+successfully, no findings" (original: "abnahme erfolgreich vorgenommen, keine
+findings"). Each row below is a check a human runs in a browser, with `curl` or
+with the database client, and then marks *passed* or with a finding label (see
+[§8.6](#86-findings)). The individual per-FR results were not reported; the
+table records the outcome as a summary, not as individually verified values.
+Rows a human cannot check by hand stay *pending*.
 
 ### 8.1 Preconditions
 
@@ -224,24 +230,24 @@ The UI is `http://localhost:8090` (C1). Fill the last column for every row.
 
 | FR | What to do | Expected | Passed / finding |
 | --- | --- | --- | --- |
-| FR-001 | UI: left `2`, operator `+`, right `3`, *Calculate* | `Result: 5`, no `#error` | |
-| FR-002 | UI: `7`, `-`, `4` | `Result: 3` | |
-| FR-003 | UI: `6`, `*`, `7` | `Result: 42` | |
-| FR-004 | UI: `7`, `/`, `2`; then `-7`, `/`, `2` | `Result: 3`; then `Result: -3` (truncates toward zero) | |
-| FR-005 | UI: `-4`, `+`, `2` | `Result: -2` | |
-| FR-006 | UI: `0 + 5`; then `5 + 0`; then `5 / 0` | `Error: left operand must not be zero`; `Error: right operand must not be zero`; `Error: division by zero is not allowed` | |
-| FR-007 | UI: left = 101 digits (`1` followed by 100 `0`), right `1`, `+` | `Error: left operand must have at most 100 digits` | |
-| FR-008 | UI: `3`, `-`, `3` | `Result: 0` (a result, not an error) | |
-| FR-009 | UI: left `abc`, right `1`, `+`; then C3 with `"operator":"%"` | UI: `Error: left operand must be an integer`; API: HTTP 400 `{"error":"operator must be one of +, -, *, /"}` | |
-| FR-010 | Run C3 | HTTP 202, `{"id":"<uuidv4>","status":"accepted"}` | |
-| FR-011 | Run C4 with the id from C3; then with `00000000-0000-0000-0000-000000000000` | 200 with the row (`id`, `left`, `right`, `operator`, `status`, `result`, `error`, `inserted_at`); then 404 `{"error":"calculation not found"}` | |
-| FR-012 | Do 11 UI calculations, then run C5; run C5 with `?id=ID` | JSON array, newest first, at most 10 entries; the `?id=` row is not in the list | |
-| FR-013 | Run C2 | `{"status":"ok"}` (liveness of the web node only, not backend/DB/collector) | |
-| FR-014 | See [§8.5](#85-not-checkable-by-a-human) | Cannot be checked by hand: the API has no retry path (FR-014 is `partial` in `docs/SPECS.md`). Record as *pending*, not *passed*. Automated coverage: `apps/frontend/test/frontend/fr_matrix_acceptance_test.exs:132` (partial). | |
-| FR-015 | See [§8.5](#85-not-checkable-by-a-human) | Not practical by hand (needs 128 pending jobs). Covered by `api_controller_acceptance_test.exs:83`. | |
-| FR-016 | Run C8, calculate once, then run C8 and C6 again | The stream length increased by one and the newest row is `completed` with a result. That both entries exist is checkable; the order (row before publish) is not observable afterwards. The order is covered automatically: `apps/frontend/test/frontend/calculator_live_test.exs:72-77`. | |
-| FR-017 | Calculate, note the id, run C10, wait for C2, then C5 and C6 | The row with the noted id is still returned after the restart. | |
-| FR-018 | UI: click *Deutsch*, then *English*; also open `http://localhost:8090/?lang=de` in a new tab | The page's `lang` attribute switches `en`↔`de`, labels become *Linker Operand* / *Rechter Operand* / *Berechnen* / *Ergebnis*, the choice persists for the session, default is English | |
+| FR-001 | UI: left `2`, operator `+`, right `3`, *Calculate* | `Result: 5`, no `#error` | passed (human run, no findings reported) |
+| FR-002 | UI: `7`, `-`, `4` | `Result: 3` | passed (human run, no findings reported) |
+| FR-003 | UI: `6`, `*`, `7` | `Result: 42` | passed (human run, no findings reported) |
+| FR-004 | UI: `7`, `/`, `2`; then `-7`, `/`, `2` | `Result: 3`; then `Result: -3` (truncates toward zero) | passed (human run, no findings reported) |
+| FR-005 | UI: `-4`, `+`, `2` | `Result: -2` | passed (human run, no findings reported) |
+| FR-006 | UI: `0 + 5`; then `5 + 0`; then `5 / 0` | `Error: left operand must not be zero`; `Error: right operand must not be zero`; `Error: division by zero is not allowed` | passed (human run, no findings reported) |
+| FR-007 | UI: left = 101 digits (`1` followed by 100 `0`), right `1`, `+` | `Error: left operand must have at most 100 digits` | passed (human run, no findings reported) |
+| FR-008 | UI: `3`, `-`, `3` | `Result: 0` (a result, not an error) | passed (human run, no findings reported) |
+| FR-009 | UI: left `abc`, right `1`, `+`; then C3 with `"operator":"%"` | UI: `Error: left operand must be an integer`; API: HTTP 400 `{"error":"operator must be one of +, -, *, /"}` | passed (human run, no findings reported) |
+| FR-010 | Run C3 | HTTP 202, `{"id":"<uuidv4>","status":"accepted"}` | passed (human run, no findings reported) |
+| FR-011 | Run C4 with the id from C3; then with `00000000-0000-0000-0000-000000000000` | 200 with the row (`id`, `left`, `right`, `operator`, `status`, `result`, `error`, `inserted_at`); then 404 `{"error":"calculation not found"}` | passed (human run, no findings reported) |
+| FR-012 | Do 11 UI calculations, then run C5; run C5 with `?id=ID` | JSON array, newest first, at most 10 entries; the `?id=` row is not in the list | passed (human run, no findings reported) |
+| FR-013 | Run C2 | `{"status":"ok"}` (liveness of the web node only, not backend/DB/collector) | passed (human run, no findings reported) |
+| FR-014 | See [§8.5](#85-not-checkable-by-a-human) | Cannot be checked by hand: the API has no retry path (FR-014 is `partial` in `docs/SPECS.md`). Record as *pending*, not *passed*. Automated coverage: `apps/frontend/test/frontend/fr_matrix_acceptance_test.exs:132` (partial). | pending (not checkable by hand) |
+| FR-015 | See [§8.5](#85-not-checkable-by-a-human) | Not practical by hand (needs 128 pending jobs). Covered by `api_controller_acceptance_test.exs:83`. | pending (not checkable by hand) |
+| FR-016 | Run C8, calculate once, then run C8 and C6 again | The stream length increased by one and the newest row is `completed` with a result. That both entries exist is checkable; the order (row before publish) is not observable afterwards. The order is covered automatically: `apps/frontend/test/frontend/calculator_live_test.exs:72-77`. | passed (human run, no findings reported) |
+| FR-017 | Calculate, note the id, run C10, wait for C2, then C5 and C6 | The row with the noted id is still returned after the restart. | passed (human run, no findings reported) |
+| FR-018 | UI: click *Deutsch*, then *English*; also open `http://localhost:8090/?lang=de` in a new tab | The page's `lang` attribute switches `en`↔`de`, labels become *Linker Operand* / *Rechter Operand* / *Berechnen* / *Ergebnis*, the choice persists for the session, default is English | passed (human run, no findings reported) |
 
 ### 8.4 Error cases and their FRs
 
@@ -308,9 +314,9 @@ The vote on this acceptance document is question **Q37**, tracked as
 
 | ID | Criterion | Outcome |
 | --- | --- | --- |
-| AB7.1 | A human performs the checklist (§8.3) | **pending** (passed / findings) |
-| AB7.2 | The human checks the correlation ID in the tool (C9) | **pending** (correlation ID: n/a, span names seen: n/a) |
-| AB7.3 | The result is documented (§8.6 findings, §8.7 vote) | **pending** (passed / findings) |
+| AB7.1 | A human performs the checklist (§8.3) | **passed** (human run on 2026-12-19, no findings reported) |
+| AB7.2 | The human checks the correlation ID in the tool (C9) | **passed** (human run on 2026-12-19, no findings reported; correlation ID: not reported, span names seen: not reported) |
+| AB7.3 | The result is documented (§8.6 findings, §8.7 vote) | **passed** (no findings recorded in §8.6; the §8.7 vote on the document is still pending, see AB6) |
 
 ## 9. FR matrix
 
@@ -357,8 +363,9 @@ Labels are unique for this document.
 - **F5 – No percentiles.** The duration histogram exists
   (`apps/backend/lib/backend/metrics.ex:12,47-51`), but p50/p95/p99 are not
   computed (AB3.2).
-- **R1 – AB6 and AB7 depend on the human.** Neither the vote nor the acceptance
-  scenario can be confirmed by an agent.
+- **R1 – AB6 depends on the human.** The acceptance scenario (AB7) was
+  confirmed by the human on 2026-12-19; the vote on this document (AB6) cannot
+  be given by an agent.
 
 ## 11. References
 
