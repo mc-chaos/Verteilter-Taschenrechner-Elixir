@@ -159,7 +159,41 @@ alle Schreibwerkzeuge des Orchestrators im Host, ausgenommen `edit` und
 `write` auf `AGENTS.md` und die Codemap-Dateien, und `deny` auf jede Shell;
 sie muss in der Umgebung eingerichtet werden, nicht im Projekt.
 
-## 8. Dokumentation
+## 8. GitHub CI
+
+The workflows under `.github/workflows/` run the checks on GitHub and add the
+release. The local hooks stay the fast gate before a push; the CI is the gate
+on the pull request.
+
+| Workflow | Trigger | Checks |
+|----------|---------|--------|
+| `ci.yml` | Pull request, push to `main` | ExUnit: PostgreSQL 16 and Redis 7 service containers on ports 5432 and 6379 with throwaway credentials, a cache for `deps` and `_build` keyed on `mix.lock`, `mix deps.get`, `mix format --check-formatted`, `mix ecto.create` and `mix ecto.migrate`, `mix test` |
+| `lint.yml` | Pull request, push to `main` | ShellCheck over every tracked script under `scripts/` and `.githooks/` (selected by shebang), an offline lychee check of Markdown links with fragment checking, MegaLinter in native mode; the MegaLinter reports are uploaded as the `megalinter-reports` artifact (7 days) |
+| `release.yml` | Push of a `v*` tag, manual `workflow_dispatch` | The tag equals `v` plus the version in `VERSION`, `scripts/release.sh --dry-run`, a GitHub Release with generated notes |
+
+Relationship to the local hooks:
+
+- The Markdown link check in `lint.yml` runs in the same offline mode with
+  fragment checking as `pre-commit/050-markdown-links`, and MegaLinter reads
+  the repository `.megalinter.yaml` in native mode, as
+  `pre-commit/010-lint-and-format` does locally. ShellCheck is also one of
+  MegaLinter's native linters.
+- The tag check in `release.yml` repeats
+  `pre-push/020-tag-version-consistency` against `VERSION`; the release itself
+  has no local hook counterpart. The rules for the version source and the tag
+  format are in [workflow.md](workflow.md#5-semver--und-release-regeln).
+- The ExUnit job has no local hook counterpart: tests run in the gate chain,
+  not before a commit.
+- Checks that exist only locally stay there: secret scan, typos, hygiene,
+  role write scope, branch and task binding, and Conventional Commits.
+
+No step in `lint.yml` uses `continue-on-error`; every finding fails the job.
+A manual start of `release.yml` is always a dry run: it checks an optional
+simulated tag and creates no release. The dry run of the release script needs
+commitizen and a baseline tag; without them it reports that the next version
+cannot be determined and writes nothing.
+
+## 9. Dokumentation
 
 - Dokumentation im selben Task aktualisieren, vor dem Merge.
 - Veraltete oder falsche Dokumentation löschen, nicht kommentieren.
@@ -167,7 +201,7 @@ sie muss in der Umgebung eingerichtet werden, nicht im Projekt.
 - Ein Thema pro Datei; sprechende Dateinamen.
 - Kommentare erklären das Warum, nicht das Was.
 
-## 9. Weiterführende Dokumente
+## 10. Weiterführende Dokumente
 
 - [Testkonzept](testing.md)
 - [Observability-Konzept](observability.md)

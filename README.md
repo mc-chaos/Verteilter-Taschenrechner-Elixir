@@ -1,5 +1,7 @@
 # Verteilter Taschenrechner (Distributed Calculator)
 
+[![CI](https://github.com/mc-chaos/Verteilter-Taschenrechner-Elixir/actions/workflows/ci.yml/badge.svg)](https://github.com/mc-chaos/Verteilter-Taschenrechner-Elixir/actions/workflows/ci.yml)
+
 A distributed integer calculator on the BEAM: an Elixir umbrella with a
 Phoenix LiveView frontend, one service per arithmetic operation, PostgreSQL
 persistence and Redis Streams. It is a learning and reference project that

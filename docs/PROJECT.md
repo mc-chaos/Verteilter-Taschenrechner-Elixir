@@ -150,10 +150,14 @@ frontend / backend / services ──OTLP──▶ otel-collector
 | `M5` | `Services` | `not set` | `abgeschlossen` |
 | `M6` | `Database, queue and collector` | `not set` | `abgeschlossen` |
 | `M7` | `Acceptance tests including E2E observability` | `not set` | `abgeschlossen` |
-| `M8` | `Documentation` | `not set` | `aktiv` |
-| `M9` | `GitHub CI` | `not set` | `geplant` |
+| `M8` | `Documentation` | `not set` | `abgeschlossen` |
+| `M9` | `GitHub CI` | `not set` | `aktiv` |
 | `M10` | `Human acceptance` | `not set` | `geplant` |
 | `M11` | `Authentication (Rauthy IdP)` | `not set` | `geplant` |
+
+The active milestone is M9 (GitHub CI), tracked as TASK-55 in the backlog.
+Required status checks in branch protection are still pending approval and are
+not yet configured.
 
 The ID follows the pattern `M<number>` or `M<number>.<number>` (for example
 `M1` or `M1.1`). Allowed status values are `geplant`, `aktiv`, `abgeschlossen`
