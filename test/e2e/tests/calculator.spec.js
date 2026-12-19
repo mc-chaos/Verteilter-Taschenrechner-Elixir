@@ -1,6 +1,7 @@
 // @ts-check
 const { test, expect } = require("@playwright/test");
 const { execFileSync } = require("node:child_process");
+const { login } = require("./support/auth");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -132,6 +133,12 @@ test.beforeAll(() => {
   // Deterministic precondition (docs/testing.md section 7): the history is the
   // persisted calculations table, so start from an empty one.
   psql("TRUNCATE TABLE calculations");
+});
+
+// Every route of the calculator requires a session (M11), so each test starts
+// logged in as the bootstrapped test user.
+test.beforeEach(async ({ page }) => {
+  await login(page);
 });
 
 test("the language switch toggles between English and German", async ({
