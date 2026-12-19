@@ -19,6 +19,12 @@ defmodule Backend.FailureTest do
   @mq_image "docker.io/library/redis:7-alpine"
   @migrations Path.expand("../../priv/repo/migrations", __DIR__)
 
+  # Overall deadline for the database-down answer. The server itself bounds
+  # the outage path (see the pool `timeout` in setup_all), but the test polls
+  # instead of trusting one short yield: on a loaded CI runner the scheduler
+  # can delay the task, and the assertion is about the answer, not its speed.
+  @answer_deadline_ms 15_000
+
   setup_all do
     engine = System.find_executable("podman") || raise "podman is required for the failure tests"
 
@@ -75,7 +81,13 @@ defmodule Backend.FailureTest do
         port: db_port,
         username: "calculator",
         password: "replace-me",
-        database: "calculator_dev"
+        database: "calculator_dev",
+        # The pool checkout is bounded by this query timeout (Ecto passes it
+        # to DBConnection). The default 15 s outlives the server's own 5 s
+        # call budget, so a stopped database could turn a slow checkout into
+        # a caller timeout instead of the documented error answer. 2 s of
+        # checkout plus the server's 1 s retry window stays below 5 s.
+        timeout: 2_000
       )
     )
 
@@ -121,11 +133,12 @@ defmodule Backend.FailureTest do
     on_exit(fn -> podman!(engine, ["start", db]) end)
 
     # Not linked to the test process: the caller of a crashed server exits,
-    # the test observes the outcome. A hang would exceed the 5 s budget.
+    # the test observes the outcome.
     task =
       Task.Supervisor.async_nolink(Backend.TaskSupervisor, fn -> Server.calculate(1, 2, "+") end)
 
-    outcome = Task.yield(task, 5_000) || Task.shutdown(task, :brutal_kill)
+    deadline = System.monotonic_time(:millisecond) + @answer_deadline_ms
+    outcome = await_answer(task, deadline)
 
     # The contract of Server.calculate/4 is {:ok, _} | {:error, message}.
     assert {:ok, {:error, message}} = outcome
@@ -208,6 +221,24 @@ defmodule Backend.FailureTest do
 
   defp restore_env(app, key, nil), do: Application.delete_env(app, key)
   defp restore_env(app, key, value), do: Application.put_env(app, key, value)
+
+  # Polls the task in short slices until it answers or the deadline passes.
+  # Repeated Task.yield/2 calls are allowed; the result is the same as one
+  # long wait, but the deadline is explicit and a still-running task is
+  # stopped instead of leaking.
+  defp await_answer(task, deadline) do
+    case Task.yield(task, 100) do
+      nil ->
+        if System.monotonic_time(:millisecond) < deadline do
+          await_answer(task, deadline)
+        else
+          Task.shutdown(task, :brutal_kill)
+        end
+
+      outcome ->
+        outcome
+    end
+  end
 
   defp podman!(engine, args) do
     case System.cmd(engine, args, stderr_to_stdout: true) do
