@@ -4,7 +4,9 @@
   "private": true,
   "description": "Playwright end-to-end acceptance tests for the distributed calculator web UI",
   "scripts": {
-    "test": "PLAYWRIGHT_BROWSERS_PATH=$PWD/.browsers playwright test"
+    "acceptance": "PLAYWRIGHT_BROWSERS_PATH=$PWD/.browsers playwright test",
+    "preacceptance": "PLAYWRIGHT_BROWSERS_PATH=$PWD/.browsers playwright install chromium",
+    "test": "npm run acceptance"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"
