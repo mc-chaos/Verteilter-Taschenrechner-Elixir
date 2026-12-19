@@ -18,6 +18,11 @@ defmodule Backend.Server do
        marks the row `"completed"` with the result and only then publishes
        it with `Backend.Redis`. A failure marks the row `"failed"` with the
        error message; nothing is published to the stream.
+
+  A database outage does not crash the server: the database calls are
+  guarded, the error is logged with the correlation ID, and the caller gets
+  `{:error, "backend unreachable: database unavailable"}`. The supervision
+  tree stays up, so no restart storm follows.
   """
   use GenServer
   require Logger
@@ -27,6 +32,7 @@ defmodule Backend.Server do
   @default_max_workers 16
   @default_max_pending 128
   @busy_message "backend is busy, try again later"
+  @db_unavailable "backend unreachable: database unavailable"
   @call_timeout 5_000
 
   @doc """
@@ -114,20 +120,28 @@ defmodule Backend.Server do
   # The row is written only for a job that is really accepted, so a rejected
   # request never leaves a pending row behind.
   defp accept_and_start(job, from, state) do
-    case Calculations.accept(job) do
+    case accept(job) do
       {:ok, _calculation} -> {:noreply, start_job(job, from, state)}
+      {:db_error, message} -> {:reply, {:error, message}, state}
       {:error, changeset} -> {:reply, persist_error(changeset), state}
     end
   end
 
   defp accept_and_enqueue(job, from, state) do
-    case Calculations.accept(job) do
+    case accept(job) do
       {:ok, _calculation} ->
         {:noreply, %{state | queue: :queue.in({job, from}, state.queue)}}
+
+      {:db_error, message} ->
+        {:reply, {:error, message}, state}
 
       {:error, changeset} ->
         {:reply, persist_error(changeset), state}
     end
+  end
+
+  defp accept(job) do
+    safe_db("persist calculation #{job.id}", fn -> Calculations.accept(job) end)
   end
 
   defp persist_error(changeset) do
@@ -171,7 +185,7 @@ defmodule Backend.Server do
   end
 
   defp complete_and_publish(job, result) do
-    case Calculations.complete(job.id, result) do
+    case safe_db("complete calculation #{job.id}", fn -> Calculations.complete(job.id, result) end) do
       {:ok, _calculation} ->
         case publish(job, result) do
           :ok ->
@@ -182,6 +196,10 @@ defmodule Backend.Server do
             mark_failed(job.id, message)
             {:error, message}
         end
+
+      {:db_error, message} ->
+        mark_failed(job.id, message)
+        {:error, message}
 
       {:error, reason} ->
         message = "could not persist calculation: #{inspect(reason)}"
@@ -203,13 +221,41 @@ defmodule Backend.Server do
   end
 
   defp mark_failed(job_id, message) do
-    case Calculations.fail(job_id, message) do
+    case safe_db("mark #{job_id} as failed", fn -> Calculations.fail(job_id, message) end) do
       {:ok, _calculation} ->
+        :ok
+
+      {:db_error, _message} ->
         :ok
 
       {:error, reason} ->
         Logger.error("could not mark #{job_id} as failed: #{inspect(reason)}")
     end
+  end
+
+  # Database calls in the server and worker processes must never take the
+  # supervision tree down. A connection error, a driver error, an exception
+  # from a missing Repo or a connection exit becomes a logged
+  # `{:db_error, message}` tuple instead; the caller is answered with the
+  # documented `{:error, message}` contract.
+  defp safe_db(context, fun) do
+    try do
+      fun.()
+    rescue
+      error in [DBConnection.ConnectionError, Postgrex.Error, RuntimeError] ->
+        db_failure(context, Exception.message(error))
+
+      error ->
+        reraise error, __STACKTRACE__
+    catch
+      :exit, reason ->
+        db_failure(context, inspect(reason))
+    end
+  end
+
+  defp db_failure(context, reason) do
+    Logger.error("backend: #{context} failed, database unavailable: #{reason}")
+    {:db_error, @db_unavailable}
   end
 
   defp finish(ref, result, state) do
