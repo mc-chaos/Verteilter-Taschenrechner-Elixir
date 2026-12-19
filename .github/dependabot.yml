@@ -1,4 +1,4 @@
-# Dependabot: woechentliche Updates fuer Python- und Actions-Abhaengigkeiten.
+# Dependabot: woechentliche Updates fuer Python-, Actions- und Hex-Abhaengigkeiten.
 version: 2
 updates:
   # Python-Abhaengigkeiten (pyproject.toml + uv.lock), verwaltet mit uv.
@@ -27,13 +27,15 @@ updates:
         patterns:
           - "*"
 
-# Bewusst auskommentiert: Dependabot erkennt im docker-Oekosystem nur
-# Dockerfile-artige Dateien. Unsere Images heissen Containerfile
-# (z. B. services/backend/Containerfile, services/db/Containerfile) und
-# werden daher nicht gefunden - ein Eintrag waere wirkungslos.
-# - package-ecosystem: "docker"
-#   directory: "/services/backend"
-#   schedule:
-#     interval: "weekly"
-#     day: "monday"
-#   open-pull-requests-limit: 5
+  # Elixir/Hex-Abhaengigkeiten (mix.lock im Umbrella-Root).
+  - package-ecosystem: "mix"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+
+# Container-Images: Dependabot erkennt im docker-Oekosystem nur
+# Dockerfile-artige Dateien und docker-compose.yml. Dieses Projekt nutzt
+# container/Containerfile und podman-compose.yml, die Dependabot nicht
+# findet. Diese Pfade deckt deshalb Renovate ab: .github/renovate.json.

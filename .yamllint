@@ -1,0 +1,13 @@
+---
+# Yamllint-Konfiguration fuer dieses Repository.
+extends: default
+
+rules:
+  # GitHub-Actions-Schluessel "on" ist in YAML 1.1 ein Boolean, aber gewollt.
+  truthy:
+    allowed-values: ["true", "false", "on"]
+  # Workflow-Dateien beginnen ohne "---"; bei GitHub Actions ist das ueblich.
+  document-start: disable
+  # Lange Pin-Kommentare (SHA + Version) sind lesbarer als Umbrueche.
+  line-length:
+    max: 100
