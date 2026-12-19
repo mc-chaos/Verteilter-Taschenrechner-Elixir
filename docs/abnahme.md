@@ -29,7 +29,7 @@ command is `scripts/acceptance.sh`.
 | `{{html-tag}}` | `` `<meta name="trace-id" content="...">` `` | `apps/frontend/lib/frontend/layouts.ex:24`; `apps/frontend/lib/frontend/trace.ex:5-13` |
 | `{{health-endpunkte}}` | `GET /api/health` (frontend); collector `health_check` on `0.0.0.0:13133` (internal, not published) plus a compose healthcheck that validates the collector config; compose health checks for PostgreSQL (`pg_isready`) and Redis (`redis-cli ping`); the frontend and `calc_*` containers have no compose healthcheck | `config/otel-collector.yaml:55-58`; `podman-compose.yml:88-96,116-124,160-169,254`; `docs/SPECS.md` FR-013 |
 | `{{infrastruktur}}` | PostgreSQL 16, Redis 7, OTel collector 0.114.0, Phoenix web UI. This project has **no Nginx** and no separate reverse proxy. | `podman-compose.yml`; `docs/architecture.md` §7 |
-| `{{abnahmeszenario}}` | One calculation in the browser, a check of the persisted history row, a check of the EN/DE switch and a check of the trace. Concrete steps in [§8](#8-ab7--human-acceptance-test-pending). | this document, §8 |
+| `{{abnahmeszenario}}` | One calculation in the browser, a check of the persisted history row, a check of the EN/DE switch and a check of the trace. Concrete steps in [§8](#8-ab7--human-acceptance-checklist). | this document, §8 |
 | `{{zu prüfende Vorgabe}}` | The correlation ID of the calculation appears in exactly one trace in the collector sink, and the page trace ID is exported with its `frontend.request` span | `test/e2e/tests/calculator.spec.js:198-218` |
 | `{{werkzeug}}` | Browser plus `grep` on `.tmp/otel-sink/traces.jsonl`. No Otel-TUI is configured in this project. | `config/otel-collector.yaml:7-13` |
 | `{{projekt-spezifische Ergänzungen}}` | Elixir umbrella with one app per operation; HTTP/JSON API; bilingual UI via `?lang=de` and the language switch | `docs/SPECS.md`; `docs/architecture.md`; [PDR-0003](pdr/PDR-0003-bilingual-ui.md) |
@@ -124,48 +124,171 @@ files):
 
 No vote covers this document, so AB6.1 stays open until the human votes.
 
-## 8. AB7 – Human acceptance test (pending)
+## 8. AB7 – Human acceptance checklist
 
-Status: **pending the human's confirmation**. The scenario is written out
-below; nobody has executed it yet.
+Status: **pending the human's confirmation**. Each row below is a check a human
+runs in a browser, with `curl` or with the database client, and then marks
+*passed* or with a finding label (see [§8.6](#86-findings)). Nobody has executed
+this checklist yet.
 
-1. Start the stack from the repository root: `podman-compose up -d`. The web UI
-   is published only on loopback: `http://localhost:8090`
-   (`podman-compose.yml:226`).
-2. Open `http://localhost:8090` in a browser.
-3. Enter `2` in *Left operand*, select `+` as *Operator*, enter `3` in
-   *Right operand* and click *Calculate*.
-4. Expected: `Result: 5` appears (`#result`), and no error appears (`#error`)
-   (`calculator_live.ex:85-90`).
-5. Check the history entry. The web UI shows **no history list**
-   (`test/e2e/README.md:71-77`), so inspect the row in PostgreSQL:
+### 8.1 Preconditions
+
+1. Start the stack from the checkout that should serve the UI. The collector
+   writes its sink relative to this directory, so run it here:
 
    ```bash
-   podman exec verteilter-taschenrechner-elixir_db_1 psql -U calculator \
-     -d calculator_dev -tAc \
-     "SELECT left_operand, operator, right_operand, result, id
-        FROM calculations ORDER BY inserted_at DESC LIMIT 1"
+   podman-compose up -d
    ```
 
-   Expected: `2|+|3|5|<uuid>`.
-6. Switch the language: click *Deutsch* in the language switch (or open
-   `http://localhost:8090/?lang=de`). Expected: German labels (*Linker
-   Operand*, *Berechnen*) and `<html lang="de">`; the choice stays for the
-   session. Click *English* to switch back; the default is English
-   (`localization_test.exs:19-49`, switch at `layouts.ex:30-33`, parameter
-   handling at `locale.ex:29-41`).
-7. Check the trace: take the UUID from step 5 and run
-   `grep '"correlation.id":"<uuid>"' .tmp/otel-sink/traces.jsonl` in the
-   repository root. Expected: the spans of exactly one trace, including
-   `backend.calculate` and `backend.redis.publish`. No Otel-TUI is part of this
-   project; the collector sink and the collector log are the available tools.
-8. Record the outcome here: **pending** (passed / findings).
+   The web UI is the only host-published port, on loopback:
+   `http://localhost:8090` (`podman-compose.yml:232`).
+2. Wait until the web node answers (command C2 below). If the stack runs from a
+   different checkout than this document, use that checkout for the sink path
+   in C9 (`test/e2e/README.md:56-63`).
+3. The commands below use the compose container names
+   `verteilter-taschenrechner-elixir_db_1` and
+   `verteilter-taschenrechner-elixir_mq_1`. If `podman-compose` chose other
+   names, look them up with
+   `podman ps --filter label=io.podman.compose.service=db --format '{{.Names}}'`
+   (use `mq` for Redis) and substitute them.
+4. Optional, before the manual pass: run the automated acceptance and keep its
+   output: `scripts/acceptance.sh` (both levels, one `PASS`/`FAIL` line per
+   level).
 
-| ID | Criterion | Status |
+### 8.2 Command reference
+
+```bash
+# C1  UI: open in a browser
+http://localhost:8090
+
+# C2  Health of the web node
+curl -fsS http://localhost:8090/api/health
+
+# C3  Submit a calculation; copy the returned id
+curl -sS http://localhost:8090/api/calculate \
+  -H 'content-type: application/json' \
+  -d '{"left":"2","right":"3","operator":"+"}'
+
+# C4  Fetch one result by id
+curl -sS http://localhost:8090/api/results/<id>
+
+# C5  Fetch the history (optionally excluding one id)
+curl -sS http://localhost:8090/api/history
+curl -sS 'http://localhost:8090/api/history?id=ID'
+
+# C6  Newest persisted row (the history is this table, there is no UI list)
+podman exec verteilter-taschenrechner-elixir_db_1 psql -U calculator \
+  -d calculator_dev -tAc \
+  "SELECT left_operand, operator, right_operand, result, status, id
+     FROM calculations ORDER BY inserted_at DESC, id DESC LIMIT 1"
+
+# C7  Number of persisted rows
+podman exec verteilter-taschenrechner-elixir_db_1 psql -U calculator \
+  -d calculator_dev -tAc "SELECT count(*) FROM calculations"
+
+# C8  Length of the result stream
+podman exec verteilter-taschenrechner-elixir_mq_1 redis-cli XLEN calculations:results
+
+# C9  Trace of one calculation (the <uuid> is the id from C6 / C3)
+grep '<uuid>' .tmp/otel-sink/traces.jsonl | grep -o '"traceId":"[^"]*"' | sort -u
+grep '<uuid>' .tmp/otel-sink/traces.jsonl | grep -o '"name":"[^"]*"' | sort -u
+
+# C10 Restart the data and application services (keeps the pgdata volume)
+podman-compose restart db backend frontend
+```
+
+### 8.3 FR checklist
+
+The UI is `http://localhost:8090` (C1). Fill the last column for every row.
+
+| FR | What to do | Expected | Passed / finding |
+| --- | --- | --- | --- |
+| FR-001 | UI: left `2`, operator `+`, right `3`, *Calculate* | `Result: 5`, no `#error` | |
+| FR-002 | UI: `7`, `-`, `4` | `Result: 3` | |
+| FR-003 | UI: `6`, `*`, `7` | `Result: 42` | |
+| FR-004 | UI: `7`, `/`, `2`; then `-7`, `/`, `2` | `Result: 3`; then `Result: -3` (truncates toward zero) | |
+| FR-005 | UI: `-4`, `+`, `2` | `Result: -2` | |
+| FR-006 | UI: `0 + 5`; then `5 + 0`; then `5 / 0` | `Error: left operand must not be zero`; `Error: right operand must not be zero`; `Error: division by zero is not allowed` | |
+| FR-007 | UI: left = 101 digits (`1` followed by 100 `0`), right `1`, `+` | `Error: left operand must have at most 100 digits` | |
+| FR-008 | UI: `3`, `-`, `3` | `Result: 0` (a result, not an error) | |
+| FR-009 | UI: left `abc`, right `1`, `+`; then C3 with `"operator":"%"` | UI: `Error: left operand must be an integer`; API: HTTP 400 `{"error":"operator must be one of +, -, *, /"}` | |
+| FR-010 | Run C3 | HTTP 202, `{"id":"<uuidv4>","status":"accepted"}` | |
+| FR-011 | Run C4 with the id from C3; then with `00000000-0000-0000-0000-000000000000` | 200 with the row (`id`, `left`, `right`, `operator`, `status`, `result`, `error`, `inserted_at`); then 404 `{"error":"calculation not found"}` | |
+| FR-012 | Do 11 UI calculations, then run C5; run C5 with `?id=ID` | JSON array, newest first, at most 10 entries; the `?id=` row is not in the list | |
+| FR-013 | Run C2 | `{"status":"ok"}` (liveness of the web node only, not backend/DB/collector) | |
+| FR-014 | See [§8.5](#85-not-checkable-by-a-human) | Cannot be checked by hand: the API has no retry path (FR-014 is `partial` in `docs/SPECS.md`). Record as *pending*, not *passed*. | |
+| FR-015 | See [§8.5](#85-not-checkable-by-a-human) | Not practical by hand (needs 128 pending jobs). Covered by `api_controller_acceptance_test.exs:83`. | |
+| FR-016 | Run C8, calculate once, then run C8 and C6 again | The stream length increased by one and the newest row is `completed` with a result. That both entries exist is checkable; the order (row before publish) is not observable afterwards. | |
+| FR-017 | Calculate, note the id, run C10, wait for C2, then C5 and C6 | The row with the noted id is still returned after the restart. | |
+| FR-018 | UI: click *Deutsch*, then *English*; also open `http://localhost:8090/?lang=de` in a new tab | The page's `lang` attribute switches `en`↔`de`, labels become *Linker Operand* / *Rechter Operand* / *Berechnen* / *Ergebnis*, the choice persists for the session, default is English | |
+
+### 8.4 Error cases and their FRs
+
+| Input | Where | Expected message | FR |
+| --- | --- | --- | --- |
+| operator `%` | API only (the select offers `+ - * /`) | `operator must be one of +, -, *, /` | FR-009 |
+| operand `0` | UI / API | `left operand must not be zero` / `right operand must not be zero` | FR-006 |
+| `5 / 0` | UI / API | `division by zero is not allowed` | FR-006 |
+| operand with 101 digits | UI / API | `<left/right> operand must have at most 100 digits` | FR-007 |
+| non-integer operand | UI / API | `<left/right> operand must be an integer` | FR-009 |
+
+Messages come from `apps/backend/lib/backend/validation.ex`. An invalid input
+creates no queue job and no database row (check with C7 before and after).
+
+### 8.5 Not checkable by a human
+
+- **FR-014 (idempotent retry):** the correlation ID is the primary key, but the
+  API has no retry path, so a human cannot exercise it end to end.
+- **FR-015 (backpressure):** the 503 needs a full pool (128 pending jobs); it
+  is asserted by the automated test, not by hand.
+- **FR-016 ordering:** only the presence of the row and of the stream entry is
+  observable, not their order.
+- **AB2.4/AB2.5 (trace completeness):** C9 confirms that the correlation ID is
+  in one trace with the expected span names, not that every chain member has a
+  span and no span is orphaned.
+
+Record these as *pending* and name the automated test that covers them.
+
+### 8.6 Findings
+
+Write one finding per failed or unexpected row. Short findings go to
+[§10](#10-findings) with the next free `F` label; long evidence goes to
+`docs/nachweise/<task-id>.md` and is linked from §10. Template:
+
+```text
+- **F<n> – <short title>.**
+  - Row: FR-0xx (step)
+  - Input: <operands and operator, or the command>
+  - Expected: <from the row>
+  - Actual: <what happened: HTTP status, message, UI text>
+  - Correlation / trace ID: <uuid, if available>
+  - Date and environment: <date>, <browser>, <podman version>
+  - Blocking: <yes|no>
+```
+
+A row a human cannot check is *pending*, never *passed*.
+
+### 8.7 AB6 vote (Q37, TASK-52)
+
+The vote on this acceptance document is question **Q37**, tracked as
+**TASK-52**. Fill this in after the vote:
+
+| Field | Value |
+| --- | --- |
+| Question | Q37 |
+| Task | TASK-52 |
+| Vote | yes / no / abstain |
+| Voter | |
+| Date | |
+| Rationale | |
+
+### 8.8 AB7 outcome
+
+| ID | Criterion | Outcome |
 | --- | --- | --- |
-| AB7.1 | A human performs the scenario | **pending** |
-| AB7.2 | The human checks the correlation ID in the tool | **pending** |
-| AB7.3 | The result (passed / findings) is documented | **pending** |
+| AB7.1 | A human performs the checklist (§8.3) | **pending** (passed / findings) |
+| AB7.2 | The human checks the correlation ID in the tool (C9) | **pending** (correlation ID: n/a, span names seen: n/a) |
+| AB7.3 | The result is documented (§8.6 findings, §8.7 vote) | **pending** (passed / findings) |
 
 ## 9. FR matrix
 
