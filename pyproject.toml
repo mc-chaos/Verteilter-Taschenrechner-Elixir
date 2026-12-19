@@ -17,7 +17,7 @@
 # der Wurzel mitliest.
 name = "projektname"
 # Die Version ist hier die einzige Quelle; commitizen liest sie per pep621.
-version = "0.1.0"
+version = "0.2.0"
 description = "{{project_description}}"
 readme = "README.md"
 # Lizenzvorschlag: Das Projekt passt den Wert an oder entfernt das Feld.
