@@ -1,0 +1,12 @@
+{
+  "name": "verteilter-taschenrechner-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Playwright end-to-end acceptance tests for the distributed calculator web UI",
+  "scripts": {
+    "test": "PLAYWRIGHT_BROWSERS_PATH=$PWD/.browsers playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
