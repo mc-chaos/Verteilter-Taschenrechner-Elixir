@@ -1,6 +1,7 @@
 # M1 stack of the distributed calculator (Elixir).
-# One host runs the three application nodes (frontend, backend, calc_add),
-# PostgreSQL, Redis and the OpenTelemetry collector.
+# One host runs the application nodes (frontend, backend and the four
+# operation nodes calc_add, calc_sub, calc_mul, calc_div), PostgreSQL, Redis
+# and the OpenTelemetry collector.
 #
 # The only host port of the stack is the web UI on loopback; every other
 # service is reachable exclusively through edge_net / core_net / app_net.
@@ -230,6 +231,84 @@ services:
       RELEASE_NODE: "${CALC_ADD_NODE:-calc_add@calc-add}"
       RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
       OTEL_SERVICE_NAME: "calc_add"
+      OTEL_EXPORTER_OTLP_ENDPOINT: >-
+        ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: see frontend.
+    restart: unless-stopped
+
+  calc_sub:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      target: calc_sub
+    image: localhost/vt-elixir-calc-sub:0.1.0
+    hostname: calc-sub
+    environment:
+      RELEASE_DISTRIBUTION: "sname"
+      RELEASE_NODE: "${CALC_SUB_NODE:-calc_sub@calc-sub}"
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      OTEL_SERVICE_NAME: "calc_sub"
+      OTEL_EXPORTER_OTLP_ENDPOINT: >-
+        ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: see frontend.
+    restart: unless-stopped
+
+  calc_mul:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      target: calc_mul
+    image: localhost/vt-elixir-calc-mul:0.1.0
+    hostname: calc-mul
+    environment:
+      RELEASE_DISTRIBUTION: "sname"
+      RELEASE_NODE: "${CALC_MUL_NODE:-calc_mul@calc-mul}"
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      OTEL_SERVICE_NAME: "calc_mul"
+      OTEL_EXPORTER_OTLP_ENDPOINT: >-
+        ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: see frontend.
+    restart: unless-stopped
+
+  calc_div:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      target: calc_div
+    image: localhost/vt-elixir-calc-div:0.1.0
+    hostname: calc-div
+    environment:
+      RELEASE_DISTRIBUTION: "sname"
+      RELEASE_NODE: "${CALC_DIV_NODE:-calc_div@calc-div}"
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      OTEL_SERVICE_NAME: "calc_div"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
     networks:
