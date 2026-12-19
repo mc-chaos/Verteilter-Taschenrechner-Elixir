@@ -1,6 +1,7 @@
 #
 # Multi-target release image for the distributed calculator umbrella.
-# One target per application node: `frontend`, `backend`, `calc_add`.
+# One target per application node: `frontend`, `backend` and the four
+# operation nodes `calc_add`, `calc_sub`, `calc_mul`, `calc_div`.
 # podman-compose selects the target with `build.target`.
 #
 # The releases are assembled from the child application directories
@@ -55,6 +56,21 @@ WORKDIR /build/apps/calc_add
 RUN mix release --overwrite \
  && rm -f /build/_build/prod/rel/calc_add/releases/COOKIE
 
+FROM build AS release-calc_sub
+WORKDIR /build/apps/calc_sub
+RUN mix release --overwrite \
+ && rm -f /build/_build/prod/rel/calc_sub/releases/COOKIE
+
+FROM build AS release-calc_mul
+WORKDIR /build/apps/calc_mul
+RUN mix release --overwrite \
+ && rm -f /build/_build/prod/rel/calc_mul/releases/COOKIE
+
+FROM build AS release-calc_div
+WORKDIR /build/apps/calc_div
+RUN mix release --overwrite \
+ && rm -f /build/_build/prod/rel/calc_div/releases/COOKIE
+
 # --- runtime --------------------------------------------------------------
 
 FROM ${DEBIAN_IMAGE} AS runtime
@@ -94,3 +110,15 @@ ENTRYPOINT ["/app/bin/backend", "start"]
 FROM runtime AS calc_add
 COPY --from=release-calc_add --chown=10001:10001 /build/_build/prod/rel/calc_add/ /app/
 ENTRYPOINT ["/app/bin/calc_add", "start"]
+
+FROM runtime AS calc_sub
+COPY --from=release-calc_sub --chown=10001:10001 /build/_build/prod/rel/calc_sub/ /app/
+ENTRYPOINT ["/app/bin/calc_sub", "start"]
+
+FROM runtime AS calc_mul
+COPY --from=release-calc_mul --chown=10001:10001 /build/_build/prod/rel/calc_mul/ /app/
+ENTRYPOINT ["/app/bin/calc_mul", "start"]
+
+FROM runtime AS calc_div
+COPY --from=release-calc_div --chown=10001:10001 /build/_build/prod/rel/calc_div/ /app/
+ENTRYPOINT ["/app/bin/calc_div", "start"]
