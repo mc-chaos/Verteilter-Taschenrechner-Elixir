@@ -55,12 +55,10 @@ rauthy_origin = "http://localhost:#{webui_port}"
 
 rauthy_config =
   [
-    issuer_url:
-      System.get_env("RAUTHY_ISSUER_URL", "http://#{phx_host}:#{webui_port}/auth/v1"),
+    issuer_url: System.get_env("RAUTHY_ISSUER_URL", "http://#{phx_host}:#{webui_port}/auth/v1"),
     internal_url: System.get_env("RAUTHY_INTERNAL_URL", "http://rauthy:8080"),
     client_id: System.get_env("RAUTHY_CLIENT_ID", "vt-frontend"),
-    redirect_uri:
-      System.get_env("RAUTHY_REDIRECT_URI", "#{rauthy_origin}/auth/callback")
+    redirect_uri: System.get_env("RAUTHY_REDIRECT_URI", "#{rauthy_origin}/auth/callback")
   ]
   |> Keyword.put(:client_secret, System.get_env("RAUTHY_CLIENT_SECRET"))
 
