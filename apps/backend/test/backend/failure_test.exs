@@ -61,8 +61,8 @@ defmodule Backend.FailureTest do
       "no"
     ])
 
-    wait_for_port!(db_port)
-    wait_for_port!(mq_port)
+    wait_for_db!(engine, db)
+    wait_for_mq!(engine, mq)
 
     previous_repo = Application.get_env(:backend, Repo)
     previous_redis = Application.get_env(:backend, :redis)
@@ -93,8 +93,8 @@ defmodule Backend.FailureTest do
   setup %{engine: engine, db: db, mq: mq, db_port: db_port, mq_port: mq_port} do
     ensure_running(engine, db)
     ensure_running(engine, mq)
-    wait_for_port!(db_port)
-    wait_for_port!(mq_port)
+    wait_for_db!(engine, db)
+    wait_for_mq!(engine, mq)
 
     if Process.whereis(Repo) == nil do
       start_supervised!(Repo)
@@ -111,7 +111,7 @@ defmodule Backend.FailureTest do
   end
 
   test "database down: a request is answered with an error instead of crashing the server",
-       %{engine: engine, db: db, db_port: db_port} do
+       %{engine: engine, db: db} do
     supervisor = Process.whereis(Backend.Supervisor)
     server = Process.whereis(Server)
     assert is_pid(supervisor)
@@ -136,7 +136,7 @@ defmodule Backend.FailureTest do
     assert Process.whereis(Backend.Supervisor) == supervisor
 
     podman!(engine, ["start", db])
-    wait_for_port!(db_port)
+    wait_for_db!(engine, db)
 
     # The pool may back off after the outage; restarting it is the operator
     # action that resets the backoff.
@@ -234,18 +234,35 @@ defmodule Backend.FailureTest do
     port
   end
 
-  defp wait_for_port!(port, attempts \\ 120) do
-    case :gen_tcp.connect(~c"localhost", port, [:binary, active: false], 500) do
-      {:ok, socket} ->
-        :gen_tcp.close(socket)
+  # An open port proves nothing: podman forwards it before the service inside
+  # the container is ready, so the first connections are accepted and then
+  # closed. The pool keeps reconnecting, and a checkout that waits longer
+  # than queue_target is killed by DBConnection. Ask the service itself
+  # instead, over TCP, until it answers.
+  defp wait_for_db!(engine, container, attempts \\ 120) do
+    wait_for_service!(
+      engine,
+      container,
+      ["pg_isready", "-h", "127.0.0.1", "-U", "calculator", "-d", "calculator_dev"],
+      attempts
+    )
+  end
+
+  defp wait_for_mq!(engine, container, attempts \\ 120) do
+    wait_for_service!(engine, container, ["redis-cli", "ping"], attempts)
+  end
+
+  defp wait_for_service!(engine, container, command, attempts) do
+    case System.cmd(engine, ["exec", container | command], stderr_to_stdout: true) do
+      {_output, 0} ->
         :ok
 
-      {:error, _reason} when attempts > 1 ->
+      {_output, _status} when attempts > 1 ->
         Process.sleep(500)
-        wait_for_port!(port, attempts - 1)
+        wait_for_service!(engine, container, command, attempts - 1)
 
-      {:error, reason} ->
-        flunk("port #{port} did not open: #{inspect(reason)}")
+      {output, status} ->
+        flunk("#{container} did not become ready (#{status}): #{output}")
     end
   end
 end
