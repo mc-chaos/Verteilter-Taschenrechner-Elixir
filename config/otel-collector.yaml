@@ -1,11 +1,19 @@
 # OpenTelemetry collector for M1.
-# Receives OTLP from the application services and prints it (debug
-# exporter). A real backend is added later; the receivers stay the same.
+# Receives OTLP from the application services and writes the telemetry to
+# a host-visible sink for E2E assertions (file exporter, JSON lines). The
+# debug exporter stays enabled for live inspection in `podman logs`.
 # Mounted into the container by podman-compose.yml.
 #
-# No OTLP exporter: the stack has no downstream backend endpoint. Adding
-# one would point at a service that does not exist in podman-compose.yml,
-# so the debug exporter stays the only sink for local inspection.
+# Sink: .tmp/otel-sink/ on the host (gitignored), mounted at
+# /var/lib/otel-sink in the container. One file per signal:
+#   .tmp/otel-sink/traces.jsonl    (spans, incl. `correlation.id`)
+#   .tmp/otel-sink/metrics.jsonl   (metric data points)
+#   .tmp/otel-sink/logs.jsonl      (log records)
+# Each line is one JSON object; grep for a correlation ID, e.g.:
+#   grep -h '"correlation.id":"<uuid>"' .tmp/otel-sink/traces.jsonl
+#
+# No OTLP exporter: the stack has no downstream backend endpoint. The file
+# sink and the debug exporter are the local sinks.
 
 receivers:
   otlp:
@@ -28,6 +36,21 @@ processors:
 exporters:
   debug:
     verbosity: detailed
+  # One instance per signal: a shared instance would interleave three
+  # different JSON shapes in one file. `flush_interval` keeps the sink
+  # readable during a test run instead of only after the batch timeout.
+  file/traces:
+    path: /var/lib/otel-sink/traces.jsonl
+    format: json
+    flush_interval: 1s
+  file/metrics:
+    path: /var/lib/otel-sink/metrics.jsonl
+    format: json
+    flush_interval: 1s
+  file/logs:
+    path: /var/lib/otel-sink/logs.jsonl
+    format: json
+    flush_interval: 1s
 
 extensions:
   health_check:
@@ -40,12 +63,12 @@ service:
     traces:
       receivers: [otlp]
       processors: [memory_limiter, batch]
-      exporters: [debug]
+      exporters: [debug, file/traces]
     metrics:
       receivers: [otlp]
       processors: [memory_limiter, batch]
-      exporters: [debug]
+      exporters: [debug, file/metrics]
     logs:
       receivers: [otlp]
       processors: [memory_limiter, batch]
-      exporters: [debug]
+      exporters: [debug, file/logs]
