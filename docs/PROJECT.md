@@ -156,8 +156,9 @@ frontend / backend / services ──OTLP──▶ otel-collector
 | `M11` | `Authentication (Rauthy IdP)` | `not set` | `geplant` |
 
 The active milestone is M9 (GitHub CI), tracked as TASK-55 in the backlog.
-Required status checks in branch protection are still pending approval and are
-not yet configured.
+Branch protection on `main` is configured: the required status checks, the
+`strict=false` setting and the required conversation resolution are documented
+in [docs/quality.md](quality.md#branch-protection-on-main).
 
 The ID follows the pattern `M<number>` or `M<number>.<number>` (for example
 `M1` or `M1.1`). Allowed status values are `geplant`, `aktiv`, `abgeschlossen`
