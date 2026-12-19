@@ -143,9 +143,23 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    # No healthcheck: the collector image is distroless and ships no shell
-    # or probe tool; the health extension (13133) is for operators, not for
-    # a compose probe.
+    # The image is distroless: no shell, no curl/wget. The only binary the
+    # image is contractually guaranteed to ship is the collector itself, so
+    # the probe uses its `validate` subcommand. That proves the mounted
+    # config parses and every referenced component exists - it cannot probe
+    # the running process. The health_check extension on 13133 (internal
+    # only) is the real liveness endpoint for operators; the restart policy
+    # covers crashes.
+    healthcheck:
+      test:
+        - CMD
+        - /otelcol-contrib
+        - validate
+        - --config=/etc/otelcol-contrib/otel-collector.yaml
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped
 
   # One-shot schema migration. Runs the backend release image (which
