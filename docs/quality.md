@@ -193,6 +193,31 @@ simulated tag and creates no release. The dry run of the release script needs
 commitizen and a baseline tag; without them it reports that the next version
 cannot be determined and writes nothing.
 
+### Branch protection on `main`
+
+Branch protection on `main` requires these status checks (the exact check
+names as GitHub reports them):
+
+- `ExUnit`
+- `MegaLinter (native)`
+- `ShellCheck`
+- `Markdown links`
+- `CodeQL`
+- `Dependency Review`
+- `Analyze (actions)`
+
+The checks are required with `strict=false`: a pull request must be green, but
+its branch does not have to be up to date with `main` before merging.
+Conversation resolution is also required, so every review thread must be
+resolved before a merge. The Council approved this list as vote E3 (4 ja,
+0 nein) with the condition that the required checks are documented together
+with the rule.
+
+Recommended proof (from the E3 vote): open a test pull request with one
+deliberately red check and confirm that the protection blocks the merge. A
+required check that is silently misnamed or missing would otherwise go
+unnoticed until a real change fails to merge.
+
 ## 9. Dokumentation
 
 - Dokumentation im selben Task aktualisieren, vor dem Merge.
