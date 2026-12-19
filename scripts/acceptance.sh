@@ -13,8 +13,10 @@
 #     containers are started, the test database is created and migrated, and
 #     the containers are removed afterwards (KEEP=1 keeps them).
 #   - The e2e level needs the compose stack. If the web UI port is closed, the
-#     compose file is validated, the stack is built and started, the backend
-#     migrations are applied and the script waits for the UI.
+#     compose file is validated and the stack is built and started. The
+#     one-shot `migrate` service applies the schema; its exit code is checked
+#     explicitly because podman-compose does not fail on it. Then the script
+#     waits for the UI.
 #   - Prints one PASS/FAIL line per level and exits non-zero if any level
 #     failed. The compose stack is left running (the e2e environment).
 #
@@ -165,6 +167,9 @@ prepare_exunit() {
   if [ ! -d deps ]; then
     mix deps.get
   fi
+  # This level talks to the throwaway/local PostgreSQL from start_services,
+  # not to the compose `db` service, so the compose `migrate` service cannot
+  # reach it. Its schema is still prepared here.
   env MIX_ENV=test mix ecto.create -r Backend.Repo
   env MIX_ENV=test mix ecto.migrate -r Backend.Repo
 }
@@ -191,10 +196,46 @@ wait_for_ui() {
 }
 
 stack_container() {
-  "$engine" ps -q \
+  local args=(-q)
+  # "all" also matches finished one-shot containers (e.g. migrate).
+  if [ "${2:-}" = "all" ]; then
+    args+=(-a)
+  fi
+  "$engine" ps "${args[@]}" \
     --filter "label=io.podman.compose.service=$1" \
     --filter "label=io.podman.compose.project=verteilter-taschenrechner-elixir" |
     head -n 1
+}
+
+# The compose `migrate` service applies the schema before backend and
+# frontend start (`depends_on` with `service_completed_successfully`). No
+# second migration is run here: that would duplicate the service. But
+# podman-compose maps the condition to `podman wait`, which exits 0 even for
+# a failed container (see the podman-compose.yml header), so the migrate
+# container's exit code is checked explicitly.
+verify_migrate() {
+  local migrate_id status exit_code tries=0
+  migrate_id="$(stack_container migrate all)"
+  if [ -z "$migrate_id" ]; then
+    echo "No migrate container of the compose stack found." >&2
+    return 1
+  fi
+  status="$("$engine" inspect -f '{{.State.Status}}' "$migrate_id")"
+  while [ "$status" != "exited" ] && [ "$tries" -lt 120 ]; do
+    sleep 1
+    tries=$((tries + 1))
+    status="$("$engine" inspect -f '{{.State.Status}}' "$migrate_id")"
+  done
+  if [ "$status" != "exited" ]; then
+    echo "migrate service did not finish (status: ${status})." >&2
+    return 1
+  fi
+  exit_code="$("$engine" inspect -f '{{.State.ExitCode}}' "$migrate_id")"
+  if [ "$exit_code" != "0" ]; then
+    echo "migrate service failed (exit ${exit_code}); last log lines:" >&2
+    "$engine" logs "$migrate_id" 2>&1 | tail -n 40 >&2 || true
+    return 1
+  fi
 }
 
 prepare_e2e_stack() {
@@ -207,17 +248,9 @@ prepare_e2e_stack() {
     fi
     "$compose" config >/dev/null
     "$compose" up -d --build
+    verify_migrate
   fi
   wait_for_ui
-
-  local backend_id
-  backend_id="$(stack_container backend)"
-  if [ -z "$backend_id" ]; then
-    echo "No backend container of the compose stack found." >&2
-    return 1
-  fi
-  "$engine" exec "$backend_id" /app/bin/backend eval \
-    "Ecto.Migrator.with_repo(Backend.Repo, fn repo -> Ecto.Migrator.run(repo, :up, all: true) end)"
 
   local db_id
   db_id="$(stack_container db)"
