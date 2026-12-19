@@ -170,6 +170,37 @@ User stories use sequential IDs `US-001`, `US-002`, and so on.
   extended for per-user history in M11 (see
   [ADR-0002](adr/ADR-0002-auth-at-m11-rauthy.md)). Exact schema:
   [architecture.md](architecture.md) section 5.
+- **Result stream:** completed results are appended to the Redis Stream
+  `calculations:results` with `XADD ... MAXLEN ~ 10000`
+  (`Backend.Redis`, `@max_length 10_000`). The trim is approximate, so the
+  stream holds about 10,000 entries. No consumer reads it yet: the frontend
+  has no `XREAD` loop and reads PostgreSQL instead. The stream is transport,
+  not storage: PostgreSQL is the durable record, Redis runs without
+  persistence, and trimming only drops results that were never consumed
+  ([ADR-0004](adr/ADR-0004-redis-streams-result-channel.md)).
+- **Migration lifecycle:** the schema is applied by the one-shot `migrate`
+  compose service, which runs the backend release with an `eval` entrypoint
+  (`Ecto.Migrator.with_repo/2`, `Ecto.Migrator.run(repo, :up, all: true)`)
+  before `backend` and `frontend` start; both wait with
+  `condition: service_completed_successfully`. A rerun is a no-op because
+  applied versions are recorded in `schema_migrations`. Limitation of
+  podman-compose 1.6.0: it maps that condition to
+  `podman wait --condition=stopped`, and `podman wait` exits 0 even for a
+  failed container, so a failed migration does not abort startup. Check
+  `podman logs <project>_migrate_1` and the exit code if the schema looks
+  stale (`podman-compose.yml` header,
+  [ADR-0003](adr/ADR-0003-postgresql-history-store.md)).
+- **Backup and restore:** [`scripts/db-backup.sh`](../scripts/db-backup.sh)
+  runs `pg_dump --format=custom` inside the running `db` container and writes
+  `<database>-<UTC timestamp>.dump` to `.tmp/db-backups/` (git-ignored,
+  overridable with `--dir`);
+  [`scripts/db-restore.sh`](../scripts/db-restore.sh) feeds such a dump to
+  `pg_restore --clean --if-exists` in the same container. The restore is
+  destructive, requires `--yes` on a non-interactive stdin, and needs
+  `backend` and `frontend` stopped first so open connections cannot block the
+  drops. Both scripts find the container through the compose service label
+  `io.podman.compose.service=db`; details in
+  [observability.md](observability.md) section 11.
 
 ## 8. Constraints and Assumptions
 
@@ -228,3 +259,4 @@ and FR-017 still lack dedicated tests.
 | 2026-12-18 | 0.0.0 | Initial specification for M0 | governance |
 | 2026-12-19 | 0.0.0 | Record the implemented M1 path and reconcile requirements with code and tests | governance |
 | 2026-12-19 | 0.0.0 | Record the M5 service layer: HTTP API, status/error model, distributed dispatch, 16/128 defaults | governance |
+| 2026-12-19 | 0.0.0 | Document the migration lifecycle, the result stream retention and the database backup/restore procedure | governance |
