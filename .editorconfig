@@ -21,6 +21,16 @@ indent_size = 2
 [*.md]
 trim_trailing_whitespace = false
 max_line_length = off
+# Markdown indentation is structural: a list item's continuation lines align
+# to its marker width (e.g. three spaces after "1. "), not to a fixed multiple.
+indent_size = unset
+
+[*.{ex,exs}]
+# `mix format` is the authoritative formatter for Elixir and aligns
+# continuation lines to the syntactic construct (e.g. `with` clauses, map
+# literals), not to a fixed multiple of 2. The generic indent_size check
+# contradicts it, so it is disabled for Elixir sources.
+indent_size = unset
 
 [Makefile]
 indent_style = tab
