@@ -425,7 +425,10 @@ Details: [docs/security.md](docs/security.md).
   [docs/communication.md](docs/communication.md).
 - **Council:** Steht der Orchestrator vor einer Frage, die sonst der Mensch
   beantworten müsste, darf er vorher das Council befragen und einem
-  Mehrheits-Votum folgen. Nur der Orchestrator befragt es. Ein
+  Mehrheits-Votum folgen. Nur der Orchestrator befragt es. Der Orchestrator
+  führt Council-Abstimmungen immer vollständig autonom durch, ohne
+  vorherige Rückfrage beim Menschen (Freigabe des Menschen, 2026-12-19);
+  eine Ausnahme ist nur die Startphase vor dem Startschuss. Ein
   Mehrheits-Votum gilt als Antwort des Menschen – auch bei Berechtigungs-
   und Freigabeänderungen, Secrets, destruktiven Befehlen und
   Grundsatzentscheidungen. Vor dem Startschuss (`backlog/` fehlt) wird kein
