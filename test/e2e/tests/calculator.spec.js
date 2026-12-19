@@ -228,3 +228,43 @@ test("2 + 3 shows the result and stores exactly one history row", async ({
     })
     .toBe(true);
 });
+
+// One run per operation: every operator is exercised through the UI and its
+// own persisted history row is asserted. The operations run sequentially
+// (workers: 1), so the newest row after the click belongs to this run; the
+// assertion never counts the whole table and therefore leaves the
+// "exactly one history row" expectation of a fresh job above untouched.
+const OPERATIONS = [
+  { left: "2", operator: "+", right: "3", result: "5" },
+  { left: "7", operator: "-", right: "4", result: "3" },
+  { left: "6", operator: "*", right: "7", result: "42" },
+  { left: "6", operator: "/", right: "2", result: "3" },
+];
+
+for (const { left, operator, right, result } of OPERATIONS) {
+  test(`${left} ${operator} ${right} shows ${result} and stores its own history row`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await page.getByLabel("Left operand").fill(left);
+    await page.getByLabel("Operator").selectOption(operator);
+    await page.getByLabel("Right operand").fill(right);
+    await page.getByRole("button", { name: "Calculate" }).click();
+
+    await expect(page.locator("#result")).toHaveText(`Result: ${result}`);
+    await expect(page.locator("#error")).toHaveCount(0);
+
+    // This run's row is the newest one: the operation just finished and the
+    // suite runs one worker. It must carry the entered operation and be
+    // completed with the expected result.
+    const ownRow = () =>
+      psql(
+        "SELECT left_operand || '|' || operator || '|' || right_operand || '|' || coalesce(result, '') || '|' || status FROM calculations ORDER BY inserted_at DESC, id DESC LIMIT 1",
+      );
+
+    await expect
+      .poll(ownRow, { timeout: EXPORT_TIMEOUT_MS, intervals: [250, 500, 1000] })
+      .toBe(`${left}|${operator}|${right}|${result}|completed`);
+  });
+}
