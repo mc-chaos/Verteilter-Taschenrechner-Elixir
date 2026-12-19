@@ -198,6 +198,12 @@ services:
       RELEASE_DISTRIBUTION: "sname"
       RELEASE_NODE: "${BACKEND_NODE:-backend@backend}"
       RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      # Operation node names, read by Backend.Calculator at runtime. They
+      # must match the calc_* services' RELEASE_NODE values above.
+      CALC_ADD_NODE: "${CALC_ADD_NODE:-calc_add@calc-add}"
+      CALC_SUB_NODE: "${CALC_SUB_NODE:-calc_sub@calc-sub}"
+      CALC_MUL_NODE: "${CALC_MUL_NODE:-calc_mul@calc-mul}"
+      CALC_DIV_NODE: "${CALC_DIV_NODE:-calc_div@calc-div}"
       OTEL_SERVICE_NAME: "backend"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
