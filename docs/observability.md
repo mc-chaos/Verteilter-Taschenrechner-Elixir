@@ -167,3 +167,26 @@ allgemeinen Gate-Nachweise stehen in
 [Projektstart](project-start.md#6-task-abschluss-und-nachweise);
 Testkonventionen und Testnachweise beschreibt das
 [Testkonzept](testing.md).
+
+## 11. Database backup and restore
+
+The PostgreSQL data of the compose stack is backed up and restored with two
+scripts:
+
+- [`scripts/db-backup.sh`](../scripts/db-backup.sh) runs
+  `pg_dump --format=custom` inside the running `db` container and writes a
+  timestamped `<database>-<UTC timestamp>.dump` file on the host. The
+  absolute path of the written file is printed on stdout, progress goes to
+  stderr.
+- [`scripts/db-restore.sh`](../scripts/db-restore.sh) feeds such a dump to
+  `pg_restore --clean --if-exists` inside the same container. It is
+  destructive (objects from the dump are dropped and recreated), refuses to
+  run on a non-interactive stdin without `--yes`, and asks for confirmation
+  otherwise. Stop `backend` and `frontend` first so open connections cannot
+  block the drops.
+
+The default backup directory is `<repo>/.tmp/db-backups/`, which is
+git-ignored (`.gitignore`); `--dir` overrides it. Both scripts find the
+database container through the compose service label
+`io.podman.compose.service=db`, falling back to a container named `*_db_1`,
+and accept `--container`, `--database` and `--user` overrides.

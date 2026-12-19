@@ -36,11 +36,17 @@ reachable through a standard Ecto adapter.
 - **Access goes through Ecto** with `Ecto.Adapters.Postgres`
   (`apps/backend/lib/backend/repo.ex`), using `ecto_sql ~> 3.15` and
   `postgrex ~> 0.23.1` (`apps/backend/mix.exs`).
-- **The schema is an Ecto migration**
-  (`apps/backend/priv/repo/migrations/20261219000000_create_calculations.exs`):
-  a `calculations` table with a UUID primary key, `left_operand`,
+- **The schema is a series of Ecto migrations**
+  (`apps/backend/priv/repo/migrations/`): `20261219000000_create_calculations.exs`
+  creates the `calculations` table with a UUID primary key, `left_operand`,
   `right_operand`, `operator` and `result` as `text` (because the values are
-  arbitrary-precision), and a non-null `timestamptz` `inserted_at`.
+  arbitrary-precision), and a non-null `timestamptz` `inserted_at`;
+  `20261219010000_add_status_and_error_to_calculations.exs` adds `status`
+  (not null, default `"pending"`), `error` and relaxes `result` to nullable;
+  `20261219020000_add_history_index_and_status_constraint.exs` adds the
+  descending composite index on `inserted_at DESC, id`
+  (`calculations_inserted_at_id_index`) and a check constraint limiting
+  `status` to `pending`, `completed` and `failed`.
 - **Write before publish:** a result is persisted before it is published to
   Redis Streams (FR-016, [architecture.md](../architecture.md) section 6).
 
@@ -51,9 +57,19 @@ reachable through a standard Ecto adapter.
 - Positive: a unique key per calculation makes retries idempotent: a repeated
   request returns the stored row instead of creating a second one (FR-014,
   [architecture.md](../architecture.md) section 6).
-- Positive: standard Ecto tooling applies. Migrations run once at startup via
-  the `migrate` container before frontend and backend start
+- Positive: standard Ecto tooling applies. The one-shot `migrate` service in
+  `podman-compose.yml` runs the backend release image with an `eval`
+  entrypoint (`Ecto.Migrator.with_repo/2` and
+  `Ecto.Migrator.run(repo, :up, all: true)`) before backend and frontend start
+  (`depends_on` with `condition: service_completed_successfully`); a rerun is
+  a no-op because Ecto records applied versions in `schema_migrations`
   ([architecture.md](../architecture.md) section 7).
+- Limitation: with podman-compose 1.6.0 the `service_completed_successfully`
+  condition maps to `podman wait --condition=stopped`, and `podman wait` exits
+  0 even when the container failed (it only prints the container's exit code).
+  A failed migration therefore does not abort startup: backend and frontend
+  start anyway. After `up`, check `podman logs <project>_migrate_1` and the
+  exit code if the schema looks stale (`podman-compose.yml` header).
 - Negative: PostgreSQL is another service in the compose network, with its own
   container, configuration and credentials
   ([architecture.md](../architecture.md) section 7).
@@ -61,9 +77,10 @@ reachable through a standard Ecto adapter.
   compare or aggregate them numerically; any arithmetic comparison happens in
   the application.
 - Risks: if PostgreSQL is unavailable, persistence fails and, by the
-  write-before-publish rule, so does publishing. The initial migration defines
-  only the primary key, so the history query ordered by `inserted_at` will
-  need an index once the table grows.
+  write-before-publish rule, so does publishing. The history query ordered by
+  `inserted_at DESC, id DESC` is served by `calculations_inserted_at_id_index`
+  from the third migration, so it no longer needs a sequential scan as the
+  table grows.
 
 ## Alternatives
 
@@ -87,3 +104,6 @@ reachable through a standard Ecto adapter.
 - [ADR-0002](ADR-0002-auth-at-m11-rauthy.md)
 - `apps/backend/lib/backend/repo.ex`
 - `apps/backend/priv/repo/migrations/20261219000000_create_calculations.exs`
+- `apps/backend/priv/repo/migrations/20261219010000_add_status_and_error_to_calculations.exs`
+- `apps/backend/priv/repo/migrations/20261219020000_add_history_index_and_status_constraint.exs`
+- `podman-compose.yml`
