@@ -18,6 +18,7 @@ defmodule Frontend.Endpoint do
   socket "/live", Phoenix.LiveView.Socket, websocket: [connect_info: [session: @session_options]]
 
   plug Plug.RequestId
+  plug Frontend.TracePlug
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
   # LiveView client assets. The project deliberately has no node/esbuild

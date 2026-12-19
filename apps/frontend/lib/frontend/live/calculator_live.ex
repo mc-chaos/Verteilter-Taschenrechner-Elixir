@@ -13,9 +13,12 @@ defmodule Frontend.CalculatorLive do
   @operators ["+", "-", "*", "/"]
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
+    trace_id = session["trace_id"] || Frontend.Trace.current_trace_id()
+
     {:ok,
      assign(socket,
+       trace_id: trace_id,
        operators: @operators,
        left: "",
        right: "",
