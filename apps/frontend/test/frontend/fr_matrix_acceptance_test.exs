@@ -73,6 +73,7 @@ defmodule Frontend.FrMatrixAcceptanceTest do
 
       big = Integer.pow(10, 99)
       product = big * big
+
       assert calculate(Integer.to_string(big), "*", Integer.to_string(big))["result"] ==
                Integer.to_string(product)
     end
@@ -151,7 +152,15 @@ defmodule Frontend.FrMatrixAcceptanceTest do
       # same job cannot insert a second row. The primary key rejects it (the
       # insert raises because the changeset declares no unique constraint),
       # which is why FR-014 is documented as partial: there is no retry path.
-      duplicate = %Job{id: id, left: 2, right: 3, operator: "+", traceparent: nil}
+      duplicate = %Job{
+        id: id,
+        left: 2,
+        right: 3,
+        operator: "+",
+        traceparent: nil,
+        user_id: subject()
+      }
+
       assert_raise Ecto.ConstraintError, fn -> Calculations.accept(duplicate) end
       assert Repo.aggregate(Calculation, :count, :id) == 1
     end
@@ -164,7 +173,8 @@ defmodule Frontend.FrMatrixAcceptanceTest do
             left: i,
             right: 1,
             operator: "+",
-            traceparent: nil
+            traceparent: nil,
+            user_id: subject()
           }
 
           {:ok, _} = Calculations.accept(job)
@@ -221,7 +231,8 @@ defmodule Frontend.FrMatrixAcceptanceTest do
       redis = Application.get_env(:backend, :redis, [])
 
       start_supervised!(
-        {Redix, name: RedisConnection, host: redis[:host] || "localhost", port: redis[:port] || 6379}
+        {Redix,
+         name: RedisConnection, host: redis[:host] || "localhost", port: redis[:port] || 6379}
       )
     end
   end

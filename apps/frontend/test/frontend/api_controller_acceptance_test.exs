@@ -144,14 +144,24 @@ defmodule Frontend.ApiControllerAcceptanceTest do
 
   test "GET /api/results/:id returns 404 for an unknown and a malformed UUID" do
     unknown = Ecto.UUID.generate()
-    assert %{"error" => "calculation not found"} = json_response(get_json("/api/results/#{unknown}"), 404)
+
+    assert %{"error" => "calculation not found"} =
+             json_response(get_json("/api/results/#{unknown}"), 404)
 
     assert %{"error" => "calculation not found"} =
              json_response(get_json("/api/results/not-a-uuid"), 404)
   end
 
   test "GET /api/results/:id exposes the persisted status and error of a failed job" do
-    job = %Job{id: Ecto.UUID.generate(), left: 1, right: 1, operator: "+", traceparent: nil}
+    job = %Job{
+      id: Ecto.UUID.generate(),
+      left: 1,
+      right: 1,
+      operator: "+",
+      traceparent: nil,
+      user_id: subject()
+    }
+
     {:ok, _calculation} = Calculations.accept(job)
     {:ok, _calculation} = Calculations.fail(job.id, "calculation failed")
 
@@ -160,6 +170,88 @@ defmodule Frontend.ApiControllerAcceptanceTest do
     assert entry["status"] == "failed"
     assert entry["error"] == "calculation failed"
     assert entry["result"] == nil
+  end
+
+  describe "per-user history" do
+    test "a user sees only their own rows" do
+      mine = accepted_job("alice")
+      theirs = accepted_job("bob")
+
+      entries =
+        json_response(get(json_authenticated_conn(subject: "alice"), "/api/history"), 200)
+
+      assert Enum.map(entries, & &1["id"]) == [mine]
+
+      assert json_response(
+               get(json_authenticated_conn(subject: "alice"), "/api/results/#{mine}"),
+               200
+             )["id"] == mine
+
+      assert %{"error" => "calculation not found"} =
+               json_response(
+                 get(json_authenticated_conn(subject: "alice"), "/api/results/#{theirs}"),
+                 404
+               )
+    end
+
+    test "an admin sees every row and the owner in the JSON" do
+      alice = accepted_job("alice")
+      bob = accepted_job("bob")
+
+      entries =
+        json_response(get(json_authenticated_conn(roles: ["admin"]), "/api/history"), 200)
+
+      assert Enum.sort(Enum.map(entries, & &1["id"])) == Enum.sort([alice, bob])
+      assert Map.new(entries, &{&1["id"], &1["user_id"]}) == %{alice => "alice", bob => "bob"}
+
+      [entry] =
+        json_response(get(json_authenticated_conn(subject: "alice"), "/api/history"), 200)
+
+      refute Map.has_key?(entry, "user_id")
+    end
+
+    test "the API rejects a missing or forged session subject" do
+      missing = get(json_authenticated_conn(subject: nil), "/api/history")
+      assert missing.status == 401
+      assert json_response(missing, 401) == %{"error" => "authentication required"}
+
+      forged =
+        build_conn()
+        |> put_req_header("accept", "application/json")
+        |> put_req_header("cookie", "_frontend_key=forged")
+        |> get("/api/history")
+
+      assert forged.status == 401
+      assert json_response(forged, 401) == %{"error" => "authentication required"}
+    end
+
+    test "a client-supplied user_id cannot override the session subject" do
+      conn =
+        post_calculation(%{
+          "left" => "2",
+          "operator" => "+",
+          "right" => "3",
+          "user_id" => "victim"
+        })
+
+      body = json_response(conn, 202)
+      assert Repo.get!(Calculation, body["id"]).user_id == subject()
+    end
+  end
+
+  defp accepted_job(user_id) do
+    job = %Job{
+      id: Ecto.UUID.generate(),
+      left: 2,
+      right: 3,
+      operator: "+",
+      traceparent: nil,
+      user_id: user_id
+    }
+
+    {:ok, _calculation} = Calculations.accept(job)
+    {:ok, _calculation} = Calculations.complete(job.id, 5)
+    job.id
   end
 
   defp get_json(path, params \\ %{}) do
@@ -209,9 +301,7 @@ defmodule Frontend.ApiControllerAcceptanceTest do
 
       start_supervised!(
         {Redix,
-         name: RedisConnection,
-         host: redis[:host] || "localhost",
-         port: redis[:port] || 6379}
+         name: RedisConnection, host: redis[:host] || "localhost", port: redis[:port] || 6379}
       )
     end
   end

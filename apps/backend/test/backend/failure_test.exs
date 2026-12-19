@@ -143,7 +143,11 @@ defmodule Backend.FailureTest do
     # deadline below stays the only deadline of this test.
     task =
       Task.Supervisor.async_nolink(Backend.TaskSupervisor, fn ->
-        GenServer.call(server, {:calculate, 1, 2, "+", nil}, :infinity)
+        GenServer.call(
+          server,
+          {:calculate, 1, 2, "+", %{subject: "test-user", roles: []}, nil},
+          :infinity
+        )
       end)
 
     deadline = System.monotonic_time(:millisecond) + @answer_deadline_ms
@@ -165,14 +169,16 @@ defmodule Backend.FailureTest do
     stop_supervised!(Repo)
     start_supervised!(Repo)
 
-    assert {:ok, %{result: "3"}} = Server.calculate(1, 2, "+")
+    assert {:ok, %{result: "3"}} =
+             Server.calculate(1, 2, "+", %{subject: "test-user", roles: []})
   end
 
   test "queue down: a calculation fails cleanly, is stored as failed and does not hang",
        %{engine: engine, mq: mq} do
     podman!(engine, ["stop", mq])
 
-    {elapsed_us, result} = :timer.tc(fn -> Server.calculate(1, 2, "+") end)
+    {elapsed_us, result} =
+      :timer.tc(fn -> Server.calculate(1, 2, "+", %{subject: "test-user", roles: []}) end)
 
     assert {:error, message} = result
     assert message =~ "could not publish calculation"
@@ -202,9 +208,33 @@ defmodule Backend.FailureTest do
     start_supervised!(Repo)
     {:ok, _} = Supervisor.restart_child(Backend.Supervisor, Server)
 
-    entries = Calculations.history()
+    entries = Calculations.history(nil, %{subject: "test-user", roles: []})
     assert Enum.map(entries, & &1["id"]) == Enum.reverse(ids)
     assert Enum.all?(entries, &(&1["status"] == "completed"))
+  end
+
+  test "migration deletes the anonymous pre-M11 rows and makes user_id required" do
+    # Roll the user_id migration back, seed a row without an owner, and replay
+    # it: the anonymous row must be gone afterwards.
+    _ = Ecto.Migrator.run(Repo, @migrations, :down, to: 20_261_219_020_000, log: false)
+
+    try do
+      Repo.query!("""
+      INSERT INTO calculations
+        (id, left_operand, right_operand, operator, result, inserted_at, status, error)
+      VALUES
+        (gen_random_uuid(), '1', '2', '+', '3', now(), 'completed', NULL)
+      """)
+
+      assert %{rows: [[1]]} = Repo.query!("SELECT count(*) FROM calculations")
+    after
+      _ = Ecto.Migrator.run(Repo, @migrations, :up, all: true, log: false)
+    end
+
+    assert %{rows: [[0]]} =
+             Repo.query!("SELECT count(*) FROM calculations WHERE user_id IS NULL")
+
+    assert %{rows: [[0]]} = Repo.query!("SELECT count(*) FROM calculations")
   end
 
   test "migration idempotency: a second migration run is a no-op" do
@@ -224,7 +254,8 @@ defmodule Backend.FailureTest do
       left: i,
       right: 1,
       operator: "+",
-      traceparent: nil
+      traceparent: nil,
+      user_id: "test-user"
     }
   end
 
