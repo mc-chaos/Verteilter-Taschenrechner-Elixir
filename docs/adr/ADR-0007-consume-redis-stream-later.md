@@ -38,8 +38,10 @@ is not settled anywhere.
   it only discards results that were never consumed.
 - **Do not add a `XREAD` consumer in this step.** The result and history read
   path stays the backend RPC read from PostgreSQL.
-- **Defer the consumer position handling.** Whether a future consumer tracks a
-  last-read entry ID or uses a consumer group is not decided here.
+- **A future consumer tracks a last-read entry ID; no consumer group.** The
+  human decided this on 2026-12-19 (E2, `TASK-54`). A consumer resumes from the
+  last processed entry ID it stored and does not use `XGROUP`/`XREADGROUP` or
+  `XACK`.
 - **Keep the publish traced:** the `backend.redis.publish` span with
   `db.system = "redis"` and `correlation.id` stays unchanged.
 
@@ -52,8 +54,11 @@ is not settled anywhere.
 - Negative: the stream has no reader, so its entries age out unconsumed; the
   channel currently delivers nothing.
 - Risks: when a consumer is added, a naive `XREAD` from `0` would replay the
-  retained entries. The deferred last-read-ID decision must be made first, and
-  it must define whether a restarted consumer replays or resumes.
+  retained entries. A last-read-ID consumer must therefore start from a stored
+  position and define whether a restarted consumer replays or resumes.
+- Risks: a last-read-ID has no acknowledgement. An entry that was read but not
+  processed is lost unless the consumer stores its position only after
+  processing; a consumer group would track pending entries instead.
 - Risks: the producer's failure handling stays best effort. A failed publish is
   logged and the calculation is still returned from PostgreSQL
   ([ADR-0004](ADR-0004-redis-streams-result-channel.md)).
@@ -62,8 +67,9 @@ is not settled anywhere.
 
 - **`XREAD` with a stored last-read ID now** — deferred: there is no consumer
   requirement yet, and the read path is already served by PostgreSQL.
-- **Consumer group (`XGROUP`/`XREADGROUP` with `XACK`)** — deferred: it adds
-  acknowledgement and pending-entry handling that no current feature needs.
+- **Consumer group (`XGROUP`/`XREADGROUP` with `XACK`)** — rejected for a
+  future consumer (E2, `TASK-54`): it adds acknowledgement and pending-entry
+  handling that no current feature needs; a last-read entry ID is enough.
 - **Remove the stream and the publish entirely** — rejected: ADR-0004 records
   it as the result channel, and removing it would discard the decoupling that
   a later asynchronous consumer can use.

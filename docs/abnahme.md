@@ -305,10 +305,10 @@ The vote on this acceptance document is question **Q37**, tracked as
 | --- | --- |
 | Question | Q37 |
 | Task | TASK-52 |
-| Vote | yes / no / abstain |
-| Voter | |
-| Date | |
-| Rationale | |
+| Vote | ja |
+| Voter | Mensch |
+| Date | 2026-12-19 |
+| Rationale | Accepted by the human after the AB7 acceptance run of 2026-12-19 passed without findings (§8.8). |
 
 ### 8.8 AB7 outcome
 

@@ -95,6 +95,7 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 | [ADR-0006](ADR-0006-calculation-status-and-errors.md) | Calculation status and errors on the row | `accepted` |
 | [ADR-0007](ADR-0007-consume-redis-stream-later.md) | Consume the Redis result stream later | `accepted` |
 | [ADR-0008](ADR-0008-frontend-reads-postgresql-via-backend.md) | Results and history are read from PostgreSQL through the backend | `accepted` |
+| [ADR-0009](ADR-0009-keep-synchronous-rpc-result-delivery.md) | Keep the synchronous RPC result delivery | `accepted` |
 
 ## Prozess
 
