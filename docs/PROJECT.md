@@ -144,10 +144,10 @@ frontend / backend / services ──OTLP──▶ otel-collector
 |---------|-------------|------------|--------|
 | `M0` | `Skeleton` | `not set` | `abgeschlossen` |
 | `M1` | `Walking Skeleton` | `not set` | `abgeschlossen` |
-| `M2` | `Concept and specifications` | `not set` | `aktiv` |
-| `M3` | `Repository infrastructure` | `not set` | `geplant` |
-| `M4` | `Calc core` | `not set` | `geplant` |
-| `M5` | `Services` | `not set` | `geplant` |
+| `M2` | `Concept and specifications` | `not set` | `abgeschlossen` |
+| `M3` | `Repository infrastructure` | `not set` | `abgeschlossen` |
+| `M4` | `Calc core` | `not set` | `abgeschlossen` |
+| `M5` | `Services` | `not set` | `aktiv` |
 | `M6` | `Database, queue and collector` | `not set` | `geplant` |
 | `M7` | `Acceptance tests including E2E observability` | `not set` | `geplant` |
 | `M8` | `Documentation` | `not set` | `geplant` |
