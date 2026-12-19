@@ -126,6 +126,31 @@ test.beforeAll(() => {
   psql("TRUNCATE TABLE calculations");
 });
 
+test("the language switch toggles between English and German", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  // Default language is English (Frontend.Locale).
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByLabel("Left operand")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Calculate" })).toBeVisible();
+
+  // The UI switch (nav.locale-switch) to German.
+  await page.getByRole("link", { name: "Deutsch" }).click();
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await expect(page.getByLabel("Linker Operand")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Berechnen" })).toBeVisible();
+
+  // And back to English.
+  await page.getByRole("link", { name: "English" }).click();
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByLabel("Left operand")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Calculate" })).toBeVisible();
+});
+
 test("2 + 3 shows the result and stores exactly one history row", async ({
   page,
 }) => {
