@@ -48,6 +48,27 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   mit eigenem Agenten-Preset, acht gleichrangigen Epics und der Behandlung
   von Befunden (Blocker als Nachtrag-Task, jede Entscheidung als ADR plus
   Backlog-Task).
+- M1 Walking Skeleton als Elixir-Umbrella: `frontend` (Phoenix-LiveView-Web-UI
+  und HTTP-Endpoint), `backend` (Job-Annahme, Validierung, begrenzter
+  Worker-Pool, PostgreSQL-Persistenz, Redis-Stream) sowie die Rechendienste
+  `calc_add`, `calc_sub`, `calc_mul` und `calc_div`.
+- Ende-zu-Ende-Pfad von der Web-UI über Erlang-Distribution
+  (`Frontend.BackendClient` → `Backend.Server`) zu den `calc_*`-Diensten,
+  Persistenz in der Tabelle `calculations` und Veröffentlichung in Redis; die
+  UUIDv4-Korrelations-ID ist der Idempotenzschlüssel.
+- Laufzeitkonfiguration `config/runtime.exs` aus Umgebungsvariablen
+  (`config/env-template`): Datenbank, Redis, Web-Port `PORT` (Default 8090),
+  Erlang-Distribution und OTLP-Endpunkt.
+- Ecto-Migration `calculations` unter `apps/backend/priv/repo/migrations/`.
+- **Deploy:** Compose-Stack `podman-compose.yml` mit PostgreSQL 16, Redis 7
+  und dem OpenTelemetry-Collector (gepinnte Images, read-only RootFS, tmpfs,
+  `no-new-privileges`, `cap_drop` wo möglich); als Host-Port wird nur die
+  Web-UI auf Loopback veröffentlicht.
+- **Observability:** OpenTelemetry-Instrumentierung für Frontend, Backend und
+  `calc_*` mit OTLP/gRPC-Export, W3C-Trace-Propagation (`traceparent`) über
+  die Erlang-Distribution und Korrelations- beziehungsweise Trace-ID in den
+  Logzeilen (`Logger.metadata`); Collector-Konfiguration
+  `config/otel-collector.yaml` (OTLP-Empfang, Debug-Exporter).
 
 ### Changed
 
@@ -118,6 +139,9 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   alle übrigen Git-Schreibbefehle (`push`, `merge`, `rebase`, `reset`,
   `restore`, `stash`, `checkout`, `apply`, `worktree`, `branch`) bleiben
   gesperrt (`docs/agents.md` Abschnitt 3).
+- README um den Abschnitt „Running locally" (Startbefehl, Datenbank-Migration,
+  Web-Port) und einen Abschnitt „Observability" (OTLP-Endpunkt,
+  Collector-Service, Korrelations-ID in Logs) ergänzt.
 
 ### Fixed
 
@@ -131,6 +155,10 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   Wert war kein gültiger Paketname nach PEP 508, sodass `uv` bei jedem projektlesenden
   Aufruf abbrach — auch in Unterprojekten wie `examples/atdd-pricing`, weil es
   die Wurzel-`pyproject.toml` mitliest.
+
+*Hinweis: M1 ist ein Minor-Release (M0: 0.1.0). Der Bump auf 0.2.0 in der
+Versionsquelle (`pyproject.toml`) und der Tag gehören zum Release-Schritt,
+nicht zu diesem Eintrag.*
 
 <!-- Das Projekt ergänzt hier seine Vergleichslinks, sobald es ein Remote gibt:
     [Unreleased]: https://example.com/compare/v1.0.0...HEAD -->
