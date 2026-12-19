@@ -21,6 +21,7 @@ Index und auf `docs/PROJECT.md`.
 | Tests | [testing.md](testing.md) | Teststrategie und Testnachweise |
 | Sicherheit | [security.md](security.md) | Sicherheitsregeln |
 | Abnahme-Katalog | [abnahme.md](abnahme.md) | Generischer Abnahme-Katalog mit Projektparametern |
+| Abnahme-Bericht | [abnahme-bericht.md](abnahme-bericht.md) | Ausgefüllte Abnahme für M7 mit Nachweisen |
 | Threat-Model | [threat-model.md](threat-model.md) | Bedrohungen je Komponente (STRIDE) |
 | Projektdokumentation | [PROJECT.md](PROJECT.md) | Projektübersicht (Zielbild, Scope, Architektur) |
 | Architektur | [architecture.md](architecture.md) | Architektur-Grundgerüst (C4, Schnittstellen) |
