@@ -1,0 +1,27 @@
+# Default owner for everything not matched below.
+*               @mc-chaos
+
+# Application code
+/apps/          @mc-chaos
+/config/        @mc-chaos
+/container/     @mc-chaos
+/mix.exs        @mc-chaos
+/mix.lock       @mc-chaos
+
+# Tests
+/test/          @mc-chaos
+/tests/         @mc-chaos
+
+# Documentation and project management
+/docs/          @mc-chaos
+/backlog/       @mc-chaos
+/README.md      @mc-chaos
+/AGENTS.md      @mc-chaos
+/CHANGELOG.md   @mc-chaos
+/SECURITY.md    @mc-chaos
+
+# Tooling and automation
+/.github/       @mc-chaos
+/.githooks/     @mc-chaos
+/scripts/       @mc-chaos
+/examples/      @mc-chaos

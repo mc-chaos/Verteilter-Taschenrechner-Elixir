@@ -1,0 +1,4 @@
+---
+# Only the structured templates above: issues created elsewhere lack the
+# required sections (task ID, question ID, evidence).
+blank_issues_enabled: false
