@@ -126,6 +126,27 @@ end-to-end tests (see [docs/testing.md](docs/testing.md)).
 Details: [docs/observability.md](docs/observability.md) and
 [docs/architecture.md](docs/architecture.md).
 
+## Authentication
+
+M11 adds Rauthy as the OIDC identity provider: the `rauthy` service plus the
+one-shot `rauthy-init` that runs before it. `podman-compose up -d` starts both;
+Rauthy is internal-only and only the web UI is published.
+
+- Configure the `RAUTHY_*` values from `config/env-template` in your untracked
+  environment file. The template contains placeholders only; never commit real
+  values.
+- `rauthy-init` creates Rauthy's database and renders the first-boot bootstrap:
+  the `admin` and `user` roles, the frontend client and the test user (e-mail
+  from `RAUTHY_TEST_USER_EMAIL`, password from `RAUTHY_TEST_USER_PASSWORD`).
+  The bootstrap admin comes from `RAUTHY_ADMIN_EMAIL` and
+  `RAUTHY_ADMIN_PASSWORD` on the first start of an empty database.
+- The browser logs in at `/auth/login` and returns to `/`; roles are read from
+  the `roles` claim and the API accepts the session cookie only.
+
+Details: [docs/security.md](docs/security.md) section 7,
+[ADR-0010](docs/adr/ADR-0010-rauthy-integration-for-m11.md) and
+[PDR-0004](docs/pdr/PDR-0004-m11-data-policy-and-test-user.md).
+
 ## Project structure
 
 | Path | Content |

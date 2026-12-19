@@ -316,7 +316,7 @@ The vote on this acceptance document is question **Q37**, tracked as
 | --- | --- | --- |
 | AB7.1 | A human performs the checklist (§8.3) | **passed** (human run on 2026-12-19, no findings reported) |
 | AB7.2 | The human checks the correlation ID in the tool (C9) | **passed** (human run on 2026-12-19, no findings reported; correlation ID: not reported, span names seen: not reported) |
-| AB7.3 | The result is documented (§8.6 findings, §8.7 vote) | **passed** (no findings recorded in §8.6; the §8.7 vote on the document is still pending, see AB6) |
+| AB7.3 | The result is documented (§8.6 findings, §8.7 vote) | **passed** (no findings recorded in §8.6; the AB6 vote in §8.7 was given as *ja* by the human, see AB6) |
 
 ## 9. FR matrix
 

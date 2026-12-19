@@ -14,12 +14,14 @@ Dieses Dokument benennt die Bedrohungen der Architektur und ihre
 Gegenmaßnahmen. Es legt fest, was im Modell liegt und was nicht:
 
 - **Im Modell:** frontend, backend, calc_add, calc_sub, calc_mul, calc_div,
-  PostgreSQL, Redis Streams, der OTel-Collector, der Browser-Client und die
-  Erlang-Distribution zwischen den BEAM-Knoten (alle Komponenten, Datenflüsse
-  und Vertrauensgrenzen aus [architecture.md](architecture.md)).
-- **Nicht im Modell:** der Rauthy-IdP (erst M11), GitHub (Repository,
-  Actions-Runner), das Backend der OTel-Auswertung und der Entwickler-Arbeitsplatz
-  außerhalb der lokalen Konfiguration (ausdrücklich ausgegrenzte Bereiche).
+  PostgreSQL, Redis Streams, der OTel-Collector, Rauthy als OIDC-IdP (M11),
+  der Browser-Client und die Erlang-Distribution zwischen den BEAM-Knoten
+  (alle Komponenten, Datenflüsse und Vertrauensgrenzen aus
+  [architecture.md](architecture.md)).
+- **Nicht im Modell:** die internen Details von Rauthy jenseits der
+  OIDC-Schnittstelle, GitHub (Repository, Actions-Runner), das Backend der
+  OTel-Auswertung und der Entwickler-Arbeitsplatz außerhalb der lokalen
+  Konfiguration (ausdrücklich ausgegrenzte Bereiche).
 
 Die Systemgrenze folgt der Architektur in
 [architecture.md](architecture.md); ändert sich diese, wird dieses Modell
@@ -42,7 +44,8 @@ Calculator), zum Beispiel:
   Entwicklungsumgebung (`.opencode/`, `.agents/`) liegt außerhalb des Modells.
 - Build- und CI-Umgebung: GitHub-Actions-Workflows (M9) und die
   Repository-Werkzeuge.
-- Nutzerdaten: keine vor M11; ab M11 die Identitätsdaten, die Rauthy hält.
+- Nutzerdaten: ab M11 die Identitätsdaten in Rauthy (E-Mail, Rollen) und die
+  verifizierten OIDC-Claims (`sub`, `roles`) in der signierten Session.
 
 Je Asset werden Schutzbedarf und die Stelle dokumentiert, an der es verarbeitet
 wird: Zugangsdaten und Cookie sind vertraulich und bleiben in der lokalen
@@ -112,6 +115,8 @@ erscheinen; ein Fehlen ist ein Befund nach AB4.3 in
 | `Redis` | Ergebnis-Stream zwischen Backend und Frontend | Abschnitt 4 |
 | `otel-collector` | Telemetrie sammeln und exportieren | Abschnitt 4 |
 | `migrate` | Datenbankmigrationen einmalig beim Start anwenden | Abschnitt 4 |
+| `rauthy` | OIDC-Identitätsanbieter: Login, Rollen, Clients | Abschnitt 4 |
+| `rauthy-init` | Einmalig: Rauthy-Datenbank anlegen, Bootstrap-JSON rendern | Abschnitt 4 |
 
 ## 6. Bedrohungen je Komponente (STRIDE)
 
@@ -138,7 +143,13 @@ IDs der folgenden Tabelle „Gegenmaßnahmen“.
 
 | ID | Komponente | Zieltyp/Ziel | STRIDE | Bedrohung | Auswirkung | Gegenmaßnahme | Triage | Begründung | Status | Referenz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `T1` | `{{komponente}}` | `{{zieltyp}}: {{ziel}}` | `{{stride-kategorie}}` | `{{bedrohung}}` | `{{auswirkung}}` | `{{C-ID}}` | `{{triage}}` | `{{begruendung}}` | `{{status}}` | `{{finding-oder-task}}` |
+| `T1` | `rauthy` | `Datenfluss: Browser → Rauthy (authorization endpoint)` | Spoofing | Open redirect: a manipulated `redirect_uri` delivers the authorization code to an attacker. | Code theft and account takeover. | `C1` | mindern | – | behandelt | [ADR-0010](adr/ADR-0010-rauthy-integration-for-m11.md) |
+| `T2` | `frontend` | `Datenfluss: Browser → frontend (/api/*)` | Tampering | CSRF: a foreign site triggers state-changing requests with the victim's cookie. | Unwanted calculations and changes under the victim's identity. | `C2` | mindern | – | behandelt | `Frontend.Router`, `Frontend.Endpoint` |
+| `T3` | `frontend` | `Datenfluss: Rauthy → frontend (tokens)` | Information Disclosure | Token leakage: tokens readable by JavaScript or written to logs. | Session hijacking. | `C3` | mindern | – | behandelt | `Frontend.AuthController` |
+| `T4` | `frontend` | `Datenfluss: Browser → frontend (session)` | Spoofing | Session fixation: an attacker pre-sets a session that the victim uses after login. | Account takeover. | `C4` | mindern | – | behandelt | `Frontend.AuthController` |
+| `T5` | `frontend` | `Datenfluss: Rauthy → frontend (authorization code)` | Spoofing | Code interception or replay without PKCE. | Login as the victim. | `C5` | mindern | – | behandelt | `Frontend.Oidc`, `Frontend.AuthController` |
+| `T6` | `PostgreSQL` | `Datenfluss: backend → PostgreSQL (calculations)` | Information Disclosure | Orphaned anonymous rows without an owner once login is introduced. | Cross-user history leakage. | `C6` | mindern | – | behandelt | [PDR-0004](pdr/PDR-0004-m11-data-policy-and-test-user.md), migration |
+| `T7` | `rauthy` | `Gesamtsystem: bootstrap` | Elevation of Privilege | Bootstrap secrets (admin, client secret, API key) leak from the repository. | Full IdP takeover. | `C7` | mindern | – | behandelt | [security.md](security.md) §7.6 |
 
 ### Gegenmaßnahmen
 
@@ -151,7 +162,13 @@ Die `Art` ist `präventiv` (verhindert die Bedrohung), `detektiv`
 
 | ID | Bedrohung (Tx) | Maßnahme | Art | Status | Owner | Nachweis |
 | --- | --- | --- | --- | --- | --- | --- |
-| `C1` | `T1` | `{{massnahme}}` | `{{art}}` | `{{status}}` | `{{owner}}` | `{{nachweis}}` |
+| `C1` | `T1` | Exact-match redirect URI including the port, derived from `WEBUI_PORT`; a single registered URI. | präventiv | umgesetzt | governance | [security.md](security.md) §7.7; [ADR-0010](adr/ADR-0010-rauthy-integration-for-m11.md) |
+| `C2` | `T2` | `SameSite=Lax` cookie, CSRF token (`protect_from_forgery`), authentication before CSRF. | präventiv | umgesetzt | governance | `apps/frontend/lib/frontend/router.ex`, `endpoint.ex` |
+| `C3` | `T3` | HttpOnly/Secure session cookie; no access or refresh token in the session or in JavaScript. | präventiv | umgesetzt | governance | `apps/frontend/lib/frontend/auth_controller.ex`, `endpoint.ex` |
+| `C4` | `T4` | Session renewal after the callback; state and verifier deleted; signed cookie. | präventiv | umgesetzt | governance | `apps/frontend/lib/frontend/auth_controller.ex` |
+| `C5` | `T5` | Authorization code with PKCE S256, constant-time state check, 60 s code lifetime. | präventiv | umgesetzt | governance | `apps/frontend/lib/frontend/oidc.ex`, `auth_controller.ex` |
+| `C6` | `T6` | Count and back up ownerless rows, delete them, require an owner, filter history by subject. | korrigierend | umgesetzt | governance | `apps/backend/priv/repo/migrations/20261219030000_add_user_id_to_calculations.exs`; [PDR-0004](pdr/PDR-0004-m11-data-policy-and-test-user.md) |
+| `C7` | `T7` | Bootstrap secrets from the environment only, gitignored and rotatable; the template holds placeholders. | präventiv | umgesetzt | governance | [security.md](security.md) §7.6; `config/env-template` |
 
 Statuswerte:
 

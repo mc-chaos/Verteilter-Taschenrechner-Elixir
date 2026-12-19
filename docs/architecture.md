@@ -17,10 +17,11 @@ Redis Stream. The frontend reads single results and the history from the
 backend's PostgreSQL store over Erlang distribution; it never talks to
 PostgreSQL or Redis directly.
 
-Still planned: browser polling of `GET /api/results/:id`, the frontend
-reading the result stream with `XREAD` and per-user history. Those are marked
-*planned* in this document. The bilingual UI is implemented: an EN/DE toggle
-via `?lang`, English by default (`Frontend.Locale`, `localization_test.exs`).
+Still planned: browser polling of `GET /api/results/:id` and the frontend
+reading the result stream with `XREAD`. Those are marked *planned* in this
+document. The bilingual UI is implemented: an EN/DE toggle via `?lang`,
+English by default (`Frontend.Locale`, `localization_test.exs`). M11 adds
+Rauthy authentication and per-user history (section 6).
 ADR-0001 keeps the external contract REST/JSON outside the cluster and Erlang
 distribution inside it.
 
@@ -62,6 +63,8 @@ Distributed Calculator ──OTLP──▶ OTel collector
 | Redis | Result stream between backend and consumers | Redis 7 Streams | Implemented for `XADD`; `XREAD` in the frontend planned |
 | otel-collector | Collect and export telemetry | OpenTelemetry Collector Contrib 0.114.0 | Implemented |
 | migrate | Apply database migrations once at startup | Ecto migrations | Implemented as a one-shot compose service; backend and frontend wait for it |
+| rauthy | OIDC identity provider: login, roles, clients | Rauthy 0.38.4, PostgreSQL store | Implemented (M11); internal only, reached by the frontend |
+| rauthy-init | Create Rauthy's database role/database and render the first-boot bootstrap JSON | `postgres:16-alpine`, `scripts/rauthy-bootstrap.sh` | Implemented (M11) as a one-shot compose service |
 
 The frontend and backend are separate BEAM nodes in compose. The four
 `calc_*` applications run as their own compose services, and the backend
@@ -83,6 +86,9 @@ configuration, not code; see
 | frontend | `Frontend.CalculatorLive` | Calculator form (two operands, one operator), result and error display |
 | frontend | `Frontend.BackendClient` | `:rpc.call/5` to `Backend.Server`, `Backend.Validation`, `Backend.Calculations`; OTel span `frontend.backend_call`, 4500 ms default timeout |
 | frontend | `Frontend.Layouts` | HTML layouts |
+| frontend | `Frontend.AuthController` | `/auth/login`, `/auth/callback`, `/auth/logout`; OIDC code flow with state and PKCE (S256), stores `subject`, `roles` and the ID token in the session |
+| frontend | `Frontend.AuthGuard` | Server-side guards: 401/403 plugs and the LiveView `on_mount` redirect to `/auth/login` |
+| frontend | `Frontend.Oidc` | OIDC client configuration: issuer, client ID and secret, exact redirect URI, token exchange, ID-token verification, end-session URI |
 | backend | `Backend.Application` | Starts `Backend.TaskSupervisor`, `Backend.Server`, and outside tests `Backend.Repo` and the Redix connection |
 | backend | `Backend.Server` | GenServer: validation, bounded worker pool, dispatch, persist status, publish |
 | backend | `Backend.Validation` | Operand/operator validation, zero and division-by-zero rejection |
@@ -127,9 +133,13 @@ configuration, not code; see
 - **Errors:** a validation error is rejected before a job exists and stores
   nothing. A failure after acceptance (unreachable calc node, persist or
   publish error) stays in the table as a `"failed"` row with its message.
-- **Relationships:** one row per accepted calculation; history is a query
-  over rows, newest first, limited to 10. M11 adds a user reference (see
-  [ADR-0002](adr/ADR-0002-auth-at-m11-rauthy.md), and
+- **Owner (M11):** `user_id` (`text`, not null) holds the verified OIDC `sub`
+  claim of the session that created the row; there is no `users` table, so it
+  has no foreign key. `calculations_user_id_inserted_at_id_index` serves the
+  per-user history query. Pre-M11 anonymous rows are counted, backed up and
+  deleted in the migration before the column becomes `NOT NULL`
+  ([PDR-0004](pdr/PDR-0004-m11-data-policy-and-test-user.md),
+  [ADR-0002](adr/ADR-0002-auth-at-m11-rauthy.md);
   [ADR-0003](adr/ADR-0003-postgresql-history-store.md) for PostgreSQL as the
   history store).
 - **Persistence:** PostgreSQL is the source of truth. Redis Streams only
@@ -150,6 +160,7 @@ configuration, not code; see
 | `GET /api/results/:id` | HTTP/JSON | One row from PostgreSQL as JSON; 404 for an unknown ID, 503 when the backend is unreachable | Implemented |
 | `GET /api/history` | HTTP/JSON | Last 10 entries, newest first; optional `?id=` excludes that row | Implemented |
 | `GET /api/health` | HTTP/JSON | `{"status": "ok"}`, liveness of the web node, no authentication | Implemented |
+| Browser ↔ frontend (auth) | HTTP | `/auth/login`, `/auth/callback` (state + PKCE), `/auth/logout`; session cookie for protected routes | Implemented (M11) |
 | frontend → backend | Erlang distribution | `:rpc.call/5` on `Backend.Server.calculate/4` with `left`, `right`, `operator`, `traceparent`; also `Backend.Validation.validate/3` and `Backend.Calculations.get/1`, `history/1` | Implemented |
 | backend ↔ calc_* | Erlang distribution | `Backend.Calculator.dispatch/3` calls the `calc_*` module on the operator's node (`CALC_*_NODE`), local fallback | Implemented |
 | backend → PostgreSQL | TCP/SQL | Accept (insert `pending`), complete or fail the row before publishing | Implemented |
@@ -176,6 +187,18 @@ Backend.Server worker ──Backend.Calculations.complete/fail──▶ PostgreS
 Backend.Server worker ──Backend.Redis.publish/2──▶ Redis Stream calculations:results (completed only)
 Backend.Server ──{:ok, %{id, result}} | {:error, message}──▶ LiveView / API controller
 Frontend.ApiController ──BackendClient.result/history──▶ Backend.Calculations.get/history ──▶ PostgreSQL
+```
+
+Authentication flow in M11:
+
+```text
+Browser ──GET /auth/login──▶ Frontend.AuthController (state + PKCE verifier in the session)
+Browser ──redirect──▶ Rauthy authorization endpoint (state, code_challenge, S256)
+Rauthy ──redirect /auth/callback?code&state──▶ Frontend.AuthController (constant-time state check)
+Frontend.AuthController ──Frontend.Oidc──▶ Rauthy token endpoint (code + code_verifier)
+Frontend.AuthController ──verify ID token──▶ session: subject, roles, id_token (session renewed)
+Browser ──request with session cookie──▶ Frontend.AuthGuard (401/403, or LiveView redirect to /auth/login)
+Frontend.ApiController ──actor %{subject, roles}──▶ Backend.Server ──▶ calculations.user_id
 ```
 
 Because `:rpc.call/5` returns synchronously, the LiveView shows the result or
@@ -212,19 +235,25 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 | `calc_div` | `localhost/vt-elixir-calc-div:0.2.0` (built) | `app_net` | Hostname `calc-div`; `RELEASE_NODE=calc_div@calc-div` |
 | `db` | `postgres:16-alpine` | `core_net` | Volume `pgdata` |
 | `mq` | `redis:7-alpine` | `core_net` | Persistence off (`--save "" --appendonly no`), no authentication (internal network only) |
+| `rauthy-init` | `postgres:16-alpine` (psql only) | `core_net` | One-shot: creates Rauthy's database role and database, renders the bootstrap JSON into a volume; `restart: "no"` |
+| `rauthy` | `ghcr.io/sebadob/rauthy:0.38.4` (digest pinned) | `core_net`, `app_net` | Identity provider; `HIQLITE=false` with PostgreSQL on `db`; `PUB_URL`/`RP_ORIGIN` follow `WEBUI_PORT`; not host-published |
 | `otel-collector` | `opentelemetry-collector-contrib:0.114.0` | `app_net`, `core_net` | Config `config/otel-collector.yaml` |
 
 - **Networks:** `edge_net` is a host-facing bridge; `core_net` and `app_net`
-  are internal. The frontend never sees the database or the queue.
+  are internal. The frontend never sees the database or the queue. Rauthy is
+  internal-only (`core_net` for PostgreSQL, `app_net` for the frontend); only
+  the web UI is host-published, on loopback.
 - **Distribution:** all application nodes share `RELEASE_COOKIE` and use
   short names (`RELEASE_DISTRIBUTION=sname`) resolved by compose DNS; the
   frontend targets the backend via `BACKEND_NODE`, the backend targets each
   operation node via `CALC_ADD_NODE`, `CALC_SUB_NODE`, `CALC_MUL_NODE` and
   `CALC_DIV_NODE`.
-- **Configuration:** database, Redis, port, node names and OTLP endpoint come
-  from the environment (`podman-compose` reads `.env`); the repository only
-  carries placeholders in `config/env-template`. Defaults are in
-  `config/runtime.exs`.
+- **Configuration:** database, Redis, port, node names, OTLP endpoint and the
+  Rauthy OIDC values (issuer, client ID/secret, redirect URI) come from the
+  environment (`podman-compose` reads `.env`); the repository only carries
+  placeholders in `config/env-template`. Defaults are in
+  `config/runtime.exs`. The issuer and the exact redirect URI derive from
+  `PHX_HOST` and `WEBUI_PORT`, never from a literal port.
 - **Startup:** the one-shot `migrate` service runs the backend release with an
   `eval` entrypoint that applies all pending migrations
   (`Ecto.Migrator.with_repo/2`, `Ecto.Migrator.run(repo, :up, all: true)`);
@@ -253,9 +282,9 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 ## 8. Cross-Cutting Concerns
 
 - **Security:** no public exposure; secrets only in the local configuration,
-  never in the repository. The Erlang distribution cookie is a secret. No
-  authentication before M11. See [threat-model.md](threat-model.md) and
-  [security.md](security.md).
+  never in the repository. The Erlang distribution cookie is a secret.
+  Authentication is Rauthy OIDC (M11) with a signed session cookie; see
+  [security.md](security.md) section 7 and [threat-model.md](threat-model.md).
 - **Error handling:** invalid input is rejected by `Backend.Validation`
   before any job exists; the LiveView shows the message and the API returns
   HTTP 400. A full queue returns `"backend is busy, try again later"` (HTTP
@@ -282,6 +311,7 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 - [ADR-0006: Calculation status and errors on the row](adr/ADR-0006-calculation-status-and-errors.md)
 - [ADR-0007: Consume the Redis result stream later](adr/ADR-0007-consume-redis-stream-later.md)
 - [ADR-0008: Results and history are read from PostgreSQL through the backend](adr/ADR-0008-frontend-reads-postgresql-via-backend.md)
+- [ADR-0010: Rauthy integration for M11 authentication](adr/ADR-0010-rauthy-integration-for-m11.md)
 - Index: [docs/adr/README.md](adr/README.md)
 
 ## 10. Open Questions

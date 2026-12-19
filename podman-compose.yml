@@ -265,6 +265,8 @@ services:
       RAUTHY_REDIRECT_URI: "${RAUTHY_REDIRECT_URI:-}"
       RAUTHY_TEST_USER_EMAIL: "${RAUTHY_TEST_USER_EMAIL:-test@example.com}"
       RAUTHY_TEST_USER_PASSWORD: "${RAUTHY_TEST_USER_PASSWORD:-replace-me}"
+      RAUTHY_TEST_ADMIN_EMAIL: "${RAUTHY_TEST_ADMIN_EMAIL:-admin-test@example.com}"
+      RAUTHY_TEST_ADMIN_PASSWORD: "${RAUTHY_TEST_ADMIN_PASSWORD:-replace-me}"
     volumes:
       - ./scripts/rauthy-bootstrap.sh:/render-bootstrap.sh:ro,Z
       - rauthy_bootstrap:/bootstrap:U
@@ -375,6 +377,15 @@ services:
       OTEL_SERVICE_NAME: "frontend"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+      # Rauthy OIDC (M11). The browser and this service use one issuer URL on
+      # the public web UI origin; /auth/v1 is forwarded to the internal Rauthy
+      # service. The client secret has no default: an unset value leaves the
+      # callback unconfigured instead of embedding a secret here.
+      RAUTHY_ISSUER_URL: "${RAUTHY_ISSUER_URL:-http://localhost:${WEBUI_PORT:-8090}/auth/v1}"
+      RAUTHY_INTERNAL_URL: "${RAUTHY_INTERNAL_URL:-http://rauthy:8080}"
+      RAUTHY_CLIENT_ID: "${RAUTHY_CLIENT_ID:-vt-frontend}"
+      RAUTHY_CLIENT_SECRET: >-
+        ${RAUTHY_CLIENT_SECRET:-}
     networks:
       - edge_net
       - app_net
