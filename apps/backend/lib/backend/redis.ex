@@ -3,14 +3,17 @@ defmodule Backend.Redis do
   Publishes finished calculations to the Redis stream `calculations:results`.
 
   Only `Backend.Server` calls this, and only after the row is committed to
-  PostgreSQL (durable ordering, SPECS FR-016). The connection is registered as
-  `Backend.RedisConnection` and configured from `config :backend, :redis`
-  (host and port from the runtime environment).
+  PostgreSQL (durable ordering, SPECS FR-016). The stream is bounded to about
+  10,000 entries with an approximate `MAXLEN`; PostgreSQL remains the durable
+  record. The connection is registered as `Backend.RedisConnection` and
+  configured from `config :backend, :redis` (host and port from the runtime
+  environment).
   """
 
   alias Backend.Job
 
   @stream "calculations:results"
+  @max_length 10_000
 
   @doc """
   Appends one result to the stream. Returns the Redix reply.
@@ -37,7 +40,15 @@ defmodule Backend.Redis do
       "backend.redis.publish",
       %{attributes: attributes},
       fn _span_ctx ->
-        Redix.command(Backend.RedisConnection, ["XADD", @stream, "*" | fields])
+        Redix.command(Backend.RedisConnection, [
+          "XADD",
+          @stream,
+          "MAXLEN",
+          "~",
+          Integer.to_string(@max_length),
+          "*"
+          | fields
+        ])
       end
     )
   end
