@@ -39,8 +39,10 @@ LIVE_VIEW_SIGNING_SALT=replace-me
 
 # --- Authentication (Rauthy OIDC, M11) -------------------------------------
 # Rauthy is internal-only; the frontend proxies /auth/v1 to it on the public
-# web UI origin. The redirect URI and issuer follow WEBUI_PORT automatically
-# (http://localhost:$WEBUI_PORT/...), so only override them deliberately.
+# web UI origin. The frontend reads the issuer, the internal target and the
+# client id/secret from these values; the redirect URI and issuer follow
+# WEBUI_PORT automatically (http://localhost:$WEBUI_PORT/...), so only
+# override them deliberately.
 RAUTHY_CLIENT_ID=vt-frontend
 RAUTHY_CLIENT_SECRET=replace-me
 RAUTHY_INTERNAL_URL=http://rauthy:8080
@@ -58,12 +60,16 @@ RAUTHY_DATABASE_NAME=rauthy
 RAUTHY_ENC_KEYS=replace-me
 RAUTHY_ENC_KEY_ACTIVE=replace-me
 
-# Initial admin and test user. The test user is bootstrapped from users.json;
-# the admin password is applied on the first start of an empty database.
+# Initial admin and test users. The test user (`user` role) and the admin test
+# user (`admin` role) are bootstrapped from users.json so the role matrix is
+# testable end to end; the bootstrap admin password is applied on the first
+# start of an empty database.
 RAUTHY_ADMIN_EMAIL=admin@localhost
 RAUTHY_ADMIN_PASSWORD=replace-me
 RAUTHY_TEST_USER_EMAIL=test@example.com
 RAUTHY_TEST_USER_PASSWORD=replace-me
+RAUTHY_TEST_ADMIN_EMAIL=admin-test@example.com
+RAUTHY_TEST_ADMIN_PASSWORD=replace-me
 
 # Bootstrap API key secret (>= 64 alphanumeric characters). The non-secret
 # access spec is the default in podman-compose.yml; override only if needed.

@@ -81,6 +81,9 @@ defmodule Frontend.Endpoint do
     from: {:phoenix_live_view, "priv/static"},
     only: ["phoenix_live_view.js"]
 
+  # Before the parsers: the Rauthy proxy forwards the request body unchanged.
+  plug Frontend.AuthProxy
+
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],

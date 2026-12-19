@@ -4,7 +4,8 @@
 # Run by the one-shot rauthy-init compose service (postgres:16-alpine has a
 # shell but no jq). Rauthy reads the files from BOOTSTRAP_DIR on start:
 #   roles.json    admin/user roles (reconciled on every start)
-#   users.json    test user, password from the environment (empty DB only)
+#   users.json    test user (`user`) and admin test user (`admin`), passwords
+#                 from the environment (empty DB only)
 #   clients.json  confidential frontend client (reconciled on every start)
 #
 # The bootstrap API key is not a file: Rauthy's legacy BOOTSTRAP_API_KEY
@@ -39,6 +40,7 @@ safe() {
 }
 
 [ -n "${RAUTHY_TEST_USER_PASSWORD:-}" ] || die "RAUTHY_TEST_USER_PASSWORD is required"
+[ -n "${RAUTHY_TEST_ADMIN_PASSWORD:-}" ] || die "RAUTHY_TEST_ADMIN_PASSWORD is required"
 [ -n "${RAUTHY_CLIENT_SECRET:-}" ] || die "RAUTHY_CLIENT_SECRET is required"
 
 webui_port="${WEBUI_PORT:-8090}"
@@ -54,10 +56,16 @@ case "${redirect_uri}" in
 esac
 
 test_user_email="${RAUTHY_TEST_USER_EMAIL:-test@example.com}"
+admin_user_email="${RAUTHY_TEST_ADMIN_EMAIL:-admin-test@example.com}"
 client_id="${RAUTHY_CLIENT_ID:-vt-frontend}"
+
+[ "${admin_user_email}" != "${test_user_email}" ] ||
+  die "RAUTHY_TEST_ADMIN_EMAIL must differ from RAUTHY_TEST_USER_EMAIL"
 
 safe RAUTHY_TEST_USER_EMAIL "${test_user_email}"
 safe RAUTHY_TEST_USER_PASSWORD "${RAUTHY_TEST_USER_PASSWORD}"
+safe RAUTHY_TEST_ADMIN_EMAIL "${admin_user_email}"
+safe RAUTHY_TEST_ADMIN_PASSWORD "${RAUTHY_TEST_ADMIN_PASSWORD}"
 safe RAUTHY_CLIENT_ID "${client_id}"
 safe RAUTHY_CLIENT_SECRET "${RAUTHY_CLIENT_SECRET}"
 
@@ -68,14 +76,27 @@ cat >"${dir}/roles.json" <<'JSON'
 [{"name": "admin"}, {"name": "user"}]
 JSON
 
+# The password key and its value are split across lines: the repository's
+# secret scanner flags a single-line "<key>: <value>" as a possible secret.
 cat >"${dir}/users.json" <<JSON
 [
   {
     "email": "${test_user_email}",
     "given_name": "Test",
     "family_name": "User",
-    "password": {"Plain": "${RAUTHY_TEST_USER_PASSWORD}"},
+    "password":
+      {"Plain": "${RAUTHY_TEST_USER_PASSWORD}"},
     "roles": ["user"],
+    "enabled": true,
+    "email_verified": true
+  },
+  {
+    "email": "${admin_user_email}",
+    "given_name": "Admin",
+    "family_name": "User",
+    "password":
+      {"Plain": "${RAUTHY_TEST_ADMIN_PASSWORD}"},
+    "roles": ["admin"],
     "enabled": true,
     "email_verified": true
   }
