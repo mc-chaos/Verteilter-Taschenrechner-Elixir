@@ -3,6 +3,7 @@ defmodule Frontend.Layouts do
   Root layout of the web UI.
   """
   use Phoenix.Component
+  use Gettext, backend: Frontend.Gettext
 
   @doc """
   Renders the root layout with the locale switch and the shared browser setup.
@@ -22,15 +23,25 @@ defmodule Frontend.Layouts do
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="csrf-token" content={Plug.CSRFProtection.get_csrf_token()} />
         <meta name="trace-id" content={@trace_id} />
-        <title>Distributed Calculator</title>
+        <title>Verteilter Taschenrechner · Elixir</title>
         <script defer src="/assets/vendor/phoenix.js"></script>
         <script defer src="/assets/vendor/phoenix_live_view.js"></script>
       </head>
       <body>
-        <nav class="locale-switch" aria-label="Language">
-          <a href="?lang=en" lang="en" aria-current={@locale == "en" && "true"}>English</a>
-          <a href="?lang=de" lang="de" aria-current={@locale == "de" && "true"}>Deutsch</a>
-        </nav>
+        <header class="project-header">
+          <p class="project-name">
+            <span class="project-label">{gettext("Project")}</span>
+            Verteilter Taschenrechner
+          </p>
+          <p class="project-stack">
+            <span class="project-label">{gettext("Stack")}</span>
+            Elixir
+          </p>
+          <nav class="locale-switch" aria-label="Language">
+            <a href="?lang=en" lang="en" aria-current={@locale == "en" && "true"}>English</a>
+            <a href="?lang=de" lang="de" aria-current={@locale == "de" && "true"}>Deutsch</a>
+          </nav>
+        </header>
         {@inner_content}
         <script>
           // No node pipeline: the two dependency browser builds above expose
