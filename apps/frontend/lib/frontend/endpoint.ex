@@ -2,18 +2,29 @@ defmodule Frontend.Endpoint do
   @moduledoc """
   Phoenix endpoint of the web UI.
 
-  `secret_key_base`, `pubsub_server` and the LiveView `signing_salt` are added
-  at runtime by Frontend.Application unless the environment provides them;
-  the port and host come from `config/runtime.exs`.
+  `secret_key_base`, `pubsub_server`, the session `signing_salt` and the
+  LiveView `signing_salt` are added at runtime by Frontend.Application unless
+  the environment provides them; the port and host come from
+  `config/runtime.exs`.
   """
   use Phoenix.Endpoint, otp_app: :frontend
 
-  @session_options [
-    store: :cookie,
-    key: "_frontend_key",
-    signing_salt: "m1-frontend-session",
-    same_site: "Lax"
-  ]
+  @doc """
+  Session cookie options, resolved at request time.
+
+  The signing salt is runtime configuration (see Frontend.Application), not a
+  compile-time literal. The cookie is HttpOnly and SameSite=Lax, which is the
+  baseline for the session-cookie authentication of `/api/*` (E6).
+  """
+  def session_options do
+    [
+      store: :cookie,
+      key: "_frontend_key",
+      signing_salt: session_signing_salt(),
+      same_site: "Lax",
+      http_only: true
+    ]
+  end
 
   # The UI is loopback-only. The LiveView socket therefore accepts the
   # configured public host (PHX_HOST, see config/runtime.exs) and both
@@ -24,7 +35,7 @@ defmodule Frontend.Endpoint do
 
   socket "/live", Phoenix.LiveView.Socket,
     websocket: [
-      connect_info: [session: @session_options],
+      connect_info: [session: {__MODULE__, :session_options, []}],
       check_origin: {__MODULE__, :origin_allowed?, []}
     ]
 
@@ -70,6 +81,18 @@ defmodule Frontend.Endpoint do
 
   plug Plug.MethodOverride
   plug Plug.Head
-  plug Plug.Session, @session_options
+  plug :load_session
   plug Frontend.Router
+
+  @doc false
+  # Loads the session with options resolved at request time, so the signing
+  # salt is the runtime value and not a compile-time literal.
+  def load_session(conn, _opts) do
+    Plug.Session.call(conn, Plug.Session.init(session_options()))
+  end
+
+  defp session_signing_salt do
+    Application.get_env(:frontend, __MODULE__, [])[:session_signing_salt] ||
+      raise "session signing salt is not configured"
+  end
 end

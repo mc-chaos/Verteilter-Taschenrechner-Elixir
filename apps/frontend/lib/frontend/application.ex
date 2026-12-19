@@ -29,6 +29,7 @@ defmodule Frontend.Application do
       config
       |> Keyword.put_new(:pubsub_server, Frontend.PubSub)
       |> Keyword.put_new(:live_view, signing_salt: signing_salt())
+      |> Keyword.put_new(:session_signing_salt, session_signing_salt())
       |> Keyword.put_new_lazy(:secret_key_base, fn ->
         System.get_env("SECRET_KEY_BASE") || random_secret()
       end)
@@ -43,6 +44,14 @@ defmodule Frontend.Application do
 
   defp signing_salt do
     System.get_env("LIVE_VIEW_SIGNING_SALT") || Base.encode64(:crypto.strong_rand_bytes(8))
+  end
+
+  # Stable for the lifetime of the node: the session cookie must survive
+  # requests. Without an environment value a random salt is used, so sessions
+  # do not survive a restart (same behaviour as SECRET_KEY_BASE).
+  defp session_signing_salt do
+    System.get_env("SESSION_SIGNING_SALT") || System.get_env("LIVE_VIEW_SIGNING_SALT") ||
+      Base.encode64(:crypto.strong_rand_bytes(8))
   end
 
   defp random_secret, do: Base.encode64(:crypto.strong_rand_bytes(48))

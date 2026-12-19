@@ -33,6 +33,7 @@ defmodule Frontend.MixProject do
       {:phoenix_html, "~> 4.4"},
       {:plug_cowboy, "~> 2.9"},
       {:jason, "~> 1.4"},
+      {:openid_connect, "~> 1.0"},
       {:opentelemetry_api, "~> 1.4"},
       {:opentelemetry, "~> 1.7"},
       {:opentelemetry_exporter, "~> 1.8"},
