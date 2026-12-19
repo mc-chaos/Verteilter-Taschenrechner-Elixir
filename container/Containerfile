@@ -35,41 +35,41 @@ COPY config/config.exs config/runtime.exs ./config/
 COPY apps ./apps
 
 RUN mix local.hex --force \
- && mix local.rebar --force \
- && mix deps.get --only prod \
- && mix compile
+  && mix local.rebar --force \
+  && mix deps.get --only prod \
+  && mix compile
 
 # --- release stages -------------------------------------------------------
 
 FROM build AS release-frontend
 WORKDIR /build/apps/frontend
 RUN mix release --overwrite \
- && rm -f /build/_build/prod/rel/frontend/releases/COOKIE
+  && rm -f /build/_build/prod/rel/frontend/releases/COOKIE
 
 FROM build AS release-backend
 WORKDIR /build/apps/backend
 RUN mix release --overwrite \
- && rm -f /build/_build/prod/rel/backend/releases/COOKIE
+  && rm -f /build/_build/prod/rel/backend/releases/COOKIE
 
 FROM build AS release-calc_add
 WORKDIR /build/apps/calc_add
 RUN mix release --overwrite \
- && rm -f /build/_build/prod/rel/calc_add/releases/COOKIE
+  && rm -f /build/_build/prod/rel/calc_add/releases/COOKIE
 
 FROM build AS release-calc_sub
 WORKDIR /build/apps/calc_sub
 RUN mix release --overwrite \
- && rm -f /build/_build/prod/rel/calc_sub/releases/COOKIE
+  && rm -f /build/_build/prod/rel/calc_sub/releases/COOKIE
 
 FROM build AS release-calc_mul
 WORKDIR /build/apps/calc_mul
 RUN mix release --overwrite \
- && rm -f /build/_build/prod/rel/calc_mul/releases/COOKIE
+  && rm -f /build/_build/prod/rel/calc_mul/releases/COOKIE
 
 FROM build AS release-calc_div
 WORKDIR /build/apps/calc_div
 RUN mix release --overwrite \
- && rm -f /build/_build/prod/rel/calc_div/releases/COOKIE
+  && rm -f /build/_build/prod/rel/calc_div/releases/COOKIE
 
 # --- runtime --------------------------------------------------------------
 
@@ -78,16 +78,16 @@ FROM ${DEBIAN_IMAGE} AS runtime
 # ERTS is bundled in the release; only the shared libraries it links
 # against are needed. mawk is used by the release launcher's rand() helper.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends \
+  && apt-get install -y --no-install-recommends \
       ca-certificates \
       libssl3 \
       libstdc++6 \
       libtinfo6 \
       mawk \
       zlib1g \
- && rm -rf /var/lib/apt/lists/* \
- && groupadd --gid 10001 app \
- && useradd --uid 10001 --gid app --home-dir /app \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd --gid 10001 app \
+  && useradd --uid 10001 --gid app --home-dir /app \
       --no-create-home --shell /usr/sbin/nologin app
 
 ENV LANG=C.UTF-8 \
