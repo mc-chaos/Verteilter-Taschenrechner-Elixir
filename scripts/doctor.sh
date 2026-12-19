@@ -170,6 +170,61 @@ else
   warn "keine Versionsquelle (pyproject.toml, package.json oder VERSION) – SemVer-Pflicht: eine Quelle anlegen"
 fi
 
+echo "== Werkzeuge =="
+
+# GitHub-CLI: für Pull Requests nützlich, aber nicht zwingend (warn).
+if command -v gh >/dev/null 2>&1; then
+  ok "gh vorhanden"
+  if gh auth status >/dev/null 2>&1; then
+    ok "gh angemeldet"
+  else
+    warn "gh nicht angemeldet (gh auth login)"
+  fi
+else
+  warn "gh fehlt (GitHub-CLI für Pull Requests)"
+fi
+
+# Der Backlog-Wrapper ist Teil des Repositories und muss ausführbar sein.
+if [ -f scripts/backlog.sh ] && [ -x scripts/backlog.sh ]; then
+  ok "scripts/backlog.sh vorhanden und ausführbar"
+else
+  fail "scripts/backlog.sh fehlt oder ist nicht ausführbar"
+fi
+
+# Container-Laufzeit: lokal für Datenbank, Queue und Compose-Stack (warn).
+if command -v podman >/dev/null 2>&1; then
+  ok "podman vorhanden"
+else
+  warn "podman fehlt (rootless Podman)"
+fi
+if command -v podman-compose >/dev/null 2>&1; then
+  ok "podman-compose vorhanden"
+else
+  warn "podman-compose fehlt"
+fi
+
+# Elixir/Mix: Kernwerkzeug dieses Projekts; MIX_HOME kommt aus .tools/mix
+# des Checkouts oder - in einem Worktree - aus dem Haupt-Checkout.
+if command -v mix >/dev/null 2>&1; then
+  ok "mix vorhanden"
+  mix_home=""
+  if [ -d .tools/mix ]; then
+    mix_home="$PWD/.tools/mix"
+  else
+    common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+    if [ -n "$common_dir" ] && [ -d "$(dirname "$common_dir")/.tools/mix" ]; then
+      mix_home="$(dirname "$common_dir")/.tools/mix"
+    fi
+  fi
+  if [ -n "$mix_home" ]; then
+    ok "MIX_HOME verfügbar ($mix_home)"
+  else
+    warn "MIX_HOME nicht gefunden (.tools/mix fehlt, siehe README Setup)"
+  fi
+else
+  fail "mix fehlt (Elixir installieren)"
+fi
+
 echo "== Branch-Muster =="
 
 if [ ! -d backlog ]; then
@@ -177,7 +232,12 @@ if [ ! -d backlog ]; then
 elif [ "${BRANCH_CHECK:-}" = "off" ]; then
   ok "Branch-Muster: BRANCH_CHECK=off"
 else
-  branch_pattern="${BRANCH_PATTERN:-^(M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)?(-[a-z0-9-]+)?|backlog/[0-9]{4}-[0-9]{2}-[0-9]{2})$}"
+  # Default in einer eigenen Zuweisung: In "${VAR:-...{4}...}" würde das
+  # "}" nach "{4}" die Parameter-Expansion vorzeitig schließen.
+  branch_pattern="${BRANCH_PATTERN:-}"
+  if [ -z "$branch_pattern" ]; then
+    branch_pattern='^(M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)?(-[a-z0-9-]+)?|backlog/[0-9]{4}-[0-9]{2}-[0-9]{2})$'
+  fi
   current_branch=""
   if [ -n "$repo_root" ]; then
     current_branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
