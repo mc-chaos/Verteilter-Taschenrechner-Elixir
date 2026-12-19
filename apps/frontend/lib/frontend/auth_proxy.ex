@@ -34,15 +34,11 @@ defmodule Frontend.AuthProxy do
     with {:ok, base} <- internal_url(),
          :ok <- validate_path(path),
          {:ok, method} <- method(conn.method),
+         :ok <- ensure_httpc_started(),
          {:ok, body, conn} <- read_request_body(conn) do
-      request = {
-        String.to_charlist(target_url(base, conn)),
-        request_headers(conn, base),
-        String.to_charlist(header(conn, "content-type") || ""),
-        body
-      }
+      request = request(method, target_url(base, conn), request_headers(conn, base), body, conn)
 
-      case :httpc.request(method, request, http_options(), body_format: :binary) do
+      case perform(method, request) do
         {:ok, {{_version, status, _reason}, headers, resp_body}} ->
           conn
           |> put_upstream_headers(headers, base)
@@ -61,6 +57,10 @@ defmodule Frontend.AuthProxy do
 
       {:error, :method_not_allowed} ->
         send_resp(conn, 405, "Method Not Allowed")
+
+      {:error, {:httpc, reason}} ->
+        Logger.warning("Rauthy proxy could not start its HTTP client: #{inspect(reason)}")
+        send_resp(conn, 502, "Bad Gateway")
 
       {:error, reason} ->
         Logger.warning("Rauthy proxy could not read the request: #{inspect(reason)}")
@@ -99,6 +99,38 @@ defmodule Frontend.AuthProxy do
 
   defp http_options do
     [timeout: @timeout, connect_timeout: 5_000, autoredirect: false]
+  end
+
+  # :httpc rejects a request tuple that carries a body for a method without
+  # one (`invalid_request`), so GET/HEAD/OPTIONS use the {url, headers} form
+  # and only the methods with a payload use the four-element form.
+  defp request(method, url, headers, _body, _conn) when method in [:get, :head, :options] do
+    {String.to_charlist(url), headers}
+  end
+
+  defp request(_method, url, headers, body, conn) do
+    content_type = String.to_charlist(header(conn, "content-type") || "")
+
+    {String.to_charlist(url), headers, content_type, body}
+  end
+
+  defp perform(method, request) do
+    :httpc.request(method, request, http_options(), body_format: :binary)
+  rescue
+    error -> {:error, Exception.message(error)}
+  catch
+    kind, reason -> {:error, {kind, reason}}
+  end
+
+  # :inets (and :ssl for an https upstream) must run in the VM before :httpc
+  # can resolve or connect.
+  defp ensure_httpc_started do
+    with {:ok, _} <- Application.ensure_all_started(:inets),
+         {:ok, _} <- Application.ensure_all_started(:ssl) do
+      :ok
+    else
+      {:error, reason} -> {:error, {:httpc, reason}}
+    end
   end
 
   # The request body is read before Plug.Parsers runs, so the upstream gets
