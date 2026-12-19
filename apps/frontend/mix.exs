@@ -26,6 +26,7 @@ defmodule Frontend.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
+      {:gettext, "~> 1.1"},
       {:phoenix, "~> 1.8"},
       {:phoenix_live_view, "~> 1.2"},
       {:phoenix_html, "~> 4.4"},

@@ -6,10 +6,11 @@ defmodule Frontend.Layouts do
 
   def root(assigns) do
     assigns = assign_new(assigns, :trace_id, fn -> Frontend.Trace.current_trace_id() end)
+    assigns = assign_new(assigns, :locale, fn -> Frontend.Locale.default_locale() end)
 
     ~H"""
     <!DOCTYPE html>
-    <html lang="en">
+    <html lang={@locale}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,6 +21,10 @@ defmodule Frontend.Layouts do
         <script defer src="/assets/vendor/phoenix_live_view.js"></script>
       </head>
       <body>
+        <nav class="locale-switch" aria-label="Language">
+          <a href="?lang=en" lang="en" aria-current={@locale == "en" && "true"}>English</a>
+          <a href="?lang=de" lang="de" aria-current={@locale == "de" && "true"}>Deutsch</a>
+        </nav>
         {@inner_content}
         <script>
           // No node pipeline: the two dependency browser builds above expose

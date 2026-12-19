@@ -1,0 +1,26 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Distributed Calculator"
+msgstr "Verteilter Taschenrechner"
+
+msgid "Left operand"
+msgstr "Linker Operand"
+
+msgid "Operator"
+msgstr "Operator"
+
+msgid "Right operand"
+msgstr "Rechter Operand"
+
+msgid "Calculate"
+msgstr "Berechnen"
+
+msgid "Result: %{result}"
+msgstr "Ergebnis: %{result}"
+
+msgid "Error: %{message}"
+msgstr "Fehler: %{message}"
