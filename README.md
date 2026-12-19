@@ -17,6 +17,7 @@ distributed-system patterns. The behavior is specified in
 ## Prerequisites
 
 - Git
+- GitHub CLI `gh`, authenticated (`gh auth login`) for pull requests
 - Bash ≥ 4.0 (the hooks use `mapfile`; macOS ships 3.2 by default). The hooks
   `pre-commit/020-hygiene` and `pre-commit/060-role-write-scope` require
   Bash ≥ 4.4 (because of `mapfile -d`); the other hooks run from Bash 4.0.
