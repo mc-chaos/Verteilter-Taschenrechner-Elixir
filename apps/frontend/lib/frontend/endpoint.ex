@@ -13,8 +13,10 @@ defmodule Frontend.Endpoint do
   Session cookie options, resolved at request time.
 
   The signing salt is runtime configuration (see Frontend.Application), not a
-  compile-time literal. The cookie is HttpOnly and SameSite=Lax, which is the
-  baseline for the session-cookie authentication of `/api/*` (E6).
+  compile-time literal. The cookie is HttpOnly and SameSite=Lax for the
+  session-cookie authentication of `/api/*` (E6); it is marked Secure when the
+  configured public URL uses HTTPS, so plain-HTTP loopback development keeps
+  working.
   """
   def session_options do
     [
@@ -22,9 +24,14 @@ defmodule Frontend.Endpoint do
       key: "_frontend_key",
       signing_salt: session_signing_salt(),
       same_site: "Lax",
-      http_only: true
+      http_only: true,
+      secure: secure_cookie?()
     ]
   end
+
+  # E6: Secure outside plain-HTTP development. The deployment sets the scheme
+  # of the public URL; the loopback default is HTTP.
+  defp secure_cookie?, do: Keyword.get(config(:url), :scheme) == "https"
 
   # The UI is loopback-only. The LiveView socket therefore accepts the
   # configured public host (PHX_HOST, see config/runtime.exs) and both
