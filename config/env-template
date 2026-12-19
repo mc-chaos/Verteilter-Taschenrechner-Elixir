@@ -2,6 +2,10 @@
 # the project root (read by podman-compose) or to config/local-secrets.conf
 # (ignored by git) and fill in real values. Every value here is a neutral
 # placeholder - never commit a real password or token.
+#
+# podman-compose overrides the host names for the infrastructure services
+# (DATABASE_HOST=db, REDIS_HOST=mq); the localhost defaults below are for
+# running the apps directly on the host.
 
 # PostgreSQL
 DATABASE_HOST=localhost
@@ -16,9 +20,27 @@ REDIS_HOST=localhost
 REDIS_PORT=6379
 
 # Web UI
+# PHX_HOST is the public host name; WEBUI_PORT is the host port published on
+# loopback by podman-compose; PORT is the port the frontend listens on inside
+# its container (4000, fixed by the compose port mapping).
 PHX_HOST=localhost
-PORT=8090
+WEBUI_PORT=8090
+PORT=4000
 
-# Distributed Erlang (name@host and a shared cookie)
-RELEASE_NODE=backend@127.0.0.1
+# Frontend session secret and LiveView signing salt. Without a value the
+# frontend generates a random one at start, which invalidates sessions on
+# restart.
+SECRET_KEY_BASE=replace-me
+LIVE_VIEW_SIGNING_SALT=replace-me
+
+# Distributed Erlang (name@host and a shared cookie for all nodes).
+# RELEASE_DISTRIBUTION=sname selects short node names. The node names must
+# match the container hostnames from podman-compose.yml.
+RELEASE_DISTRIBUTION=sname
 RELEASE_COOKIE=replace-me
+FRONTEND_NODE=frontend@frontend
+BACKEND_NODE=backend@backend
+CALC_ADD_NODE=calc_add@calc-add
+
+# OpenTelemetry: OTLP endpoint of the collector (gRPC port).
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317

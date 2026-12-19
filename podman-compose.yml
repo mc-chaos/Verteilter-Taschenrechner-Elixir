@@ -1,10 +1,16 @@
-# M1 infrastructure stack of the distributed calculator (Elixir).
-# One host runs PostgreSQL, Redis and the OpenTelemetry collector. The
-# application services (frontend, backend, calc_add) are not runnable
-# releases yet and are added in TASK-8.
+# M1 stack of the distributed calculator (Elixir).
+# One host runs the three application nodes (frontend, backend, calc_add),
+# PostgreSQL, Redis and the OpenTelemetry collector.
 #
-# The only host port of the final stack is the web UI on loopback; every
-# other service is reachable exclusively through edge_net / core_net.
+# The only host port of the stack is the web UI on loopback; every other
+# service is reachable exclusively through edge_net / core_net / app_net.
+#
+# Inter-node communication: the BEAM nodes find each other by compose DNS.
+# Each application container has an explicit hostname, and RELEASE_NODE is
+# `<name>@<hostname>` with RELEASE_DISTRIBUTION=sname (short names, resolved
+# by compose DNS). The frontend targets the backend through BACKEND_NODE,
+# which uses the same value as the backend's own RELEASE_NODE. All nodes share
+# RELEASE_COOKIE.
 #
 # Hardening: pinned image tags (no `latest`), read-only root filesystem,
 # /tmp as tmpfs, cap_drop [ALL] where the image allows it and
@@ -13,19 +19,31 @@
 # in config/env-template.
 #
 # Usage:
+#   podman-compose build
 #   podman-compose up -d
 #   podman-compose config     # validate without starting anything
+#
+# The database starts empty. Apply the migrations once against the running
+# backend container:
+#   podman exec verteilter-taschenrechner-elixir_backend_1 \
+#     /app/bin/backend eval \
+#     "Ecto.Migrator.with_repo(Backend.Repo, fn repo -> \
+#        Ecto.Migrator.run(repo, :up, all: true) end)"
 
 name: verteilter-taschenrechner-elixir
 
 networks:
-  # Host-facing network. In M1 nothing is published on it yet; TASK-8 adds
-  # the web UI port here.
+  # Host-facing network for the published web UI port.
   edge_net:
     driver: bridge
   # Backend network without outbound access: database and message queue
   # never reach the internet.
   core_net:
+    driver: bridge
+    internal: true
+  # Application network for BEAM distribution between the three app nodes.
+  # Separate from core_net so the frontend never sees the database or queue.
+  app_net:
     driver: bridge
     internal: true
 
@@ -36,7 +54,7 @@ services:
   db:
     # Task-mandated major pin: the patch stays open so security updates of
     # the official image are picked up. Bump deliberately, never `latest`.
-    image: postgres:16-alpine
+    image: docker.io/library/postgres:16-alpine
     environment:
       POSTGRES_USER: "${DATABASE_USER:-calculator}"
       POSTGRES_PASSWORD: "${DATABASE_PASSWORD:-replace-me}"
@@ -71,9 +89,12 @@ services:
 
   mq:
     # Task-mandated major pin: patch stays open for security updates.
-    image: redis:7-alpine
+    image: docker.io/library/redis:7-alpine
     # Persistence is off: the queue holds ephemeral result streams only.
     command: ["redis-server", "--save", "", "--appendonly", "no"]
+    # Run as the image's redis user (999:1000) so the entrypoint does not have
+    # to setpriv from root; that keeps cap_drop: [ALL] possible.
+    user: "999:1000"
     networks:
       - core_net
     read_only: true
@@ -95,16 +116,16 @@ services:
     restart: unless-stopped
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.114.0
+    image: docker.io/otel/opentelemetry-collector-contrib:0.114.0
     user: "10001:10001"
     command:
       - --config=/etc/otelcol-contrib/otel-collector.yaml
     volumes:
       - ./config/otel-collector.yaml:/etc/otelcol-contrib/otel-collector.yaml:ro,Z
     networks:
-      # Collects OTLP from the frontend (edge_net) and the backend
-      # (core_net).
-      - edge_net
+      # Receives OTLP from all application nodes (app_net) and from the
+      # backend (core_net).
+      - app_net
       - core_net
     read_only: true
     tmpfs:
@@ -118,10 +139,107 @@ services:
     # a compose probe.
     restart: unless-stopped
 
-  # TODO(TASK-8): frontend, backend and calc_add as runnable releases.
-  # They are omitted until their release images exist. The final stack
-  # publishes exactly one host port, the web UI on loopback:
-  #
-  #   frontend:
-  #     ports:
-  #       - "127.0.0.1:${PORT:-8090}:8090"
+  frontend:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      target: frontend
+    image: localhost/vt-elixir-frontend:0.1.0
+    hostname: frontend
+    ports:
+      # The only published port of the stack, bound to loopback.
+      - "127.0.0.1:${WEBUI_PORT:-8090}:4000"
+    environment:
+      PORT: "4000"
+      PHX_HOST: "${PHX_HOST:-localhost}"
+      SECRET_KEY_BASE: "${SECRET_KEY_BASE:-replace-me}"
+      LIVE_VIEW_SIGNING_SALT: "${LIVE_VIEW_SIGNING_SALT:-replace-me}"
+      BACKEND_NODE: "${BACKEND_NODE:-backend@backend}"
+      RELEASE_DISTRIBUTION: "sname"
+      RELEASE_NODE: "${FRONTEND_NODE:-frontend@frontend}"
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      OTEL_SERVICE_NAME: "frontend"
+      OTEL_EXPORTER_OTLP_ENDPOINT: >-
+        ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+    networks:
+      - edge_net
+      - app_net
+    depends_on:
+      - backend
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: the release image ships no HTTP probe tool. The
+    # release's own `rpc` would start a second node, which is not a reliable
+    # readiness signal. Documented deviation; restart policy covers crashes.
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      target: backend
+    image: localhost/vt-elixir-backend:0.1.0
+    hostname: backend
+    environment:
+      DATABASE_HOST: "db"
+      DATABASE_PORT: "${DATABASE_PORT:-5432}"
+      DATABASE_USER: "${DATABASE_USER:-calculator}"
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:-replace-me}"
+      DATABASE_NAME: "${DATABASE_NAME:-calculator_dev}"
+      DATABASE_POOL_SIZE: "${DATABASE_POOL_SIZE:-10}"
+      REDIS_HOST: "mq"
+      REDIS_PORT: "${REDIS_PORT:-6379}"
+      RELEASE_DISTRIBUTION: "sname"
+      RELEASE_NODE: "${BACKEND_NODE:-backend@backend}"
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      OTEL_SERVICE_NAME: "backend"
+      OTEL_EXPORTER_OTLP_ENDPOINT: >-
+        ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+    networks:
+      - core_net
+      - app_net
+    depends_on:
+      db:
+        condition: service_healthy
+      mq:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: see frontend.
+    restart: unless-stopped
+
+  calc_add:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      target: calc_add
+    image: localhost/vt-elixir-calc-add:0.1.0
+    hostname: calc-add
+    environment:
+      RELEASE_DISTRIBUTION: "sname"
+      RELEASE_NODE: "${CALC_ADD_NODE:-calc_add@calc-add}"
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      OTEL_SERVICE_NAME: "calc_add"
+      OTEL_EXPORTER_OTLP_ENDPOINT: >-
+        ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: see frontend.
+    restart: unless-stopped
