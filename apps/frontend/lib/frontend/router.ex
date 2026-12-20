@@ -73,6 +73,7 @@ defmodule Frontend.Router do
     get("/login", AuthController, :login)
     get("/callback", AuthController, :callback)
     get("/logout", AuthController, :logout)
+    get("/oidc-discovery", OidcDiscoveryController, :show)
   end
 
   scope "/api", Frontend do
