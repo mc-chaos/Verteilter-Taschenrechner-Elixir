@@ -114,6 +114,7 @@ cat >"${dir}/clients.json" <<JSON
     "allowed_origins": ["${origin}"],
     "enabled": true,
     "flows_enabled": ["authorization_code", "refresh_token"],
+    "challenges": ["S256"],
     "access_token_alg": "EdDSA",
     "id_token_alg": "EdDSA",
     "auth_code_lifetime": 60,
