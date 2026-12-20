@@ -47,6 +47,8 @@ non-zero on any failure.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `E2E_BASE_URL` | `http://localhost:8090` | Web UI under test |
+| `RAUTHY_TEST_USER_EMAIL` | `test@example.com` | Bootstrapped test user |
+| `RAUTHY_TEST_USER_PASSWORD` | — (required) | Password of the test user, from the environment; never in the source |
 | `E2E_DB_CONTAINER` | `verteilter-taschenrechner-elixir_db_1` | PostgreSQL container of the stack |
 | `E2E_DB_USER` | `calculator` | Database user |
 | `E2E_DB_NAME` | `calculator_dev` | Database name |
@@ -67,6 +69,16 @@ The spec reads `meta[name="trace-id"]` from the page, asserts it is a
 the sink (its `frontend.request` span). The calculation spans
 (`frontend.backend_call`, `backend.calculate`, `backend.redis.publish`) are
 verified in the sink via the calculation's correlation ID.
+
+## Authentication
+
+Every route of the calculator requires a session, so each test logs in
+through Rauthy as the bootstrapped test user (`tests/support/auth.js`) and
+`tests/auth.spec.js` additionally covers logout and the per-user row
+isolation. The role matrix (user vs. admin) is only covered by ExUnit:
+`scripts/rauthy-bootstrap.sh` provisions one user with the `user` role and no
+admin user, and the frontend tests exercise both roles with stubbed sessions
+(`api_controller_acceptance_test.exs`, `route_protection_test.exs`).
 
 ## Note on the history
 
