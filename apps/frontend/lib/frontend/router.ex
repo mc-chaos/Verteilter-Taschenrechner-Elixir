@@ -14,6 +14,7 @@ defmodule Frontend.Router do
   | `/auth/login`             | GET    | public (starts the OIDC flow)        |
   | `/auth/callback`          | GET    | public (OIDC callback, state + PKCE) |
   | `/auth/logout`            | GET    | public (drops the session)           |
+  | `/auth/oidc-discovery`    | GET    | public (OIDC discovery document for the frontend client) |
   | `/api/calculate`          | POST   | protected + CSRF                    |
   | `/api/results/:id`        | GET    | protected                           |
   | `/api/history`            | GET    | protected                           |
