@@ -65,8 +65,11 @@ RAUTHY_ENC_KEY_ACTIVE=replace-me
 
 # Initial admin and test users. The test user (`user` role) and the admin test
 # user (`admin` role) are bootstrapped from users.json so the role matrix is
-# testable end to end; the bootstrap admin password is applied on the first
-# start of an empty database.
+# testable end to end. Rauthy applies users.json only to an empty database: an
+# existing database keeps its users and needs the Rauthy admin API for
+# changes. Passwords must satisfy Rauthy's password policy (default: at least
+# 14 characters plus the configured character classes). The bootstrap admin
+# password is applied on the first start of an empty database.
 RAUTHY_ADMIN_EMAIL=admin@localhost
 RAUTHY_ADMIN_PASSWORD=replace-me
 RAUTHY_TEST_USER_EMAIL=test@example.com
