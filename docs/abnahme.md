@@ -24,7 +24,7 @@ command is `scripts/acceptance.sh`.
 | `{{anzahl}}` | 4 | `docs/SPECS.md` §4 (`+`, `-`, `*`, `/`) |
 | `{{operationsliste}}` | Addition, Subtraction, Multiplication, Division | `docs/SPECS.md` §4, FR-001 to FR-004 |
 | `{{wertebereich}}` | Arbitrary-precision integers. The browser runs use fixed values (`2+3`, `7-4`, `6*7`, `6/2`); the Playwright suite has no random range and no seed. | `docs/SPECS.md` §1; `test/e2e/tests/calculator.spec.js:237-242` |
-| `{{einstiegspunkt}}` | `http://localhost:8090` | `podman-compose.yml:226`; `test/e2e/README.md:49` |
+| `{{einstiegspunkt}}` | `http://localhost:8120` | `podman-compose.yml:226`; `test/e2e/README.md:49` |
 | `{{komponentenkette}}` | Playwright → Phoenix LiveView (frontend) → `Frontend.BackendClient` → `Backend.Server` → `calc_*` nodes → PostgreSQL / Redis Stream → OTel collector | `docs/architecture.md` §4, §6, §7; `test/e2e/tests/calculator.spec.js` |
 | `{{externe Systeme}}` | OTel collector (`opentelemetry-collector-contrib:0.114.0`) | `podman-compose.yml:127-128`; `config/otel-collector.yaml` |
 | `{{weboberfläche}}` | Phoenix LiveView web UI (`Frontend.CalculatorLive`) | `apps/frontend/lib/frontend/live/calculator_live.ex` |

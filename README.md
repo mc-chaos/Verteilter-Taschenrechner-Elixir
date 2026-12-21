@@ -81,7 +81,7 @@ project `verteilter-taschenrechner-elixir`.
    `calc_add`, `calc_sub`, `calc_mul`, `calc_div`) run as releases in the stack
    (`podman-compose.yml`; their roles are described in
    [docs/architecture.md](docs/architecture.md)). The web UI is the only
-   host-published port and listens on loopback only: `127.0.0.1:8090` by
+   host-published port and listens on loopback only: `127.0.0.1:8120` by
    default, taken from `WEBUI_PORT` in the environment file.
 
 3. Apply the database migration:
