@@ -226,7 +226,7 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 
 | Service | Image | Networks | Notes |
 |---------|-------|----------|-------|
-| `frontend` | `localhost/vt-elixir-frontend:0.2.0` (built) | `edge_net`, `app_net` | Only published port `127.0.0.1:${WEBUI_PORT:-8120}:4000`; the project owns 8120-8129, WebUI on 8120, 8090 no longer used; hostname `frontend`; `RELEASE_NODE=frontend@frontend` |
+| `frontend` | `localhost/vt-elixir-frontend:0.2.0` (built) | `app_net` | No published port (M12): the `webui` TLS sidecar is the only host-facing service and proxies to `frontend:4000`; hostname `frontend`; `RELEASE_NODE=frontend@frontend` |
 | `backend` | `localhost/vt-elixir-backend:0.2.0` (built) | `core_net`, `app_net` | Hostname `backend`; `RELEASE_NODE=backend@backend`; waits for healthy `db` and `mq` and for the completed `migrate` service; `CALC_*_NODE` per operator |
 | `migrate` | `localhost/vt-elixir-backend:0.2.0` (built, entrypoint overridden) | `core_net` | One-shot: `eval` runs `Ecto.Migrator.run(repo, :up, all: true)`; `restart: "no"` |
 | `calc_add` | `localhost/vt-elixir-calc-add:0.2.0` (built) | `app_net` | Hostname `calc-add`; `RELEASE_NODE=calc_add@calc-add` |
@@ -236,13 +236,26 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 | `db` | `postgres:16-alpine` | `core_net` | Volume `pgdata` |
 | `mq` | `redis:7-alpine` | `core_net` | Persistence off (`--save "" --appendonly no`), no authentication (internal network only) |
 | `rauthy-init` | `postgres:16-alpine` (psql only) | `core_net` | One-shot: creates Rauthy's database role and database, renders the bootstrap JSON into a volume; `restart: "no"` |
-| `rauthy` | `ghcr.io/sebadob/rauthy:0.38.4` (digest pinned) | `core_net`, `app_net` | Identity provider; `HIQLITE=false` with PostgreSQL on `db`; `PUB_URL`/`RP_ORIGIN` follow `WEBUI_PORT`; not host-published |
+| `rauthy` | `ghcr.io/sebadob/rauthy:0.38.4` (digest pinned) | `core_net`, `app_net` | Identity provider; `HIQLITE=false` with PostgreSQL on `db`; `PUB_URL`/`RP_ORIGIN` follow `WEBUI_SCHEME` and `WEBUI_PORT`; not host-published |
+| `webui` | `localhost/vt-elixir-webui:0.2.0` (built) | `edge_net`, `app_net` | nginx TLS sidecar; only published port `127.0.0.1:${WEBUI_PORT:-8120}:8443`; terminates TLS and proxies to `frontend:4000`; leaf from step-ca, renewed in the background |
+| `step-ca` | `docker.io/smallstep/step-ca:0.28.1` | `app_net` | Internal certificate authority for the `webui` leaf; no host port; PKI created by `scripts/step-ca-init.sh` |
 | `otel-collector` | `opentelemetry-collector-contrib:0.114.0` | `app_net`, `core_net` | Config `config/otel-collector.yaml` |
 
 - **Networks:** `edge_net` is a host-facing bridge; `core_net` and `app_net`
   are internal. The frontend never sees the database or the queue. Rauthy is
   internal-only (`core_net` for PostgreSQL, `app_net` for the frontend); only
-  the web UI is host-published, on loopback.
+  the `webui` TLS sidecar is host-published, on loopback.
+- **TLS:** `webui` (nginx) terminates TLS on 8443 and is the only published
+  port (`127.0.0.1:${WEBUI_PORT:-8120}:8443`); Phoenix keeps plain HTTP on
+  4000 inside `app_net`. Leaves come from the internal `step-ca` (24 h profile,
+  1 h minimum) and are renewed in the background by the sidecar entrypoint,
+  which reloads nginx afterwards (`config/webui/nginx.conf`,
+  `podman-compose.yml`). `certs/root_ca.crt` is the exported dev trust anchor
+  from `scripts/step-ca-init.sh`; clients trust it explicitly and never
+  disable certificate checks. It is never shipped to production.
+  `WEBUI_SCHEME` (`http`/`https`) sets the public OIDC origin scheme; behind
+  the sidecar it is `https`. The Elixir project owns the port block 8120-8129
+  with the WebUI on 8120 (directive 2026-12-21); 8090 is no longer used.
 - **Distribution:** all application nodes share `RELEASE_COOKIE` and use
   short names (`RELEASE_DISTRIBUTION=sname`) resolved by compose DNS; the
   frontend targets the backend via `BACKEND_NODE`, the backend targets each
@@ -253,7 +266,7 @@ The M5 runtime topology is defined by `podman-compose.yml`:
   environment (`podman-compose` reads `.env`); the repository only carries
   placeholders in `config/env-template`. Defaults are in
   `config/runtime.exs`. The issuer and the exact redirect URI derive from
-  `PHX_HOST` and `WEBUI_PORT`, never from a literal port.
+  `WEBUI_SCHEME`, `PHX_HOST` and `WEBUI_PORT`, never from a literal port.
 - **Startup:** the one-shot `migrate` service runs the backend release with an
   `eval` entrypoint that applies all pending migrations
   (`Ecto.Migrator.with_repo/2`, `Ecto.Migrator.run(repo, :up, all: true)`);
