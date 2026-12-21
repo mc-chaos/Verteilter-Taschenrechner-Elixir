@@ -50,12 +50,16 @@ config :frontend, Frontend.Endpoint,
 
 # Rauthy is internal-only. The browser reaches it through the frontend proxy
 # on the public origin, so the issuer and the exact loopback redirect URI are
-# derived from WEBUI_PORT, never from a literal port.
-rauthy_origin = "http://localhost:#{webui_port}"
+# derived from WEBUI_SCHEME and WEBUI_PORT, never from literals. WEBUI_SCHEME
+# is https when the TLS sidecar serves the web UI and http for the plain
+# stack; RAUTHY_REDIRECT_URI still overrides the derived redirect URI.
+webui_scheme = System.get_env("WEBUI_SCHEME", "http")
+rauthy_origin = "#{webui_scheme}://localhost:#{webui_port}"
 
 rauthy_config =
   [
-    issuer_url: System.get_env("RAUTHY_ISSUER_URL", "http://#{phx_host}:#{webui_port}/auth/v1"),
+    issuer_url:
+      System.get_env("RAUTHY_ISSUER_URL", "#{webui_scheme}://#{phx_host}:#{webui_port}/auth/v1"),
     internal_url: System.get_env("RAUTHY_INTERNAL_URL", "http://rauthy:8080"),
     client_id: System.get_env("RAUTHY_CLIENT_ID", "vt-frontend"),
     redirect_uri: System.get_env("RAUTHY_REDIRECT_URI", "#{rauthy_origin}/auth/callback")
