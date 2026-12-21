@@ -119,7 +119,9 @@ OTEL_SERVICE_NAME=frontend
 STEP_CA_URL=
 # CA name used by the init script.
 STEP_CA_NAME=
-# Leaf certificate: subject name, SANs (comma separated) and lifetime.
+# Leaf certificate: subject name, SANs (comma separated) and the lifetime of
+# the one-shot issuance token (the CA caps it at 1h; the leaf itself gets the
+# CA profile's 24h and is renewed by the sidecar).
 TLS_CERT_NAME=
 TLS_CERT_SANS=
 TLS_CERT_TTL=
