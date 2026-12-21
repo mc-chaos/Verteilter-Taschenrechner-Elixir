@@ -1,5 +1,7 @@
 # PDR-0001: The calculator is anonymous
 
+> Superseded by [PDR-0005](PDR-0005-mandatory-authentication.md) (2026-12-21 directive).
+
 ## Date/Author
 
 - **Date:** 2026-12-18
