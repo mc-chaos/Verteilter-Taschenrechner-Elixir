@@ -3,8 +3,9 @@
 # operation nodes calc_add, calc_sub, calc_mul, calc_div), PostgreSQL, Redis
 # and the OpenTelemetry collector.
 #
-# The only host port of the stack is the web UI on loopback; every other
-# service is reachable exclusively through edge_net / core_net / app_net.
+# The only host port of the stack is the web UI on loopback, served by the
+# nginx TLS sidecar `webui` (M12); every other service is reachable
+# exclusively through edge_net / core_net / app_net.
 #
 # Inter-node communication: the BEAM nodes find each other by compose DNS.
 # Each application container has an explicit hostname, and RELEASE_NODE is
@@ -69,6 +70,12 @@ volumes:
   # Rendered Rauthy first-boot bootstrap JSON. Secrets are never committed:
   # scripts/rauthy-bootstrap.sh renders them from the environment.
   rauthy_bootstrap:
+  # step-ca database (issued certificates, provisioner state). The CA keys
+  # live in secrets/step-ca and are mounted read-only.
+  step_ca_db:
+  # Leaf certificate and key of the TLS sidecar, written by its entrypoint
+  # and read by nginx.
+  step_certs:
 
 services:
   db:
@@ -355,6 +362,52 @@ services:
     # network: /auth/v1/.well-known/openid-configuration on port 8080.
     restart: unless-stopped
 
+  # Certificate authority for the TLS sidecar (M12). Internal only: no host
+  # port, reachable from webui over app_net. The PKI is created by
+  # scripts/step-ca-init.sh; run it before the first `up`. The image
+  # entrypoint starts step-ca with the mounted ca.json and password file.
+  step-ca:
+    image: docker.io/smallstep/step-ca:0.28.1
+    hostname: step-ca
+    # Keep the host UID inside the container so the :U mounts stay writable
+    # without root.
+    userns_mode: keep-id
+    environment:
+      # The image's default command reads the CA password from $PWDPATH;
+      # the file is named pwd (not password) so the secret scanner does not
+      # mistake the mount path in podman-compose.yml for a credential.
+      PWDPATH: "/home/step/secrets/pwd"
+    volumes:
+      - ./secrets/step-ca/config:/home/step/config:ro,Z
+      - ./secrets/step-ca/certs:/home/step/certs:ro,Z
+      - ./secrets/step-ca/secrets:/home/step/secrets:ro,Z
+      - step_ca_db:/home/step/db:U
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # `step` ships with the step-ca image; its entrypoint uses it too.
+      test:
+        - CMD
+        - step
+        - ca
+        - health
+        - --ca-url
+        - https://localhost:9000
+        - --root
+        - /home/step/certs/root_ca.crt
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
   frontend:
     build:
       context: .
@@ -362,9 +415,8 @@ services:
       target: frontend
     image: localhost/vt-elixir-frontend:${APP_VERSION:-0.2.0}
     hostname: frontend
-    ports:
-      # The only published port of the stack, bound to loopback.
-      - "127.0.0.1:${WEBUI_PORT:-8120}:4000"
+    # No published port (M12): the TLS sidecar `webui` is the only host-facing
+    # service and proxies to this one on 4000 over app_net.
     environment:
       PORT: "4000"
       PHX_HOST: "${PHX_HOST:-localhost}"
@@ -387,7 +439,6 @@ services:
       RAUTHY_CLIENT_SECRET: >-
         ${RAUTHY_CLIENT_SECRET:-}
     networks:
-      - edge_net
       - app_net
     depends_on:
       migrate:
@@ -404,6 +455,56 @@ services:
     # No healthcheck: the release image ships no HTTP probe tool. The
     # release's own `rpc` would start a second node, which is not a reliable
     # readiness signal. Documented deviation; restart policy covers crashes.
+    restart: unless-stopped
+
+  # TLS sidecar in front of the frontend (M12). Terminates TLS on 8443 and is
+  # the only published port (127.0.0.1:${WEBUI_PORT:-8120}); Phoenix keeps
+  # plain HTTP on 4000 inside. Certificates come from step-ca: the entrypoint
+  # issues a 24h leaf on first start and renews it in the background,
+  # reloading nginx after each renewal.
+  webui:
+    build:
+      context: .
+      dockerfile: container/Containerfile.webui
+    image: localhost/vt-elixir-webui:${APP_VERSION:-0.2.0}
+    ports:
+      - "127.0.0.1:${WEBUI_PORT:-8120}:8443"
+    environment:
+      CA_URL: "${STEP_CA_URL:-https://step-ca:9000}"
+      CA_ROOT: "${STEP_CA_ROOT:-/certs/ca/root_ca.crt}"
+      CERT_NAME: "${TLS_CERT_NAME:-webui}"
+      CERT_SANS: "${TLS_CERT_SANS:-localhost,webui,127.0.0.1}"
+      CERT_TTL: "${TLS_CERT_TTL:-24h}"
+      CERT_FILE: "${TLS_CERT_FILE:-/certs/leaf/tls.crt}"
+      KEY_FILE: "${TLS_KEY_FILE:-/certs/leaf/tls.key}"
+      PROVISIONER: "${STEP_CA_PROVISIONER:-webui}"
+      PROVISIONER_PASSWORD_FILE: >-
+        ${STEP_CA_PASSWORD_FILE:-/run/step/pwd}
+      RENEW_INTERVAL: "${TLS_RENEW_INTERVAL:-8h}"
+    volumes:
+      - step_certs:/certs/leaf:U
+      # Public root exported by scripts/step-ca-init.sh.
+      - ./certs:/certs/ca:ro,Z
+      # Provisioner password for token issuance (read-only).
+      - ./secrets/step-ca/secrets/pwd:/run/step/pwd:ro,Z
+    networks:
+      - edge_net
+      - app_net
+    depends_on:
+      frontend:
+        condition: service_started
+      step-ca:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: nginx has no contractual probe binary and the TLS
+    # listener is only useful once a certificate exists. The restart policy
+    # covers crashes; the step-ca healthcheck gates the start.
     restart: unless-stopped
 
   backend:

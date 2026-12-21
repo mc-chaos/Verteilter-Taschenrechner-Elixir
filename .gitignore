@@ -27,6 +27,12 @@ CLAUDE.local.md
 .env.*
 !.env.example
 
+# TLS material (M12): CA and leaf certificates/keys are generated locally by
+# scripts/step-ca-init.sh and never committed. certs/ holds the exported
+# public root for tests.
+secrets/
+certs/
+
 # MegaLinter
 megalinter-reports/
 
