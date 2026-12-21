@@ -77,19 +77,23 @@ IFS="${old_ifs}"
 
 if [ ! -s "${CERT_FILE}" ] || [ ! -s "${KEY_FILE}" ]; then
   log "issuing ${CERT_NAME} from ${CA_URL}"
+  # step's CLI parser wants every flag before the positional subject.
   token="$(
-    step ca token "${CERT_NAME}" "$@" \
+    step ca token "$@" \
       --ca-url "${CA_URL}" \
       --root "${CA_ROOT}" \
       --provisioner "${PROVISIONER}" \
       --password-file "${PROVISIONER_PASSWORD_FILE}" \
-      --not-after "${cert_ttl}"
+      --not-after "${cert_ttl}" \
+      "${CERT_NAME}"
   )"
   # Use a temporary pair and rename, so nginx never sees a half-written file.
-  step ca certificate "${CERT_NAME}" "${CERT_FILE}.new" "${KEY_FILE}.new" \
+  # SANs come from the token (--san and --token are mutually exclusive).
+  step ca certificate \
     --token "${token}" \
     --ca-url "${CA_URL}" \
-    --root "${CA_ROOT}"
+    --root "${CA_ROOT}" \
+    "${CERT_NAME}" "${CERT_FILE}.new" "${KEY_FILE}.new"
   chmod 600 "${KEY_FILE}.new"
   mv "${CERT_FILE}.new" "${CERT_FILE}"
   mv "${KEY_FILE}.new" "${KEY_FILE}"
