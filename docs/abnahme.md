@@ -24,13 +24,13 @@ command is `scripts/acceptance.sh`.
 | `{{anzahl}}` | 4 | `docs/SPECS.md` §4 (`+`, `-`, `*`, `/`) |
 | `{{operationsliste}}` | Addition, Subtraction, Multiplication, Division | `docs/SPECS.md` §4, FR-001 to FR-004 |
 | `{{wertebereich}}` | Arbitrary-precision integers. The browser runs use fixed values (`2+3`, `7-4`, `6*7`, `6/2`); the Playwright suite has no random range and no seed. | `docs/SPECS.md` §1; `test/e2e/tests/calculator.spec.js:237-242` |
-| `{{einstiegspunkt}}` | `http://localhost:8120` | `podman-compose.yml:226`; `test/e2e/README.md:49` |
+| `{{einstiegspunkt}}` | `https://localhost:8120` | `podman-compose.yml` (`webui`: `127.0.0.1:${WEBUI_PORT:-8120}:8443`); `test/e2e/README.md:68` |
 | `{{komponentenkette}}` | Playwright → Phoenix LiveView (frontend) → `Frontend.BackendClient` → `Backend.Server` → `calc_*` nodes → PostgreSQL / Redis Stream → OTel collector | `docs/architecture.md` §4, §6, §7; `test/e2e/tests/calculator.spec.js` |
 | `{{externe Systeme}}` | OTel collector (`opentelemetry-collector-contrib:0.114.0`) | `podman-compose.yml:127-128`; `config/otel-collector.yaml` |
 | `{{weboberfläche}}` | Phoenix LiveView web UI (`Frontend.CalculatorLive`) | `apps/frontend/lib/frontend/live/calculator_live.ex` |
 | `{{html-tag}}` | `` `<meta name="trace-id" content="...">` `` | `apps/frontend/lib/frontend/layouts.ex:24`; `apps/frontend/lib/frontend/trace.ex:5-13` |
 | `{{health-endpunkte}}` | `GET /api/health` (frontend); collector `health_check` on `0.0.0.0:13133` (internal, not published) plus a compose healthcheck that validates the collector config; compose health checks for PostgreSQL (`pg_isready`) and Redis (`redis-cli ping`); the frontend and `calc_*` containers have no compose healthcheck | `config/otel-collector.yaml:55-58`; `podman-compose.yml:88-96,116-124,160-169,254`; `docs/SPECS.md` FR-013 |
-| `{{infrastruktur}}` | PostgreSQL 16, Redis 7, OTel collector 0.114.0, Phoenix web UI. This project has **no Nginx** and no separate reverse proxy. | `podman-compose.yml`; `docs/architecture.md` §7 |
+| `{{infrastruktur}}` | PostgreSQL 16, Redis 7, OTel collector 0.114.0, Phoenix web UI behind an nginx TLS sidecar (`webui`) with certificates from step-ca. There is no further reverse proxy. | `podman-compose.yml`; `docs/architecture.md` §7 |
 | `{{abnahmeszenario}}` | One calculation in the browser, a check of the persisted history row, a check of the EN/DE switch and a check of the trace. Concrete steps in [§8](#8-ab7--human-acceptance-checklist). | this document, §8 |
 | `{{zu prüfende Vorgabe}}` | The correlation ID of the calculation appears in exactly one trace in the collector sink, and the page trace ID is exported with its `frontend.request` span | `test/e2e/tests/calculator.spec.js:198-218` |
 | `{{werkzeug}}` | Browser plus `grep` on `.tmp/otel-sink/traces.jsonl`. No Otel-TUI is configured in this project. | `config/otel-collector.yaml:7-13` |
@@ -157,13 +157,15 @@ Rows a human cannot check by hand stay *pending*.
    podman-compose up -d
    ```
 
-   The web UI is the only host-published port, on loopback:
-   `http://localhost:8120` (`podman-compose.yml:367`). The Elixir project owns
-   the port block 8120-8129 with the WebUI on 8120 (directive 2026-12-21);
-   8090 is no longer used.
+   The web UI is the only host-published port, on loopback and behind the
+   nginx TLS sidecar: `https://localhost:8120` (`podman-compose.yml`, `webui`
+   service, `127.0.0.1:${WEBUI_PORT:-8120}:8443`). Browser and `curl` must trust
+   the project root CA `certs/root_ca.crt`; never disable certificate checks.
+   The Elixir project owns the port block 8120-8129 with the WebUI on 8120
+   (directive 2026-12-21); 8090 is no longer used.
 3. Wait until the web node answers (command C2 below). If the stack runs from a
    different checkout than this document, use that checkout for the sink path
-   in C9 (`test/e2e/README.md:56-63`).
+   in C9 (`test/e2e/README.md:77-84`).
 4. The commands below use the compose container names
    `verteilter-taschenrechner-elixir_db_1` and
    `verteilter-taschenrechner-elixir_mq_1`. If `podman-compose` chose other
@@ -177,23 +179,23 @@ Rows a human cannot check by hand stay *pending*.
 ### 8.2 Command reference
 
 ```bash
-# C1  UI: open in a browser
-http://localhost:8120
+# C1  UI: open in a browser (trust certs/root_ca.crt, see 8.1)
+https://localhost:8120
 
 # C2  Health of the web node
-curl -fsS http://localhost:8120/api/health
+curl --cacert certs/root_ca.crt -fsS https://localhost:8120/api/health
 
 # C3  Submit a calculation; copy the returned id
-curl -sS http://localhost:8120/api/calculate \
+curl --cacert certs/root_ca.crt -sS https://localhost:8120/api/calculate \
   -H 'content-type: application/json' \
   -d '{"left":"2","right":"3","operator":"+"}'
 
 # C4  Fetch one result by id
-curl -sS http://localhost:8120/api/results/<id>
+curl --cacert certs/root_ca.crt -sS https://localhost:8120/api/results/<id>
 
 # C5  Fetch the history (optionally excluding one id)
-curl -sS http://localhost:8120/api/history
-curl -sS 'http://localhost:8120/api/history?id=ID'
+curl --cacert certs/root_ca.crt -sS https://localhost:8120/api/history
+curl --cacert certs/root_ca.crt -sS 'https://localhost:8120/api/history?id=ID'
 
 # C6  Newest persisted row (the history is this table, there is no UI list)
 podman exec verteilter-taschenrechner-elixir_db_1 psql -U calculator \
@@ -228,7 +230,7 @@ podman-compose restart db backend frontend
 
 ### 8.3 FR checklist
 
-The UI is `http://localhost:8120` (C1). Fill the last column for every row.
+The UI is `https://localhost:8120` (C1). Fill the last column for every row.
 
 | FR | What to do | Expected | Passed / finding |
 | --- | --- | --- | --- |
@@ -249,7 +251,7 @@ The UI is `http://localhost:8120` (C1). Fill the last column for every row.
 | FR-015 | See [§8.5](#85-not-checkable-by-a-human) | Not practical by hand (needs 128 pending jobs). Covered by `api_controller_acceptance_test.exs:83`. | pending (not checkable by hand) |
 | FR-016 | Run C8, calculate once, then run C8 and C6 again | The stream length increased by one and the newest row is `completed` with a result. That both entries exist is checkable; the order (row before publish) is not observable afterwards. The order is covered automatically: `apps/frontend/test/frontend/calculator_live_test.exs:72-77`. | passed (human run, no findings reported) |
 | FR-017 | Calculate, note the id, run C10, wait for C2, then C5 and C6 | The row with the noted id is still returned after the restart. | passed (human run, no findings reported) |
-| FR-018 | UI: click *Deutsch*, then *English*; also open `http://localhost:8120/?lang=de` in a new tab | The page's `lang` attribute switches `en`↔`de`, labels become *Linker Operand* / *Rechter Operand* / *Berechnen* / *Ergebnis*, the choice persists for the session, default is English | passed (human run, no findings reported) |
+| FR-018 | UI: click *Deutsch*, then *English*; also open `https://localhost:8120/?lang=de` in a new tab | The page's `lang` attribute switches `en`↔`de`, labels become *Linker Operand* / *Rechter Operand* / *Berechnen* / *Ergebnis*, the choice persists for the session, default is English | passed (human run, no findings reported) |
 
 ### 8.4 Error cases and their FRs
 
