@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package calculator.v1;
+
+// Shared contract between the backend client and the calculator servers.
+//
+// Operands and results are decimal strings on purpose: the validation module
+// accepts integers of up to 100 digits, which exceeds the 64-bit range of
+// the protobuf integer types.
+service Calculator {
+  rpc Calculate(CalculateRequest) returns (CalculateResponse);
+}
+
+message CalculateRequest {
+  string left = 1;
+  string right = 2;
+  string operator = 3;
+}
+
+message CalculateResponse {
+  string result = 1;
+}
