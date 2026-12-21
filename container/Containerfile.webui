@@ -1,0 +1,23 @@
+# TLS sidecar image for the web UI (M12).
+#
+# nginx terminates TLS in front of the Phoenix frontend, but it also has to
+# issue and renew its certificate from step-ca. The nginx image ships no
+# step CLI, so the CLI is copied from the pinned step-ca image.
+#
+# Base images are pinned by exact version; the nginx patch level is part of
+# the tag (1.27.5), never `latest`.
+
+FROM docker.io/library/nginx:1.27.5-alpine
+
+COPY --from=docker.io/smallstep/step-ca:0.28.1 /usr/local/bin/step /usr/local/bin/step
+
+COPY config/webui/nginx.conf /etc/nginx/nginx.conf
+COPY config/webui/entrypoint.sh /entrypoint.sh
+
+RUN chmod 0755 /entrypoint.sh
+
+# Never run as root: the nginx user (101) owns the worker, the cert volume is
+# mounted with :U and 8443 is unprivileged.
+USER 101:101
+
+ENTRYPOINT ["/bin/sh", "/entrypoint.sh"]
