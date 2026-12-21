@@ -19,13 +19,18 @@ defmodule CalcMul.MixProject do
   # Run "mix help compile.app" to learn about applications.
   def application do
     [
-      extra_applications: [:logger]
+      extra_applications: [:logger],
+      mod: {CalcMul.Application, []}
     ]
   end
 
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
+      {:calc_proto, in_umbrella: true},
+      {:grpc, "~> 1.1"},
+      {:grpc_server, "~> 1.1"},
+      {:protobuf, "~> 0.17.1"},
       {:stream_data, "~> 1.1", only: :test},
       {:opentelemetry_api, "~> 1.4"},
       {:opentelemetry, "~> 1.7"},
