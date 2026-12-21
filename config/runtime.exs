@@ -39,10 +39,10 @@ config :backend, :redis,
 # host-published port of the stack). The endpoint URL uses WEBUI_PORT so the
 # public URL and every derived redirect follow one variable.
 phx_host = System.get_env("PHX_HOST", "localhost")
-webui_port = String.to_integer(System.get_env("WEBUI_PORT", "8090"))
+webui_port = String.to_integer(System.get_env("WEBUI_PORT", "8120"))
 
 config :frontend, Frontend.Endpoint,
-  http: [port: String.to_integer(System.get_env("PORT", "8090"))],
+  http: [port: String.to_integer(System.get_env("PORT", "8120"))],
   url: [host: phx_host, port: webui_port],
   server: true
 
