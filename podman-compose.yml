@@ -267,6 +267,7 @@ services:
       RAUTHY_DATABASE_PASSWORD: "${RAUTHY_DATABASE_PASSWORD:-replace-me}"
       RAUTHY_DATABASE_NAME: "${RAUTHY_DATABASE_NAME:-rauthy}"
       WEBUI_PORT: "${WEBUI_PORT:-8120}"
+      WEBUI_SCHEME: "${WEBUI_SCHEME:-http}"
       RAUTHY_CLIENT_ID: "${RAUTHY_CLIENT_ID:-vt-frontend}"
       RAUTHY_CLIENT_SECRET: "${RAUTHY_CLIENT_SECRET:-replace-me}"
       RAUTHY_REDIRECT_URI: "${RAUTHY_REDIRECT_URI:-}"
@@ -314,7 +315,7 @@ services:
       LISTEN_ADDRESS: "0.0.0.0"
       LISTEN_PORT_HTTP: "8080"
       RP_ID: "localhost"
-      RP_ORIGIN: "http://localhost:${WEBUI_PORT:-8120}"
+      RP_ORIGIN: "${WEBUI_SCHEME:-http}://localhost:${WEBUI_PORT:-8120}"
       ENC_KEYS: "${RAUTHY_ENC_KEYS:-replace-me}"
       ENC_KEY_ACTIVE: "${RAUTHY_ENC_KEY_ACTIVE:-replace-me}"
       BOOTSTRAP_ADMIN_EMAIL: "${RAUTHY_ADMIN_EMAIL:-admin@localhost}"
@@ -389,6 +390,11 @@ services:
       - /tmp
     cap_drop:
       - ALL
+    # The pinned step-ca binary carries cap_net_bind_service in its file
+    # capabilities; without it exec fails with EPERM. The CA listens on
+    # 9000, so the capability grants no real right.
+    cap_add:
+      - NET_BIND_SERVICE
     security_opt:
       - no-new-privileges:true
     healthcheck:
@@ -433,7 +439,8 @@ services:
       # the public web UI origin; /auth/v1 is forwarded to the internal Rauthy
       # service. The client secret has no default: an unset value leaves the
       # callback unconfigured instead of embedding a secret here.
-      RAUTHY_ISSUER_URL: "${RAUTHY_ISSUER_URL:-http://localhost:${WEBUI_PORT:-8120}/auth/v1}"
+      RAUTHY_ISSUER_URL: >-
+        ${RAUTHY_ISSUER_URL:-${WEBUI_SCHEME:-http}://localhost:${WEBUI_PORT:-8120}/auth/v1}
       RAUTHY_INTERNAL_URL: "${RAUTHY_INTERNAL_URL:-http://rauthy:8080}"
       RAUTHY_CLIENT_ID: "${RAUTHY_CLIENT_ID:-vt-frontend}"
       RAUTHY_CLIENT_SECRET: >-

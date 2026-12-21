@@ -44,11 +44,16 @@ safe() {
 [ -n "${RAUTHY_CLIENT_SECRET:-}" ] || die "RAUTHY_CLIENT_SECRET is required"
 
 webui_port="${WEBUI_PORT:-8120}"
+webui_scheme="${WEBUI_SCHEME:-http}"
 case "${webui_port}" in
 *[!0-9]*) die "WEBUI_PORT must be numeric" ;;
 esac
+case "${webui_scheme}" in
+http | https) ;;
+*) die "WEBUI_SCHEME must be http or https" ;;
+esac
 
-origin="http://localhost:${webui_port}"
+origin="${webui_scheme}://localhost:${webui_port}"
 redirect_uri="${RAUTHY_REDIRECT_URI:-${origin}/auth/callback}"
 case "${redirect_uri}" in
 "${origin}"/*) ;;
