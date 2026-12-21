@@ -28,7 +28,7 @@ REDIS_PORT=6379
 # loopback by podman-compose; PORT is the port the frontend listens on inside
 # its container (4000, fixed by the compose port mapping).
 PHX_HOST=localhost
-WEBUI_PORT=8090
+WEBUI_PORT=8120
 PORT=4000
 
 # Frontend session secret and LiveView signing salt. Without a value the
@@ -46,8 +46,8 @@ LIVE_VIEW_SIGNING_SALT=replace-me
 RAUTHY_CLIENT_ID=vt-frontend
 RAUTHY_CLIENT_SECRET=replace-me
 RAUTHY_INTERNAL_URL=http://rauthy:8080
-# RAUTHY_REDIRECT_URI=http://localhost:8090/auth/callback
-# RAUTHY_ISSUER_URL=http://localhost:8090/auth/v1
+# RAUTHY_REDIRECT_URI=http://localhost:8120/auth/callback
+# RAUTHY_ISSUER_URL=http://localhost:8120/auth/v1
 
 # Rauthy's own PostgreSQL database on the existing db service.
 RAUTHY_DATABASE_USER=rauthy
