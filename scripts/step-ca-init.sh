@@ -66,8 +66,8 @@ if [ ! -s "${config_file}" ]; then
     step ca init \
     --deployment-type standalone \
     --name "${ca_name}" \
+    --dns step-ca \
     --dns localhost \
-    --dns webui \
     --address ":9000" \
     --provisioner "${provisioner}" \
     --password-file /home/step/secrets/pwd \
