@@ -5,7 +5,8 @@
 # shell but no jq). Rauthy reads the files from BOOTSTRAP_DIR on start:
 #   roles.json    admin/user roles (reconciled on every start)
 #   users.json    test user (`user`) and admin test user (`admin`), passwords
-#                 from the environment (empty DB only)
+#                 from the environment. Rauthy applies it only to an empty
+#                 database; an existing database needs the Rauthy admin API.
 #   clients.json  confidential frontend client (reconciled on every start)
 #
 # The bootstrap API key is not a file: Rauthy's legacy BOOTSTRAP_API_KEY
