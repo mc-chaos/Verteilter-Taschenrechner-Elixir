@@ -9,8 +9,12 @@ const environment = process["env"];
  * Playwright configuration for the M1 acceptance test.
  *
  * The test runs against the compose stack: the web UI is the only published
- * port (loopback, WEBUI_PORT, default 8120). Override the target with
- * E2E_BASE_URL.
+ * port (loopback, WEBUI_PORT, default 8120) and answers over TLS. Override
+ * the target with E2E_BASE_URL.
+ *
+ * The stack's certificate is signed by the project's own root CA, so the run
+ * trusts it explicitly instead of disabling certificate checks:
+ * NODE_EXTRA_CA_CERTS=certs/root_ca.crt (see README.md).
  */
 module.exports = defineConfig({
   testDir: "./tests",
@@ -20,7 +24,7 @@ module.exports = defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: environment.E2E_BASE_URL || "http://localhost:8120",
+    baseURL: environment.E2E_BASE_URL || "https://localhost:8120",
     trace: "retain-on-failure",
   },
   projects: [

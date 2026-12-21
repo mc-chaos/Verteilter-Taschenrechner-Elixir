@@ -5,7 +5,9 @@ Documentation     Auth flows of the web UI and the per-user history.
 ...               without login, logout, a second user after logout and the
 ...               separation of the history per user. The stack must run on
 ...               ${BASE_URL} and the Rauthy users must be provisioned.
-...               Run: uv run robot --outputdir /tmp/opencode/robot-auth test/robot
+...               Run: uv run robot --variable BASE_URL:https://localhost:8120
+...               --variable CERT:<path to root_ca.crt>
+...               --outputdir /tmp/opencode/robot-auth test/robot
 ...               Credentials: sourced from the environment, never from this file.
 Resource          resources/common.resource
 Suite Setup       Open Browser For Suite
