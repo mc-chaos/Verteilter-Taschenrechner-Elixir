@@ -16,7 +16,10 @@
     live: 2,
     add: 1,
     add: 2,
-    add: 3
+    add: 3,
+    field: 2,
+    field: 3,
+    rpc: 3
   ],
   inputs: [
     "mix.exs",
