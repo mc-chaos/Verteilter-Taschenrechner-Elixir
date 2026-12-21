@@ -2,9 +2,10 @@
 # entrypoint.sh - issue and renew the TLS leaf for the nginx sidecar, then
 # run nginx in the foreground.
 #
-# Runs as the nginx user (101) inside nginx:alpine. The step CLI is copied
-# into the image from the step-ca image by container/Containerfile.webui
-# because the nginx image does not ship it.
+# Runs unprivileged: as the nginx user (101) by default, or as the host UID
+# when podman is started with --userns=keep-id (see podman-compose.yml). The
+# step CLI is copied into the image from the step-ca image by
+# container/Containerfile.webui because the nginx image does not ship it.
 #
 # Flow:
 #   1. write a minimal step defaults file under /tmp (STEPPATH),
@@ -60,17 +61,17 @@ while ! step ca health --ca-url "${CA_URL}" --root "${CA_ROOT}" >/dev/null 2>&1;
   sleep "${wait_delay}"
 done
 
-# Build the SAN flags without unquoted expansion: DNS names go to --san,
-# IPv4 literals to --ip.
+# Build the SAN flags without unquoted expansion. `step ca token` knows only
+# --san (dns|ip|email|uri); an IP literal is detected as an IP SAN there.
+# `step ca certificate --san` and --token are mutually exclusive, so the
+# certificate request takes its SANs from the token.
 set --
 old_ifs="${IFS}"
 IFS=','
 for san in ${CERT_SANS}; do
-  case "${san}" in
-  '') ;;
-  *[!0-9.]*) set -- "$@" --san "${san}" ;;
-  *) set -- "$@" --ip "${san}" ;;
-  esac
+  if [ -n "${san}" ]; then
+    set -- "$@" --san "${san}"
+  fi
 done
 IFS="${old_ifs}"
 

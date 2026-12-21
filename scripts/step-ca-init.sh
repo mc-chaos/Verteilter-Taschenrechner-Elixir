@@ -44,8 +44,15 @@ command -v openssl >/dev/null 2>&1 || die "openssl is required"
 command -v python3 >/dev/null 2>&1 || die "python3 is required"
 
 umask 077
-mkdir -p "${ca_dir}/config" "${ca_dir}/certs" "${ca_dir}/secrets" "${public_dir}"
+mkdir -p "${ca_dir}/config" "${ca_dir}/certs" "${ca_dir}/secrets"
 chmod 700 "${ca_dir}"
+
+# The public root is mounted into the TLS sidecar, which runs as the nginx
+# user (101) and not as the host user: its directory must be traversable and
+# the file readable, independently of the umask above.
+umask 022
+mkdir -p "${public_dir}"
+chmod 755 "${public_dir}"
 
 # 1. Password for the CA key and the JWK provisioner. Generated once.
 if [ ! -s "${password_file}" ]; then
@@ -77,9 +84,11 @@ if [ ! -s "${config_file}" ]; then
 fi
 
 # 3. Enforce the leaf profile: 24h lifetime, 1h minimum. step ca init does not
-#    expose these durations, so the config is patched deterministically. The
-#    JWK provisioner gets the same bounds in options.x509; the authority-level
-#    claims are the fallback for clients that send no duration.
+#    expose these durations, so the config is patched deterministically.
+#    step-ca reads the provisioners from authority.provisioners (there is no
+#    top-level key); the JWK provisioner gets the same bounds in options.x509,
+#    the schema written by `step ca provisioner add --x509-*-dur`. The legacy
+#    claims key is kept for older CA versions.
 python3 - "${config_file}" <<'PY'
 import json
 import sys
@@ -93,10 +102,12 @@ claims = {
     "defaultTLSCertDuration": "24h",
     "maxTLSCertDuration": "24h",
 }
-ca.setdefault("authority", {}).setdefault("claims", {}).update(claims)
-for provisioner in ca.get("provisioners", []):
+authority = ca.setdefault("authority", {})
+authority.setdefault("claims", {}).update(claims)
+for provisioner in authority.get("provisioners", []):
     if provisioner.get("type") == "JWK":
         provisioner.setdefault("options", {}).setdefault("x509", {}).update(claims)
+        provisioner.setdefault("claims", {}).update(claims)
 
 rendered = json.dumps(ca, indent=2) + "\n"
 with open(path, encoding="utf-8") as handle:

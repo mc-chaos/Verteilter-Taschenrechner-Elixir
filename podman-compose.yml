@@ -474,6 +474,11 @@ services:
       context: .
       dockerfile: container/Containerfile.webui
     image: localhost/vt-elixir-webui:${APP_VERSION:-0.2.0}
+    # Keep the host UID inside the container: the secret mount is mode 600
+    # and the cert volume is :U, both owned by the host user. Without it the
+    # container user cannot read them, and loosening the modes would expose
+    # the CA password on the host.
+    userns_mode: keep-id
     ports:
       - "127.0.0.1:${WEBUI_PORT:-8120}:8443"
     environment:
