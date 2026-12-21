@@ -27,6 +27,7 @@ defmodule Frontend.Application do
 
     config =
       config
+      |> put_new_url_scheme()
       |> Keyword.put_new(:pubsub_server, Frontend.PubSub)
       |> Keyword.put_new(:live_view, signing_salt: signing_salt())
       |> Keyword.put_new(:session_signing_salt, session_signing_salt())
@@ -36,6 +37,21 @@ defmodule Frontend.Application do
       |> disable_listener_in_test()
 
     Application.put_env(:frontend, Frontend.Endpoint, config)
+  end
+
+  # The public URL scheme defaults to https: TLS terminates in the nginx
+  # sidecar and the browser speaks https. WEBUI_SCHEME keeps it configurable;
+  # http restores plain-HTTP development. An explicitly configured scheme
+  # always wins.
+  defp put_new_url_scheme(config) do
+    url = Keyword.get(config, :url) || []
+
+    if Keyword.has_key?(url, :scheme) do
+      config
+    else
+      scheme = System.get_env("WEBUI_SCHEME", "https")
+      Keyword.put(config, :url, Keyword.put(url, :scheme, scheme))
+    end
   end
 
   defp disable_listener_in_test(config) do

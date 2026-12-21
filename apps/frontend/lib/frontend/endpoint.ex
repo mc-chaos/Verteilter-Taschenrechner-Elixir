@@ -91,6 +91,14 @@ defmodule Frontend.Endpoint do
 
   plug Plug.MethodOverride
   plug Plug.Head
+
+  # TLS terminates in the nginx sidecar, which forwards plain HTTP with
+  # X-Forwarded-Proto/Host/Port. Rewrite the connection from those headers
+  # before the session and the router see it, so redirects and Secure
+  # cookies follow the browser's https origin. The sidecar must strip
+  # client-supplied X-Forwarded-* headers.
+  plug Plug.RewriteOn, [:x_forwarded_proto, :x_forwarded_host, :x_forwarded_port]
+
   plug :load_session
   plug Frontend.Router
 
