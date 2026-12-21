@@ -31,7 +31,10 @@ set -eu
 : "${PROVISIONER:?PROVISIONER is required}"
 : "${PROVISIONER_PASSWORD_FILE:?PROVISIONER_PASSWORD_FILE is required}"
 
-cert_ttl="${CERT_TTL:-24h}"
+# The CA caps one-time-token validity at 1h even though the issued leaf is
+# valid for 24h (CA profile) and renewed by the daemon below. The token is
+# consumed immediately, so it only has to outlive the issuance request.
+cert_ttl="${CERT_TTL:-55m}"
 renew_interval="${RENEW_INTERVAL:-8h}"
 wait_retries="${CA_WAIT_RETRIES:-60}"
 wait_delay="${CA_WAIT_DELAY:-2}"

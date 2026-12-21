@@ -486,7 +486,7 @@ services:
       CA_ROOT: "${STEP_CA_ROOT:-/certs/ca/root_ca.crt}"
       CERT_NAME: "${TLS_CERT_NAME:-webui}"
       CERT_SANS: "${TLS_CERT_SANS:-localhost,webui,127.0.0.1}"
-      CERT_TTL: "${TLS_CERT_TTL:-24h}"
+      CERT_TTL: "${TLS_CERT_TTL:-55m}"
       CERT_FILE: "${TLS_CERT_FILE:-/certs/leaf/tls.crt}"
       KEY_FILE: "${TLS_KEY_FILE:-/certs/leaf/tls.key}"
       PROVISIONER: "${STEP_CA_PROVISIONER:-webui}"
