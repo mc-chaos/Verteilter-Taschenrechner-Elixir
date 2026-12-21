@@ -24,6 +24,11 @@ readme = "README.md"
 license = { text = "MIT" }
 # Das Projekt passt die unterstützte Python-Version an seine Umgebung an.
 requires-python = ">=3.11"
+dependencies = [
+    "robotframework>=7.5.1",
+    "robotframework-browser>=21.1.0",
+    "robotframework-requests>=0.9.7",
+]
 
 [tool.ruff]
 line-length = 88
@@ -57,3 +62,8 @@ version_provider = "pep621"
 tag_format = "v$version"
 update_changelog_on_bump = false
 annotated_tag = false
+
+[dependency-groups]
+dev = [
+    "robotcode[all]>=2.9.0",
+]
