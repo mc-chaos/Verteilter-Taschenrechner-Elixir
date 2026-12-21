@@ -13,6 +13,9 @@
 
 `accepted`
 
+The internal distribution transport is superseded by
+[ADR-0011](ADR-0011-grpc-replaces-erlang-distribution.md).
+
 ## Context
 
 The Distributed Calculator is an Elixir learning project that should show a

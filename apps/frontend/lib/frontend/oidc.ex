@@ -227,9 +227,10 @@ defmodule Frontend.Oidc do
 
   defp public_origin do
     url = Application.get_env(:frontend, Frontend.Endpoint, [])[:url] || []
+    scheme = url |> Keyword.get(:scheme, "http") |> to_string()
     host = Keyword.get(url, :host, "localhost")
     port = Keyword.fetch!(url, :port)
-    "http://#{host}:#{port}"
+    "#{scheme}://#{host}:#{port}"
   end
 
   defp rauthy, do: Application.get_env(:frontend, :rauthy, [])

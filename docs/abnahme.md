@@ -158,7 +158,9 @@ Rows a human cannot check by hand stay *pending*.
    ```
 
    The web UI is the only host-published port, on loopback:
-   `http://localhost:8090` (`podman-compose.yml:232`).
+   `http://localhost:8120` (`podman-compose.yml:367`). The Elixir project owns
+   the port block 8120-8129 with the WebUI on 8120 (directive 2026-12-21);
+   8090 is no longer used.
 3. Wait until the web node answers (command C2 below). If the stack runs from a
    different checkout than this document, use that checkout for the sink path
    in C9 (`test/e2e/README.md:56-63`).
@@ -176,22 +178,22 @@ Rows a human cannot check by hand stay *pending*.
 
 ```bash
 # C1  UI: open in a browser
-http://localhost:8090
+http://localhost:8120
 
 # C2  Health of the web node
-curl -fsS http://localhost:8090/api/health
+curl -fsS http://localhost:8120/api/health
 
 # C3  Submit a calculation; copy the returned id
-curl -sS http://localhost:8090/api/calculate \
+curl -sS http://localhost:8120/api/calculate \
   -H 'content-type: application/json' \
   -d '{"left":"2","right":"3","operator":"+"}'
 
 # C4  Fetch one result by id
-curl -sS http://localhost:8090/api/results/<id>
+curl -sS http://localhost:8120/api/results/<id>
 
 # C5  Fetch the history (optionally excluding one id)
-curl -sS http://localhost:8090/api/history
-curl -sS 'http://localhost:8090/api/history?id=ID'
+curl -sS http://localhost:8120/api/history
+curl -sS 'http://localhost:8120/api/history?id=ID'
 
 # C6  Newest persisted row (the history is this table, there is no UI list)
 podman exec verteilter-taschenrechner-elixir_db_1 psql -U calculator \
@@ -226,7 +228,7 @@ podman-compose restart db backend frontend
 
 ### 8.3 FR checklist
 
-The UI is `http://localhost:8090` (C1). Fill the last column for every row.
+The UI is `http://localhost:8120` (C1). Fill the last column for every row.
 
 | FR | What to do | Expected | Passed / finding |
 | --- | --- | --- | --- |
@@ -247,7 +249,7 @@ The UI is `http://localhost:8090` (C1). Fill the last column for every row.
 | FR-015 | See [§8.5](#85-not-checkable-by-a-human) | Not practical by hand (needs 128 pending jobs). Covered by `api_controller_acceptance_test.exs:83`. | pending (not checkable by hand) |
 | FR-016 | Run C8, calculate once, then run C8 and C6 again | The stream length increased by one and the newest row is `completed` with a result. That both entries exist is checkable; the order (row before publish) is not observable afterwards. The order is covered automatically: `apps/frontend/test/frontend/calculator_live_test.exs:72-77`. | passed (human run, no findings reported) |
 | FR-017 | Calculate, note the id, run C10, wait for C2, then C5 and C6 | The row with the noted id is still returned after the restart. | passed (human run, no findings reported) |
-| FR-018 | UI: click *Deutsch*, then *English*; also open `http://localhost:8090/?lang=de` in a new tab | The page's `lang` attribute switches `en`↔`de`, labels become *Linker Operand* / *Rechter Operand* / *Berechnen* / *Ergebnis*, the choice persists for the session, default is English | passed (human run, no findings reported) |
+| FR-018 | UI: click *Deutsch*, then *English*; also open `http://localhost:8120/?lang=de` in a new tab | The page's `lang` attribute switches `en`↔`de`, labels become *Linker Operand* / *Rechter Operand* / *Berechnen* / *Ergebnis*, the choice persists for the session, default is English | passed (human run, no findings reported) |
 
 ### 8.4 Error cases and their FRs
 

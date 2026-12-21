@@ -97,6 +97,7 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 | [ADR-0008](ADR-0008-frontend-reads-postgresql-via-backend.md) | Results and history are read from PostgreSQL through the backend | `accepted` |
 | [ADR-0009](ADR-0009-keep-synchronous-rpc-result-delivery.md) | Keep the synchronous RPC result delivery | `accepted` |
 | [ADR-0010](ADR-0010-rauthy-integration-for-m11.md) | Rauthy integration for M11 authentication | `accepted` |
+| [ADR-0011](ADR-0011-grpc-replaces-erlang-distribution.md) | gRPC replaces the Erlang distribution for internal service communication | `accepted` |
 
 ## Prozess
 

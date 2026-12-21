@@ -104,3 +104,30 @@ CALC_DIV_NODE=calc_div@calc-div
 OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
 # Optional: overrides the service name (defaults to the release name)
 OTEL_SERVICE_NAME=frontend
+
+# --- TLS (M12) -------------------------------------------------------------
+# The web UI is served over TLS by the nginx sidecar `webui`; Phoenix stays
+# plain HTTP on 4000 inside the stack. step-ca issues the leaf certificate.
+# Create the CA once with scripts/step-ca-init.sh; secrets/ and certs/ are
+# gitignored. Empty values are intentional: podman-compose.yml supplies the
+# defaults.
+# Public CA URL as seen from the containers (the CA certificate also names
+# localhost for host access).
+STEP_CA_URL=
+# CA name used by the init script.
+STEP_CA_NAME=
+# Leaf certificate: subject name, SANs (comma separated) and lifetime.
+TLS_CERT_NAME=
+TLS_CERT_SANS=
+TLS_CERT_TTL=
+# Renew when this much lifetime is left; nginx reloads after each renewal.
+TLS_RENEW_INTERVAL=
+# step provisioner and the password file it is read from.
+STEP_CA_PROVISIONER=
+STEP_CA_PASSWORD_FILE=
+# Paths of the CA root and of the issued leaf inside the sidecar.
+STEP_CA_ROOT=
+TLS_CERT_FILE=
+TLS_KEY_FILE=
+# Pinned image for the CA (the sidecar is built from an nginx base).
+STEP_CA_IMAGE=
