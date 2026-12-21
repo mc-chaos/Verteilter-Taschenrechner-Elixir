@@ -426,6 +426,9 @@ services:
     environment:
       PORT: "4000"
       PHX_HOST: "${PHX_HOST:-localhost}"
+      # Public scheme of the web UI: https behind the TLS sidecar, http for
+      # the plain stack. runtime.exs derives the OIDC origin from it.
+      WEBUI_SCHEME: "${WEBUI_SCHEME:-http}"
       SECRET_KEY_BASE: "${SECRET_KEY_BASE:-replace-me}"
       LIVE_VIEW_SIGNING_SALT: "${LIVE_VIEW_SIGNING_SALT:-replace-me}"
       BACKEND_NODE: "${BACKEND_NODE:-backend@backend}"
