@@ -3,7 +3,7 @@ defmodule Frontend.EndpointOriginTest do
 
   alias Frontend.Endpoint
 
-  @ui_port 8090
+  @ui_port 8120
   @configured_host "ui.example.test"
 
   setup do

@@ -13,7 +13,7 @@ one row.
   podman-compose up -d
   ```
 
-  The stack publishes only the web UI (`127.0.0.1:${WEBUI_PORT:-8090}`).
+  The stack publishes only the web UI (`127.0.0.1:${WEBUI_PORT:-8120}`).
   The acceptance command needs the stack, the published UI port and the
   PostgreSQL container of the stack.
 - Node.js (LTS) is available.
@@ -46,7 +46,7 @@ non-zero on any failure.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `E2E_BASE_URL` | `http://localhost:8090` | Web UI under test |
+| `E2E_BASE_URL` | `http://localhost:8120` | Web UI under test |
 | `RAUTHY_TEST_USER_EMAIL` | `test@example.com` | Bootstrapped test user |
 | `RAUTHY_TEST_USER_PASSWORD` | — (required) | Password of the test user, from the environment; never in the source |
 | `E2E_DB_CONTAINER` | `verteilter-taschenrechner-elixir_db_1` | PostgreSQL container of the stack |
