@@ -169,11 +169,35 @@ The redirect URI is matched **exactly, including the port**, and is derived
 from the configured port variable, never hardcoded:
 
 - `Frontend.Oidc.redirect_uri/0` returns
-  `http://<PHX_HOST>:<WEBUI_PORT>/auth/callback` (overridable with
+  `<WEBUI_SCHEME>://<PHX_HOST>:<WEBUI_PORT>/auth/callback` (overridable with
   `RAUTHY_REDIRECT_URI`); the port comes from the endpoint URL, which follows
-  `WEBUI_PORT`.
+  `WEBUI_PORT`, and the scheme follows `WEBUI_SCHEME`.
 - Rauthy's public origin (`PUB_URL`, `RP_ORIGIN`) and the issuer
-  (`http://<PHX_HOST>:<WEBUI_PORT>/auth/v1`) follow the same variable.
+  (`<WEBUI_SCHEME>://<PHX_HOST>:<WEBUI_PORT>/auth/v1`) follow the same
+  variables.
 - `scripts/rauthy-bootstrap.sh` refuses a redirect URI that does not start with
-  `http://localhost:<WEBUI_PORT>`.
-- Real deployments use HTTPS; loopback HTTP is only for local development.
+  `<WEBUI_SCHEME>://localhost:<WEBUI_PORT>`.
+- Real deployments use HTTPS; behind the TLS sidecar (section 8) the matching
+  setting is `WEBUI_SCHEME=https`, while the plain loopback stack uses `http`.
+
+## 8. Transport security (TLS sidecar, M12)
+
+The web UI is only reachable through the nginx TLS sidecar `webui`
+(`config/webui/nginx.conf`, `podman-compose.yml`):
+
+- `webui` terminates TLS on 8443 and is the only host-published service:
+  `127.0.0.1:${WEBUI_PORT:-8120}:8443`. Phoenix keeps plain HTTP on 4000 on
+  `app_net`; the sidecar proxies to it.
+- Certificates come from `step-ca`, which is internal only. The CA issues
+  leaves from a 24 h profile (1 h minimum); the sidecar entrypoint requests a
+  leaf on first start and renews it in the background, reloading nginx after
+  each renewal.
+- `certs/root_ca.crt` is the project's dev trust anchor, exported by
+  `scripts/step-ca-init.sh`. It is a development CA and is never shipped to
+  production. Clients (browser, `curl --cacert`, Playwright) trust it
+  explicitly and never disable certificate verification.
+- `WEBUI_SCHEME` (`http` or `https`) selects the public scheme used for the
+  OIDC redirect URI, issuer and Rauthy origin. Behind the sidecar it is
+  `https`; the plain-HTTP stack uses `http`.
+- The Elixir project owns the port block 8120-8129 with the WebUI on 8120
+  (directive 2026-12-21); 8090 is no longer used.

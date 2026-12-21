@@ -82,9 +82,13 @@ project `verteilter-taschenrechner-elixir`.
    (`podman-compose.yml`; their roles are described in
    [docs/architecture.md](docs/architecture.md)). The web UI is the only
    host-published port and listens on loopback only: `127.0.0.1:8120` by
-   default, taken from `WEBUI_PORT` in the environment file. The Elixir
-   project owns the port block 8120-8129 with the WebUI on 8120 (directive
-   2026-12-21); 8090 is no longer used.
+   default, taken from `WEBUI_PORT` in the environment file. It is served over
+   TLS by the nginx sidecar, so open it as `https://localhost:8120` and trust
+   the project root CA `certs/root_ca.crt` in the browser (generate the PKI
+   once with `scripts/step-ca-init.sh`). `WEBUI_SCHEME` selects the public
+   scheme used for the OIDC origin. The Elixir project owns the port block
+   8120-8129 with the WebUI on 8120 (directive 2026-12-21); 8090 is no longer
+   used.
 
 3. Apply the database migration:
 
