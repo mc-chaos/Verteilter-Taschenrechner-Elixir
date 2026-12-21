@@ -43,7 +43,7 @@ safe() {
 [ -n "${RAUTHY_TEST_ADMIN_PASSWORD:-}" ] || die "RAUTHY_TEST_ADMIN_PASSWORD is required"
 [ -n "${RAUTHY_CLIENT_SECRET:-}" ] || die "RAUTHY_CLIENT_SECRET is required"
 
-webui_port="${WEBUI_PORT:-8090}"
+webui_port="${WEBUI_PORT:-8120}"
 case "${webui_port}" in
 *[!0-9]*) die "WEBUI_PORT must be numeric" ;;
 esac

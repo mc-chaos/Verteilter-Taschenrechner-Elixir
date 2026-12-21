@@ -226,7 +226,7 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 
 | Service | Image | Networks | Notes |
 |---------|-------|----------|-------|
-| `frontend` | `localhost/vt-elixir-frontend:0.2.0` (built) | `edge_net`, `app_net` | Only published port `127.0.0.1:${WEBUI_PORT:-8090}:4000`; hostname `frontend`; `RELEASE_NODE=frontend@frontend` |
+| `frontend` | `localhost/vt-elixir-frontend:0.2.0` (built) | `edge_net`, `app_net` | Only published port `127.0.0.1:${WEBUI_PORT:-8120}:4000`; hostname `frontend`; `RELEASE_NODE=frontend@frontend` |
 | `backend` | `localhost/vt-elixir-backend:0.2.0` (built) | `core_net`, `app_net` | Hostname `backend`; `RELEASE_NODE=backend@backend`; waits for healthy `db` and `mq` and for the completed `migrate` service; `CALC_*_NODE` per operator |
 | `migrate` | `localhost/vt-elixir-backend:0.2.0` (built, entrypoint overridden) | `core_net` | One-shot: `eval` runs `Ecto.Migrator.run(repo, :up, all: true)`; `restart: "no"` |
 | `calc_add` | `localhost/vt-elixir-calc-add:0.2.0` (built) | `app_net` | Hostname `calc-add`; `RELEASE_NODE=calc_add@calc-add` |

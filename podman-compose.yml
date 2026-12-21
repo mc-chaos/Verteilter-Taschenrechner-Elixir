@@ -259,7 +259,7 @@ services:
       RAUTHY_DATABASE_USER: "${RAUTHY_DATABASE_USER:-rauthy}"
       RAUTHY_DATABASE_PASSWORD: "${RAUTHY_DATABASE_PASSWORD:-replace-me}"
       RAUTHY_DATABASE_NAME: "${RAUTHY_DATABASE_NAME:-rauthy}"
-      WEBUI_PORT: "${WEBUI_PORT:-8090}"
+      WEBUI_PORT: "${WEBUI_PORT:-8120}"
       RAUTHY_CLIENT_ID: "${RAUTHY_CLIENT_ID:-vt-frontend}"
       RAUTHY_CLIENT_SECRET: "${RAUTHY_CLIENT_SECRET:-replace-me}"
       RAUTHY_REDIRECT_URI: "${RAUTHY_REDIRECT_URI:-}"
@@ -302,12 +302,12 @@ services:
       PG_TLS: "disable"
       # Public origin as the browser sees it: host:port without scheme. The
       # port MUST come from WEBUI_PORT, never from a literal.
-      PUB_URL: "localhost:${WEBUI_PORT:-8090}"
+      PUB_URL: "localhost:${WEBUI_PORT:-8120}"
       LISTEN_SCHEME: "http"
       LISTEN_ADDRESS: "0.0.0.0"
       LISTEN_PORT_HTTP: "8080"
       RP_ID: "localhost"
-      RP_ORIGIN: "http://localhost:${WEBUI_PORT:-8090}"
+      RP_ORIGIN: "http://localhost:${WEBUI_PORT:-8120}"
       ENC_KEYS: "${RAUTHY_ENC_KEYS:-replace-me}"
       ENC_KEY_ACTIVE: "${RAUTHY_ENC_KEY_ACTIVE:-replace-me}"
       BOOTSTRAP_ADMIN_EMAIL: "${RAUTHY_ADMIN_EMAIL:-admin@localhost}"
@@ -364,7 +364,7 @@ services:
     hostname: frontend
     ports:
       # The only published port of the stack, bound to loopback.
-      - "127.0.0.1:${WEBUI_PORT:-8090}:4000"
+      - "127.0.0.1:${WEBUI_PORT:-8120}:4000"
     environment:
       PORT: "4000"
       PHX_HOST: "${PHX_HOST:-localhost}"
@@ -381,7 +381,7 @@ services:
       # the public web UI origin; /auth/v1 is forwarded to the internal Rauthy
       # service. The client secret has no default: an unset value leaves the
       # callback unconfigured instead of embedding a secret here.
-      RAUTHY_ISSUER_URL: "${RAUTHY_ISSUER_URL:-http://localhost:${WEBUI_PORT:-8090}/auth/v1}"
+      RAUTHY_ISSUER_URL: "${RAUTHY_ISSUER_URL:-http://localhost:${WEBUI_PORT:-8120}/auth/v1}"
       RAUTHY_INTERNAL_URL: "${RAUTHY_INTERNAL_URL:-http://rauthy:8080}"
       RAUTHY_CLIENT_ID: "${RAUTHY_CLIENT_ID:-vt-frontend}"
       RAUTHY_CLIENT_SECRET: >-

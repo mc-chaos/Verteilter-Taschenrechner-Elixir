@@ -24,7 +24,7 @@
 #   KEEP=1            keep the throwaway db/mq containers after the run
 #   MIX_HOME          Mix home (default: .tools/mix of this checkout, or of
 #                     the main checkout when run from a worktree)
-#   WEBUI_PORT        published web UI port (default 8090)
+#   WEBUI_PORT        published web UI port (default 8120)
 #   DATABASE_HOST     PostgreSQL host (default localhost)
 #   DATABASE_PORT     PostgreSQL port (default 5432)
 #   DATABASE_USER     PostgreSQL user (default calculator)
@@ -56,7 +56,7 @@ cd "$repo_root"
 engine="${CONTAINER_ENGINE:-podman}"
 compose="${COMPOSE:-podman-compose}"
 
-webui_port="${WEBUI_PORT:-8090}"
+webui_port="${WEBUI_PORT:-8120}"
 database_port="${DATABASE_PORT:-5432}"
 redis_port="${REDIS_PORT:-6379}"
 

@@ -36,7 +36,7 @@ defmodule Frontend.Endpoint do
   # The UI is loopback-only. The LiveView socket therefore accepts the
   # configured public host (PHX_HOST, see config/runtime.exs) and both
   # loopback names on the UI port: localhost and the numeric loopback address
-  # 127.0.0.1. The port is the URL port the browser uses (8090 by default),
+  # 127.0.0.1. The port is the URL port the browser uses (8120 by default),
   # not the internal HTTP port. This is an explicit list, not a wildcard.
   @loopback_hosts ["localhost", "127.0.0.1"]
 
