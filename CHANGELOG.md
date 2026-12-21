@@ -204,6 +204,18 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 - `config/env-template` and `podman-compose.yml` carry the Rauthy
   configuration (placeholders only, no secrets).
 
+### M12 – gRPC instead of Erlang distribution
+
+#### Added
+
+- ADR-0011: gRPC replaces the Erlang distribution for internal service
+  communication, indexed in `docs/adr/README.md`.
+
+#### Changed
+
+- ADR-0001 marks its Erlang-distribution transport as superseded by
+  ADR-0011; the REST/JSON decision at the browser boundary stays valid.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
