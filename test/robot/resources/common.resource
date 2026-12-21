@@ -4,15 +4,15 @@ Documentation     Shared keywords for the Robot auth and history suite.
 ...               The suite drives the real Rauthy login of the web UI on
 ...               ${BASE_URL} over TLS. The stack's certificate is signed by
 ...               the project's own root CA, passed as ${CERT}: the API session
-...               verifies it through ``verify`` and the Node side through
-...               NODE_EXTRA_CA_CERTS. Chromium's page navigation needs the CA
-...               in the browser's trust store. Checks are never disabled.
+...               verifies it through ``verify`` and Chromium pins the CA's
+...               public key (SPKI). Certificate checks are never disabled.
 ...               Credentials come from the environment only and are never
 ...               logged: the passwords are filled with ``Fill Secret`` and
 ...               the e-mails are the only values named in the log.
 Library           Browser
 Library           Collections
 Library           OperatingSystem
+Library           Process
 Library           RequestsLibrary
 
 *** Variables ***
@@ -40,12 +40,13 @@ ${ADMIN_EMAIL}       %{RAUTHY_ADMIN_EMAIL=admin@localhost}
 Open Browser For Suite
     [Documentation]    Starts one headless Chromium for the suite.
     ...
-    ...    The browser's Node process trusts the project CA only if
-    ...    NODE_EXTRA_CA_CERTS is set before the process starts, so it is set
-    ...    here, before the first Browser keyword.
+    ...    Chromium does not read NODE_EXTRA_CA_CERTS (that is Node only):
+    ...    the CA reaches it as an SPKI pin, so the chain is still verified,
+    ...    against exactly the CA keys the TLS sidecar presents.
     Require Certificate
     Set Environment Variable    NODE_EXTRA_CA_CERTS    ${CERT}
-    New Browser    chromium    headless=True
+    ${args}=    Ca Spki Pin Arguments
+    New Browser    chromium    headless=True    args=${args}
     Set Browser Timeout    30s
     Set Retry Assertions For    10s
 
@@ -55,6 +56,17 @@ Require Certificate
         Fail    No CA certificate: pass --variable CERT:<path to root_ca.crt> or set E2E_CA_CERT.
     END
     File Should Exist    ${CERT}
+
+Ca Spki Pin Arguments
+    [Documentation]    The Chromium pin argument for the served CA chain.
+    ...
+    ...    test/spki_pins.py derives the SPKI hashes from the live chain and
+    ...    verifies that chain against ${CERT} first; a wrong CA yields no pins.
+    ${result}=    Run Process    python3    ${CURDIR}/../../spki_pins.py    ${BASE_URL}    ${CERT}
+    Should Be Equal As Integers    ${result.rc}    0
+    ...    msg=No verified CA chain at ${BASE_URL}: ${result.stderr}
+    ${args}=    Create List    --ignore-certificate-errors-spki-list=${result.stdout.strip()}
+    RETURN    ${args}
 
 Open Fresh Page
     [Documentation]    A new context per test: no cookies of an earlier test.

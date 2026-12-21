@@ -55,10 +55,11 @@ NODE_EXTRA_CA_CERTS=$PWD/../../certs/root_ca.crt npm run acceptance
 
 `NODE_EXTRA_CA_CERTS` is read by the Node process that runs Playwright, so it
 covers API requests such as `page.request`. Chromium's page navigation does
-not read it: the browser itself needs the CA in its trust store (the OS or
-browser store of the machine). Without it the run fails with
-`ERR_CERT_AUTHORITY_INVALID`; the suite never disables certificate checks. In
-a worktree point the CA path at the checkout that owns the certificates.
+not read it: the config pins the CA's public key instead
+(`--ignore-certificate-errors-spki-list`, derived by `test/spki_pins.py` from
+the served chain, verified against the root CA). That keeps certificate
+verification on - the suite never disables it. In a worktree point the CA path
+at the checkout that owns the certificates.
 
 ## Configuration
 
