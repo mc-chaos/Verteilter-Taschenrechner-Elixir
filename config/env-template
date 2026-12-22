@@ -106,9 +106,10 @@ CALC_MUL_GRPC_PORT=50054
 CALC_DIV_HOST=calc-div
 CALC_DIV_GRPC_PORT=50055
 
-# The migrate one-shot still runs a release `eval`: its launcher reads a cookie
-# even though no distribution is started. Any value works; it need not match
-# anything.
+# Every release launcher reads a cookie from the environment (the baked
+# releases/COOKIE file is removed in the image), even with
+# RELEASE_DISTRIBUTION=none, where no distribution starts. Any value works; it
+# need not match anything.
 RELEASE_COOKIE=replace-me
 
 # OpenTelemetry: OTLP endpoint of the collector (gRPC port). podman-compose
