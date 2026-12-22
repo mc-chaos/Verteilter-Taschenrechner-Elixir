@@ -20,3 +20,76 @@ message CalculateRequest {
 message CalculateResponse {
   string result = 1;
 }
+
+// Contract between the frontend and the backend (ADR-0011).
+//
+// The frontend is the only caller. The backend delegates every method to the
+// existing Backend.Server, Backend.Validation and Backend.Calculations
+// functions; the messages mirror their arguments and return values.
+service Backend {
+  rpc Calculate(JobRequest) returns (JobResponse);
+  rpc Validate(ValidateRequest) returns (ValidateResponse);
+  rpc GetResult(ResultRequest) returns (ResultResponse);
+  rpc History(HistoryRequest) returns (HistoryResponse);
+}
+
+// The authenticated caller (from the verified frontend session) or empty.
+message Actor {
+  string subject = 1;
+  repeated string roles = 2;
+}
+
+message JobRequest {
+  string left = 1;
+  string right = 2;
+  string operator = 3;
+  Actor actor = 4;
+}
+
+message JobResponse {
+  string id = 1;
+  string result = 2;
+}
+
+message ValidateRequest {
+  string left = 1;
+  string right = 2;
+  string operator = 3;
+}
+
+message ValidateResponse {
+  string left = 1;
+  string right = 2;
+  string operator = 3;
+}
+
+// One persisted calculation row as returned by Backend.Calculations.
+message Calculation {
+  string id = 1;
+  string left = 2;
+  string right = 3;
+  string operator = 4;
+  string status = 5;
+  string result = 6;
+  string error = 7;
+  string inserted_at = 8;
+  string user_id = 9;
+}
+
+message ResultRequest {
+  string id = 1;
+  Actor actor = 2;
+}
+
+message ResultResponse {
+  Calculation calculation = 1;
+}
+
+message HistoryRequest {
+  string exclude_id = 1;
+  Actor actor = 2;
+}
+
+message HistoryResponse {
+  repeated Calculation calculations = 1;
+}
