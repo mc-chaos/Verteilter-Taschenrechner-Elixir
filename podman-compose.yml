@@ -7,12 +7,12 @@
 # nginx TLS sidecar `webui` (M12); every other service is reachable
 # exclusively through edge_net / core_net / app_net.
 #
-# Inter-node communication: the BEAM nodes find each other by compose DNS.
-# Each application container has an explicit hostname, and RELEASE_NODE is
-# `<name>@<hostname>` with RELEASE_DISTRIBUTION=sname (short names, resolved
-# by compose DNS). The frontend targets the backend through BACKEND_NODE,
-# which uses the same value as the backend's own RELEASE_NODE. All nodes share
-# RELEASE_COOKIE.
+# Service-to-service communication is gRPC over the compose networks:
+# frontend -> backend (BACKEND_GRPC_HOST/PORT), backend -> calc_*
+# (CALC_*_HOST/GRPC_PORT), and the calc servers listen on CALC_*_GRPC_PORT.
+# The BEAM distribution of earlier milestones is gone; each application
+# container still has an explicit hostname so the compose DNS names used by
+# the gRPC clients stay stable.
 #
 # Application image tags: `${APP_VERSION:-0.2.0}`. VERSION is the source of
 # truth for the release version; the default here must match it and is
@@ -431,10 +431,11 @@ services:
       WEBUI_SCHEME: "${WEBUI_SCHEME:-http}"
       SECRET_KEY_BASE: "${SECRET_KEY_BASE:-replace-me}"
       LIVE_VIEW_SIGNING_SALT: "${LIVE_VIEW_SIGNING_SALT:-replace-me}"
-      BACKEND_NODE: "${BACKEND_NODE:-backend@backend}"
-      RELEASE_DISTRIBUTION: "sname"
-      RELEASE_NODE: "${FRONTEND_NODE:-frontend@frontend}"
-      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      # gRPC target of the backend (BackendClient). The release starts no
+      # BEAM distribution.
+      BACKEND_GRPC_HOST: "backend"
+      BACKEND_GRPC_PORT: "50051"
+      RELEASE_DISTRIBUTION: "none"
       OTEL_SERVICE_NAME: "frontend"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
@@ -538,15 +539,20 @@ services:
       DATABASE_POOL_SIZE: "${DATABASE_POOL_SIZE:-10}"
       REDIS_HOST: "mq"
       REDIS_PORT: "${REDIS_PORT:-6379}"
-      RELEASE_DISTRIBUTION: "sname"
-      RELEASE_NODE: "${BACKEND_NODE:-backend@backend}"
-      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
-      # Operation node names, read by Backend.Calculator at runtime. They
-      # must match the calc_* services' RELEASE_NODE values above.
-      CALC_ADD_NODE: "${CALC_ADD_NODE:-calc_add@calc-add}"
-      CALC_SUB_NODE: "${CALC_SUB_NODE:-calc_sub@calc-sub}"
-      CALC_MUL_NODE: "${CALC_MUL_NODE:-calc_mul@calc-mul}"
-      CALC_DIV_NODE: "${CALC_DIV_NODE:-calc_div@calc-div}"
+      # gRPC server port of this service (Backend.Grpc.Endpoint).
+      BACKEND_GRPC_PORT: "50051"
+      # gRPC targets of the calc services, read by Backend.Calculator. The
+      # hosts are the compose service names, the ports the servers' listen
+      # ports.
+      CALC_ADD_HOST: "calc-add"
+      CALC_ADD_GRPC_PORT: "50052"
+      CALC_SUB_HOST: "calc-sub"
+      CALC_SUB_GRPC_PORT: "50053"
+      CALC_MUL_HOST: "calc-mul"
+      CALC_MUL_GRPC_PORT: "50054"
+      CALC_DIV_HOST: "calc-div"
+      CALC_DIV_GRPC_PORT: "50055"
+      RELEASE_DISTRIBUTION: "none"
       OTEL_SERVICE_NAME: "backend"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
@@ -578,9 +584,8 @@ services:
     image: localhost/vt-elixir-calc-add:${APP_VERSION:-0.2.0}
     hostname: calc-add
     environment:
-      RELEASE_DISTRIBUTION: "sname"
-      RELEASE_NODE: "${CALC_ADD_NODE:-calc_add@calc-add}"
-      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      CALC_ADD_GRPC_PORT: "50052"
+      RELEASE_DISTRIBUTION: "none"
       OTEL_SERVICE_NAME: "calc_add"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
@@ -604,9 +609,8 @@ services:
     image: localhost/vt-elixir-calc-sub:${APP_VERSION:-0.2.0}
     hostname: calc-sub
     environment:
-      RELEASE_DISTRIBUTION: "sname"
-      RELEASE_NODE: "${CALC_SUB_NODE:-calc_sub@calc-sub}"
-      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      CALC_SUB_GRPC_PORT: "50053"
+      RELEASE_DISTRIBUTION: "none"
       OTEL_SERVICE_NAME: "calc_sub"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
@@ -630,9 +634,8 @@ services:
     image: localhost/vt-elixir-calc-mul:${APP_VERSION:-0.2.0}
     hostname: calc-mul
     environment:
-      RELEASE_DISTRIBUTION: "sname"
-      RELEASE_NODE: "${CALC_MUL_NODE:-calc_mul@calc-mul}"
-      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      CALC_MUL_GRPC_PORT: "50054"
+      RELEASE_DISTRIBUTION: "none"
       OTEL_SERVICE_NAME: "calc_mul"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
@@ -656,9 +659,8 @@ services:
     image: localhost/vt-elixir-calc-div:${APP_VERSION:-0.2.0}
     hostname: calc-div
     environment:
-      RELEASE_DISTRIBUTION: "sname"
-      RELEASE_NODE: "${CALC_DIV_NODE:-calc_div@calc-div}"
-      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
+      CALC_DIV_GRPC_PORT: "50055"
+      RELEASE_DISTRIBUTION: "none"
       OTEL_SERVICE_NAME: "calc_div"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}

@@ -69,19 +69,6 @@ rauthy_config =
 config :frontend, :rauthy, rauthy_config
 config :backend, :rauthy, Keyword.take(rauthy_config, [:issuer_url, :internal_url])
 
-# --- Distributed Erlang ----------------------------------------------------
-
-# RELEASE_NODE (name@host) and RELEASE_COOKIE are also read directly by the
-# release launcher. Mirror them into the application config so a plain
-# `mix run` sees the same identity.
-if release_node = System.get_env("RELEASE_NODE") do
-  config :backend, :release_node, release_node
-end
-
-if release_cookie = System.get_env("RELEASE_COOKIE") do
-  config :backend, :release_cookie, release_cookie
-end
-
 # --- OpenTelemetry ---------------------------------------------------------
 
 # OTLP endpoint of the collector. The exporter uses gRPC, so the port is the
