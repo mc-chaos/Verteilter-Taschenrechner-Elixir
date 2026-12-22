@@ -77,7 +77,7 @@ a correlation ID, PostgreSQL persistence and Redis Streams.
 An Elixir umbrella application. The Phoenix LiveView frontend serves the
 browser and the REST/JSON API. The backend node accepts jobs and dispatches them
 to one service per operation (`calc_add`, `calc_sub`, `calc_mul`, `calc_div`).
-The BEAM nodes talk over Erlang distribution; everything outside the cluster is
+The services talk over gRPC; everything outside the cluster is
 REST/JSON. Results are persisted to PostgreSQL and published to Redis Streams.
 Details: [architecture.md](architecture.md) and [SPECS.md](SPECS.md).
 
@@ -97,8 +97,8 @@ Details: [architecture.md](architecture.md) and [SPECS.md](SPECS.md).
 
 ```text
 Browser ──HTTP/REST──▶ frontend (Phoenix LiveView)
-frontend ──Erlang distribution──▶ backend
-backend ──Erlang distribution──▶ calc_add | calc_sub | calc_mul | calc_div
+frontend ──gRPC :50051──▶ backend
+backend ──gRPC :50052-:50055──▶ calc_add | calc_sub | calc_mul | calc_div
 backend ──INSERT──▶ PostgreSQL
 backend ──XADD──▶ Redis Stream ──XREAD──▶ frontend
 Browser ──poll every 500 ms (5 s timeout)──▶ frontend
@@ -118,7 +118,8 @@ frontend / backend / services ──OTLP──▶ otel-collector
 ## 8. Data and interfaces
 
 - **Data sources:** PostgreSQL (durable store), Redis Streams (result channel).
-- **Internal interfaces:** Erlang distribution between the BEAM nodes.
+- **Internal interfaces:** gRPC between the services (shared contract in
+  `calc_proto`).
 - **External systems:** OTel collector over OTLP; browser over HTTP/JSON.
 
 ## 9. Security and compliance
@@ -130,7 +131,8 @@ frontend / backend / services ──OTLP──▶ otel-collector
 - **Compliance requirements:** None known.
 - **Secret management:** Sensitive values only in the local configuration
   (`config/local-secrets.conf`, ignored by Git) — never in the repository.
-  The Erlang distribution cookie is a secret.
+  The services start no BEAM distribution, so there is no distribution cookie
+  to keep secret.
 
 ## 10. Quality assurance
 

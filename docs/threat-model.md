@@ -15,7 +15,7 @@ Gegenmaßnahmen. Es legt fest, was im Modell liegt und was nicht:
 
 - **Im Modell:** frontend, backend, calc_add, calc_sub, calc_mul, calc_div,
   PostgreSQL, Redis Streams, der OTel-Collector, Rauthy als OIDC-IdP (M11),
-  der Browser-Client und die Erlang-Distribution zwischen den BEAM-Knoten
+  der Browser-Client und die gRPC-Verbindungen zwischen den Diensten
   (alle Komponenten, Datenflüsse und Vertrauensgrenzen aus
   [architecture.md](architecture.md)).
 - **Nicht im Modell:** die internen Details von Rauthy jenseits der
@@ -32,8 +32,8 @@ mitgeändert (siehe Abschnitt 9).
 Zu schützende Werte des Projekts Verteilter Taschenrechner (Distributed
 Calculator), zum Beispiel:
 
-- Secrets und Zugangsdaten: Erlang-Distribution-Cookie, PostgreSQL- und
-  Redis-Zugangsdaten, OTLP-Endpunkt; Ablage in `config/local-secrets.conf`
+- Secrets und Zugangsdaten: PostgreSQL- und Redis-Zugangsdaten, OIDC-Client-
+  Secret und Bootstrap-Werte, OTLP-Endpunkt; Ablage in `config/local-secrets.conf`
   (gitignored).
 - Daten in der Datenbank: Berechnungszeilen mit Korrelations-ID, Operanden,
   Operator, Ergebnis oder Fehler und Zeitstempel; ab M11 zusätzlich der
@@ -48,7 +48,7 @@ Calculator), zum Beispiel:
   verifizierten OIDC-Claims (`sub`, `roles`) in der signierten Session.
 
 Je Asset werden Schutzbedarf und die Stelle dokumentiert, an der es verarbeitet
-wird: Zugangsdaten und Cookie sind vertraulich und bleiben in der lokalen
+wird: Zugangsdaten sind vertraulich und bleiben in der lokalen
 Konfiguration; Berechnungsdaten liegen in PostgreSQL und laufen über den
 Stream. Vor M11 werden keine personenbezogenen Daten verarbeitet.
 
@@ -88,11 +88,11 @@ Trust Boundaries, zum Beispiel:
 - Agent-Bus
 
 Projektspezifische Grenzen ergänzen: Browser ↔ Frontend, Frontend ↔ Backend
-(Erlang-Distribution mit gemeinsamem Cookie), Backend ↔ PostgreSQL, Backend ↔
+(gRPC), Backend ↔ calc_*, Backend ↔ PostgreSQL, Backend ↔
 Redis, Dienste ↔ OTel-Collector, Host ↔ Compose-Netz. Für jeden
 Datenfluss über eine Grenze werden Richtung, Datenart und Schutzmaßnahme
 an der Grenze dokumentiert: Browser → Frontend über HTTP auf Loopback;
-Frontend → Backend über Erlang-Distribution mit geheimem Cookie; Backend →
+Frontend → Backend über gRPC; Backend → calc_* über gRPC; Backend →
 PostgreSQL über SQL mit Zugangsdaten; Backend → Redis über RESP; Dienste →
 Collector über OTLP. Jede Grenze hält die Dienste im Compose-Netz; nur die
 Weboberfläche ist auf Loopback veröffentlicht.

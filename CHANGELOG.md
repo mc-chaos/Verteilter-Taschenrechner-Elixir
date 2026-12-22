@@ -213,6 +213,12 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 
 #### Changed
 
+- Internal service communication moved from Erlang distribution to gRPC
+  (ADR-0011): `calc_proto` defines the shared `calculator.v1.Calculator` and
+  `calculator.v1.Backend` services. The frontend calls the backend on port
+  50051, the backend calls the calc services on 50052-50055, and the releases
+  start no BEAM distribution. The correlation ID and the W3C trace context
+  travel in the gRPC metadata (`x-correlation-id`, `traceparent`).
 - ADR-0001 marks its Erlang-distribution transport as superseded by
   ADR-0011; the REST/JSON decision at the browser boundary stays valid.
 
