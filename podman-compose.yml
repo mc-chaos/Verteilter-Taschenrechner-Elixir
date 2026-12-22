@@ -436,6 +436,9 @@ services:
       BACKEND_GRPC_HOST: "backend"
       BACKEND_GRPC_PORT: "50051"
       RELEASE_DISTRIBUTION: "none"
+      # The release launcher reads a cookie from the environment even with
+      # distribution none (the baked releases/COOKIE is removed in the image).
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
       OTEL_SERVICE_NAME: "frontend"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
@@ -553,6 +556,9 @@ services:
       CALC_DIV_HOST: "calc-div"
       CALC_DIV_GRPC_PORT: "50055"
       RELEASE_DISTRIBUTION: "none"
+      # The release launcher reads a cookie from the environment even with
+      # distribution none (the baked releases/COOKIE is removed in the image).
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
       OTEL_SERVICE_NAME: "backend"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
@@ -586,6 +592,9 @@ services:
     environment:
       CALC_ADD_GRPC_PORT: "50052"
       RELEASE_DISTRIBUTION: "none"
+      # The release launcher reads a cookie from the environment even with
+      # distribution none (the baked releases/COOKIE is removed in the image).
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
       OTEL_SERVICE_NAME: "calc_add"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
@@ -611,6 +620,9 @@ services:
     environment:
       CALC_SUB_GRPC_PORT: "50053"
       RELEASE_DISTRIBUTION: "none"
+      # The release launcher reads a cookie from the environment even with
+      # distribution none (the baked releases/COOKIE is removed in the image).
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
       OTEL_SERVICE_NAME: "calc_sub"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
@@ -636,6 +648,9 @@ services:
     environment:
       CALC_MUL_GRPC_PORT: "50054"
       RELEASE_DISTRIBUTION: "none"
+      # The release launcher reads a cookie from the environment even with
+      # distribution none (the baked releases/COOKIE is removed in the image).
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
       OTEL_SERVICE_NAME: "calc_mul"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
@@ -661,6 +676,9 @@ services:
     environment:
       CALC_DIV_GRPC_PORT: "50055"
       RELEASE_DISTRIBUTION: "none"
+      # The release launcher reads a cookie from the environment even with
+      # distribution none (the baked releases/COOKIE is removed in the image).
+      RELEASE_COOKIE: "${RELEASE_COOKIE:-replace-me}"
       OTEL_SERVICE_NAME: "calc_div"
       OTEL_EXPORTER_OTLP_ENDPOINT: >-
         ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
