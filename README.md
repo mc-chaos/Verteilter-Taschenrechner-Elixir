@@ -11,7 +11,7 @@ shows a small distributed system end to end.
 
 The project demonstrates how a small distributed system is split into web,
 queue, worker and persistence parts, and how it stays observable and testable
-while doing so. It is aimed at developers learning Elixir, OTP distribution and
+while doing so. It is aimed at developers learning Elixir, OTP and
 distributed-system patterns. The behavior is specified in
 [docs/SPECS.md](docs/SPECS.md); the architecture is described in
 [docs/architecture.md](docs/architecture.md).
@@ -101,10 +101,10 @@ project `verteilter-taschenrechner-elixir`.
    `DATABASE_*` environment variables.
 
 The web UI is a Phoenix LiveView page at `/`: two operands, one operator and
-the result or error. A submit travels from the frontend over Erlang
-distribution to the backend, which dispatches to `calc_add`, `calc_sub`,
-`calc_mul` or `calc_div`, persists the row and publishes the result to Redis.
-The end-to-end path is described in [docs/architecture.md](docs/architecture.md).
+the result or error. A submit travels from the frontend over gRPC to the
+backend, which dispatches to `calc_add`, `calc_sub`, `calc_mul` or `calc_div`,
+persists the row and publishes the result to Redis. The end-to-end path is
+described in [docs/architecture.md](docs/architecture.md).
 
 Tests run with:
 
@@ -125,7 +125,7 @@ end-to-end tests (see [docs/testing.md](docs/testing.md)).
   4318 and prints telemetry with the debug exporter; a real backend is added
   later. Its configuration is `config/otel-collector.yaml`.
 - Trace context propagates from the frontend to the backend (W3C
-  `traceparent` over Erlang distribution) and into the `calc_*` spans.
+  `traceparent` in the gRPC metadata) and into the `calc_*` spans.
 - Log lines carry the calculation's correlation ID (the UUIDv4 job ID) and the
   trace ID as Logger metadata.
 

@@ -20,7 +20,7 @@ split into web, queue, worker and persistence parts.
 The user enters an expression with two integer operands and one operator
 (`+`, `-`, `*`, `/`). The browser submits it to the web frontend, which accepts
 the request and returns a correlation ID. The frontend forwards the job to the
-backend over Erlang distribution; the backend dispatches it to the service for
+backend over gRPC; the backend dispatches it to the service for
 that operation, persists the result in PostgreSQL and publishes it to a Redis
 Stream. The browser polls the frontend for the result and for the recent
 history.
@@ -226,10 +226,12 @@ and FR-017 still lack dedicated tests.
 ## 10. Open Questions
 
 - [x] Wire format of the calculation request. Settled: the frontend calls the
-      backend with an Erlang term over Erlang distribution (`:rpc.call/5` on
-      `Backend.Server.calculate/4` with `left`, `right`, `operator` and
-      `traceparent`); the backend calls the `calc_*` node over the same
-      distribution. The external interface is HTTP/JSON
+      backend over gRPC (`calculator.v1.Backend` with `left`, `right`,
+      `operator` and the actor); the backend calls the `calc_*` service over
+      gRPC (`calculator.v1.Calculator`). The transport was Erlang distribution
+      in M5 and is gRPC since M12
+      ([ADR-0011](adr/ADR-0011-grpc-replaces-erlang-distribution.md)). The
+      external interface is HTTP/JSON
       ([architecture.md](architecture.md) section 6).
 - [x] Exact JSON field names and response shape of the HTTP API. The request is
       `{"left", "right", "operator"}`; a result or history row carries `id`,

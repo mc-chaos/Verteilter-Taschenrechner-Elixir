@@ -8,22 +8,25 @@ The Distributed Calculator is an Elixir umbrella application with six apps:
 `frontend`, `backend`, `calc_add`, `calc_sub`, `calc_mul` and `calc_div`
 (`apps/`, umbrella version `0.2.0`). In the M5 service layer the browser
 talks to `frontend`, which serves both a Phoenix LiveView page and an
-HTTP/JSON API. Both call `Backend.Server` on the separate `backend` BEAM node
-over Erlang distribution. The backend validates the input, writes a row with
-status `"pending"` to PostgreSQL, dispatches the job to the `calc_*` node for
-the operator over Erlang distribution, stores the result (`"completed"`) or
-the error (`"failed"`) on that row, and publishes a completed result to a
-Redis Stream. The frontend reads single results and the history from the
-backend's PostgreSQL store over Erlang distribution; it never talks to
-PostgreSQL or Redis directly.
+HTTP/JSON API. Both call the `backend` service over gRPC, using the shared
+contract in `calc_proto`: the `calculator.v1.Backend` service (`Calculate`,
+`Validate`, `GetResult`, `History`) on port 50051. The backend validates the
+input, writes a row with status `"pending"` to PostgreSQL, dispatches the job
+to the `calc_*` service for the operator over gRPC
+(`calculator.v1.Calculator`, ports 50052-50055), stores the result
+(`"completed"`) or the error (`"failed"`) on that row, and publishes a
+completed result to a Redis Stream. The frontend reads single results and the
+history from the backend's PostgreSQL store over the same gRPC backend
+service; it never talks to PostgreSQL or Redis directly.
 
 Still planned: browser polling of `GET /api/results/:id` and the frontend
 reading the result stream with `XREAD`. Those are marked *planned* in this
 document. The bilingual UI is implemented: an EN/DE toggle via `?lang`,
 English by default (`Frontend.Locale`, `localization_test.exs`). M11 adds
 Rauthy authentication and per-user history (section 6).
-ADR-0001 keeps the external contract REST/JSON outside the cluster and Erlang
-distribution inside it.
+ADR-0001 keeps the external contract REST/JSON at the browser boundary;
+[ADR-0011](adr/ADR-0011-grpc-replaces-erlang-distribution.md) replaced the
+Erlang distribution with gRPC for the service-to-service calls.
 
 ## 2. Context and Goals
 
@@ -66,14 +69,19 @@ Distributed Calculator ──OTLP──▶ OTel collector
 | rauthy | OIDC identity provider: login, roles, clients | Rauthy 0.38.4, PostgreSQL store | Implemented (M11); internal only, reached by the frontend |
 | rauthy-init | Create Rauthy's database role/database and render the first-boot bootstrap JSON | `postgres:16-alpine`, `scripts/rauthy-bootstrap.sh` | Implemented (M11) as a one-shot compose service |
 
-The frontend and backend are separate BEAM nodes in compose. The four
-`calc_*` applications run as their own compose services, and the backend
-dispatch reaches them over Erlang distribution (`Backend.Calculator` reads the
-node per operator from `CALC_ADD_NODE`, `CALC_SUB_NODE`, `CALC_MUL_NODE` and
-`CALC_DIV_NODE`); without a configured node it serves the call locally, which
-keeps single-node tests working. Node names and the shared cookie are
+The frontend and backend run as separate compose services. The four
+`calc_*` applications also run as their own compose services, and the backend
+reaches them over gRPC: `Backend.Calculator` reads the target per operator
+from `CALC_ADD_HOST`/`CALC_ADD_GRPC_PORT`, `CALC_SUB_HOST`/`CALC_SUB_GRPC_PORT`,
+`CALC_MUL_HOST`/`CALC_MUL_GRPC_PORT` and `CALC_DIV_HOST`/`CALC_DIV_GRPC_PORT`
+(default ports 50052-50055); without a configured host it serves the call
+locally, which keeps single-node tests working. The shared contract is
+`calc_proto` (`apps/calc_proto/priv/proto/calculator/v1/calculator.proto`),
+which defines the `calculator.v1.Calculator` and `calculator.v1.Backend`
+services. The frontend targets the backend on
+`BACKEND_GRPC_HOST`/`BACKEND_GRPC_PORT` (port 50051). Hosts and ports are
 configuration, not code; see
-[ADR-0001](adr/ADR-0001-rest-frontend-erlang-distribution.md).
+[ADR-0011](adr/ADR-0011-grpc-replaces-erlang-distribution.md).
 
 ### Modules
 
@@ -84,7 +92,7 @@ configuration, not code; see
 | frontend | `Frontend.Router` | Browser pipeline and `live "/"`; API pipeline with `POST /api/calculate`, `GET /api/results/:id`, `GET /api/history`, `GET /api/health` |
 | frontend | `Frontend.ApiController` | JSON API: 202/400/404/503 for calculations, results, history and health |
 | frontend | `Frontend.CalculatorLive` | Calculator form (two operands, one operator), result and error display |
-| frontend | `Frontend.BackendClient` | `:rpc.call/5` to `Backend.Server`, `Backend.Validation`, `Backend.Calculations`; OTel span `frontend.backend_call`, 4500 ms default timeout |
+| frontend | `Frontend.BackendClient` | gRPC stub of `calculator.v1.Backend` (`Calculate`, `Validate`, `GetResult`, `History`); OTel span `frontend.backend_call`, 4500 ms default timeout; correlation ID in `x-correlation-id` metadata, trace context in `traceparent` |
 | frontend | `Frontend.Layouts` | HTML layouts |
 | frontend | `Frontend.AuthController` | `/auth/login`, `/auth/callback`, `/auth/logout`; OIDC code flow with state and PKCE (S256), stores `subject`, `roles` and the ID token in the session |
 | frontend | `Frontend.AuthGuard` | Server-side guards: 401/403 plugs and the LiveView `on_mount` redirect to `/auth/login` |
@@ -92,7 +100,8 @@ configuration, not code; see
 | backend | `Backend.Application` | Starts `Backend.TaskSupervisor`, `Backend.Server`, and outside tests `Backend.Repo` and the Redix connection |
 | backend | `Backend.Server` | GenServer: validation, bounded worker pool, dispatch, persist status, publish |
 | backend | `Backend.Validation` | Operand/operator validation, zero and division-by-zero rejection |
-| backend | `Backend.Calculator` | `dispatch/3` to the `calc_*` node for the operator (Erlang distribution), local fallback |
+| backend | `Backend.Calculator` | `dispatch/3` to the `calc_*` gRPC service for the operator (`CALC_*_HOST`/`CALC_*_GRPC_PORT`), local fallback |
+| backend | `Backend.Grpc.BackendServer` | gRPC server of `calculator.v1.Backend` on port 50051; delegates to `Backend.Server`, `Backend.Validation` and `Backend.Calculations` |
 | backend | `Backend.Calculations` | `accept/1`, `complete/2`, `fail/2`, `get/1` and `history/1` via `Backend.Repo` |
 | backend | `Backend.Calculation` | Ecto schema of the `calculations` table with `status` and `error` |
 | backend | `Backend.Repo` | Ecto repository (PostgreSQL) |
@@ -103,6 +112,8 @@ configuration, not code; see
 | calc_sub | `CalcSub` | `subtract/2` |
 | calc_mul | `CalcMul` | `multiply/2` |
 | calc_div | `CalcDiv` | `divide/2` (truncates toward zero) |
+| calc_add | `CalcAdd.Grpc.CalculatorServer` | gRPC server of `calculator.v1.Calculator` on `CALC_ADD_GRPC_PORT` (50052); `calc_sub`, `calc_mul` and `calc_div` have the same server on 50053-50055 |
+| calc_proto | `Calculator.V1.*` | Shared `calculator.proto` contract and the generated protobuf/gRPC modules |
 
 ## 5. Data Model
 
@@ -161,8 +172,8 @@ configuration, not code; see
 | `GET /api/history` | HTTP/JSON | Last 10 entries, newest first; optional `?id=` excludes that row | Implemented |
 | `GET /api/health` | HTTP/JSON | `{"status": "ok"}`, liveness of the web node, no authentication | Implemented |
 | Browser ↔ frontend (auth) | HTTP | `/auth/login`, `/auth/callback` (state + PKCE), `/auth/logout`; session cookie for protected routes | Implemented (M11) |
-| frontend → backend | Erlang distribution | `:rpc.call/5` on `Backend.Server.calculate/4` with `left`, `right`, `operator`, `traceparent`; also `Backend.Validation.validate/3` and `Backend.Calculations.get/1`, `history/1` | Implemented |
-| backend ↔ calc_* | Erlang distribution | `Backend.Calculator.dispatch/3` calls the `calc_*` module on the operator's node (`CALC_*_NODE`), local fallback | Implemented |
+| frontend → backend | gRPC | `calculator.v1.Backend` on port 50051: `Calculate`, `Validate`, `GetResult`, `History`; correlation ID in `x-correlation-id` metadata, W3C trace context in `traceparent` | Implemented |
+| backend ↔ calc_* | gRPC | `calculator.v1.Calculator.Calculate` on ports 50052-50055 (`CALC_*_HOST`/`CALC_*_GRPC_PORT`), local fallback | Implemented |
 | backend → PostgreSQL | TCP/SQL | Accept (insert `pending`), complete or fail the row before publishing | Implemented |
 | backend → Redis | RESP | `XADD calculations:results` for completed results | Implemented |
 | frontend ← Redis | RESP | `XREAD` results | Planned; the frontend reads PostgreSQL instead |
@@ -178,14 +189,14 @@ Request flow in M5:
 ```text
 Browser ──LiveView form (phx-submit)──▶ Frontend.CalculatorLive
 Browser ──HTTP/JSON──▶ Frontend.ApiController (POST /api/calculate, GET /api/results/:id, /api/history, /api/health)
-Frontend.* ──Frontend.BackendClient──▶ :rpc.call/5
-frontend node ──Erlang distribution──▶ Backend.Server.calculate/4 (backend node)
-Backend.Server ──Backend.Validation.validate/3──▶ {:ok, operands} | {:error, message}
-Backend.Server ──Backend.Calculations.accept/1──▶ PostgreSQL   (INSERT status "pending")
-Backend.Server worker ──Backend.Calculator.dispatch/3──▶ calc_* node over Erlang distribution
+Frontend.* ──Frontend.BackendClient (gRPC stub)──▶ calculator.v1.Backend
+frontend service ──gRPC :50051──▶ Backend.Grpc.BackendServer (backend service)
+Backend.Grpc.BackendServer ──Backend.Validation.validate/3──▶ {:ok, operands} | {:error, message}
+Backend.Grpc.BackendServer ──Backend.Calculations.accept/1──▶ PostgreSQL   (INSERT status "pending")
+Backend.Server worker ──Backend.Calculator.dispatch/3──▶ calc_* service over gRPC (:50052-:50055)
 Backend.Server worker ──Backend.Calculations.complete/fail──▶ PostgreSQL   (status "completed" | "failed")
 Backend.Server worker ──Backend.Redis.publish/2──▶ Redis Stream calculations:results (completed only)
-Backend.Server ──{:ok, %{id, result}} | {:error, message}──▶ LiveView / API controller
+Backend.Grpc.BackendServer ──{:ok, %{id, result}} | {:error, message}──▶ LiveView / API controller
 Frontend.ApiController ──BackendClient.result/history──▶ Backend.Calculations.get/history ──▶ PostgreSQL
 ```
 
@@ -201,7 +212,7 @@ Browser ──request with session cookie──▶ Frontend.AuthGuard (401/403, 
 Frontend.ApiController ──actor %{subject, roles}──▶ Backend.Server ──▶ calculations.user_id
 ```
 
-Because `:rpc.call/5` returns synchronously, the LiveView shows the result or
+Because the gRPC call returns synchronously, the LiveView shows the result or
 the error without polling. The API returns the correlation ID from `POST
 /api/calculate` and the caller fetches the row from `GET /api/results/:id`;
 the frontend serving that row does not poll either, it reads PostgreSQL.
@@ -226,13 +237,13 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 
 | Service | Image | Networks | Notes |
 |---------|-------|----------|-------|
-| `frontend` | `localhost/vt-elixir-frontend:0.2.0` (built) | `app_net` | No published port (M12): the `webui` TLS sidecar is the only host-facing service and proxies to `frontend:4000`; hostname `frontend`; `RELEASE_NODE=frontend@frontend` |
-| `backend` | `localhost/vt-elixir-backend:0.2.0` (built) | `core_net`, `app_net` | Hostname `backend`; `RELEASE_NODE=backend@backend`; waits for healthy `db` and `mq` and for the completed `migrate` service; `CALC_*_NODE` per operator |
+| `frontend` | `localhost/vt-elixir-frontend:0.2.0` (built) | `app_net` | No published port (M12): the `webui` TLS sidecar is the only host-facing service and proxies to `frontend:4000`; hostname `frontend`; gRPC client to the backend via `BACKEND_GRPC_HOST=backend`, `BACKEND_GRPC_PORT=50051` |
+| `backend` | `localhost/vt-elixir-backend:0.2.0` (built) | `core_net`, `app_net` | Hostname `backend`; gRPC server on `BACKEND_GRPC_PORT=50051`; waits for healthy `db` and `mq` and for the completed `migrate` service; `CALC_*_HOST`/`CALC_*_GRPC_PORT` per operator |
 | `migrate` | `localhost/vt-elixir-backend:0.2.0` (built, entrypoint overridden) | `core_net` | One-shot: `eval` runs `Ecto.Migrator.run(repo, :up, all: true)`; `restart: "no"` |
-| `calc_add` | `localhost/vt-elixir-calc-add:0.2.0` (built) | `app_net` | Hostname `calc-add`; `RELEASE_NODE=calc_add@calc-add` |
-| `calc_sub` | `localhost/vt-elixir-calc-sub:0.2.0` (built) | `app_net` | Hostname `calc-sub`; `RELEASE_NODE=calc_sub@calc-sub` |
-| `calc_mul` | `localhost/vt-elixir-calc-mul:0.2.0` (built) | `app_net` | Hostname `calc-mul`; `RELEASE_NODE=calc_mul@calc-mul` |
-| `calc_div` | `localhost/vt-elixir-calc-div:0.2.0` (built) | `app_net` | Hostname `calc-div`; `RELEASE_NODE=calc_div@calc-div` |
+| `calc_add` | `localhost/vt-elixir-calc-add:0.2.0` (built) | `app_net` | Hostname `calc-add`; gRPC server on `CALC_ADD_GRPC_PORT=50052` |
+| `calc_sub` | `localhost/vt-elixir-calc-sub:0.2.0` (built) | `app_net` | Hostname `calc-sub`; gRPC server on `CALC_SUB_GRPC_PORT=50053` |
+| `calc_mul` | `localhost/vt-elixir-calc-mul:0.2.0` (built) | `app_net` | Hostname `calc-mul`; gRPC server on `CALC_MUL_GRPC_PORT=50054` |
+| `calc_div` | `localhost/vt-elixir-calc-div:0.2.0` (built) | `app_net` | Hostname `calc-div`; gRPC server on `CALC_DIV_GRPC_PORT=50055` |
 | `db` | `postgres:16-alpine` | `core_net` | Volume `pgdata` |
 | `mq` | `redis:7-alpine` | `core_net` | Persistence off (`--save "" --appendonly no`), no authentication (internal network only) |
 | `rauthy-init` | `postgres:16-alpine` (psql only) | `core_net` | One-shot: creates Rauthy's database role and database, renders the bootstrap JSON into a volume; `restart: "no"` |
@@ -256,13 +267,17 @@ The M5 runtime topology is defined by `podman-compose.yml`:
   `WEBUI_SCHEME` (`http`/`https`) sets the public OIDC origin scheme; behind
   the sidecar it is `https`. The Elixir project owns the port block 8120-8129
   with the WebUI on 8120 (directive 2026-12-21); 8090 is no longer used.
-- **Distribution:** all application nodes share `RELEASE_COOKIE` and use
-  short names (`RELEASE_DISTRIBUTION=sname`) resolved by compose DNS; the
-  frontend targets the backend via `BACKEND_NODE`, the backend targets each
-  operation node via `CALC_ADD_NODE`, `CALC_SUB_NODE`, `CALC_MUL_NODE` and
-  `CALC_DIV_NODE`.
-- **Configuration:** database, Redis, port, node names, OTLP endpoint and the
-  Rauthy OIDC values (issuer, client ID/secret, redirect URI) come from the
+- **Service connectivity:** gRPC over the compose networks. The frontend
+  reaches the backend at `backend:50051` (`BACKEND_GRPC_HOST`/
+  `BACKEND_GRPC_PORT`); the backend reaches the calc services at
+  `calc-add:50052`, `calc-sub:50053`, `calc-mul:50054` and `calc-div:50055`
+  (`CALC_*_HOST`/`CALC_*_GRPC_PORT`). The releases start no BEAM distribution
+  (`RELEASE_DISTRIBUTION=none`); the launcher still reads `RELEASE_COOKIE`,
+  but with no distribution running it is not a secret and need not match
+  anything.
+- **Configuration:** gRPC host/port pairs, database, Redis, web port, OTLP
+  endpoint and the Rauthy OIDC values (issuer, client ID/secret, redirect URI)
+  come from the
   environment (`podman-compose` reads `.env`); the repository only carries
   placeholders in `config/env-template`. Defaults are in
   `config/runtime.exs`. The issuer and the exact redirect URI derive from
@@ -295,7 +310,9 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 ## 8. Cross-Cutting Concerns
 
 - **Security:** no public exposure; secrets only in the local configuration,
-  never in the repository. The Erlang distribution cookie is a secret.
+  never in the repository. The services start no BEAM distribution, so there
+  is no distribution cookie to protect; the remaining secrets are the database,
+  Redis and OIDC credentials.
   Authentication is Rauthy OIDC (M11) with a signed session cookie; see
   [security.md](security.md) section 7 and [threat-model.md](threat-model.md).
 - **Error handling:** invalid input is rejected by `Backend.Validation`
@@ -306,17 +323,18 @@ The M5 runtime topology is defined by `podman-compose.yml`:
   is stored as a `"failed"` row with its message; a completed result is
   published to the stream, a failed one is not.
 - **Trace propagation:** `Frontend.BackendClient` starts a span, injects the
-  W3C trace context and passes it as the `traceparent` RPC argument;
+  W3C trace context and passes it in the `traceparent` gRPC metadata;
   `Backend.Telemetry` extracts it in the worker process and the `calc_*`
   spans become children. The correlation ID is a UUIDv4 created in
   `Backend.Server` when a job is accepted; it is attached to Logger metadata,
-  stored in the database row and carried in the stream entry.
-- **Configuration:** node names, ports, database and Redis URLs, cookie and
+  stored in the database row, carried in the `x-correlation-id` gRPC metadata
+  and in the stream entry.
+- **Configuration:** gRPC targets, ports, database and Redis URLs and the
   OTLP endpoint come from the environment.
 
 ## 9. Architecture Decisions
 
-- [ADR-0001: REST/JSON at the edge, Erlang distribution inside](adr/ADR-0001-rest-frontend-erlang-distribution.md)
+- [ADR-0001: REST/JSON at the edge, Erlang distribution inside](adr/ADR-0001-rest-frontend-erlang-distribution.md) (the internal transport is superseded by ADR-0011)
 - [ADR-0002: Authentication at M11 with Rauthy](adr/ADR-0002-auth-at-m11-rauthy.md)
 - [ADR-0003: PostgreSQL as history store](adr/ADR-0003-postgresql-history-store.md)
 - [ADR-0004: Redis Streams as the result channel](adr/ADR-0004-redis-streams-result-channel.md)
@@ -325,18 +343,19 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 - [ADR-0007: Consume the Redis result stream later](adr/ADR-0007-consume-redis-stream-later.md)
 - [ADR-0008: Results and history are read from PostgreSQL through the backend](adr/ADR-0008-frontend-reads-postgresql-via-backend.md)
 - [ADR-0010: Rauthy integration for M11 authentication](adr/ADR-0010-rauthy-integration-for-m11.md)
+- [ADR-0011: gRPC replaces the Erlang distribution for internal service communication](adr/ADR-0011-grpc-replaces-erlang-distribution.md)
 - Index: [docs/adr/README.md](adr/README.md)
 
 ## 10. Open Questions
 
-- [x] How the calc nodes are named and discovered in the compose network:
-      compose DNS with explicit hostnames and short names
-      (`RELEASE_NODE=<name>@<hostname>`, section 7).
-- [x] When the calc dispatch moves from in-process calls to Erlang
-      distribution: done in M5 (`Backend.Calculator` dispatches to the
-      `calc_*` nodes).
+- [x] How the calc services are named and discovered in the compose network:
+      compose service names with explicit gRPC ports
+      (`CALC_*_HOST`/`CALC_*_GRPC_PORT`, section 7).
+- [x] When the calc dispatch moved from in-process calls to a remote service
+      call: done in M5 (`Backend.Calculator` dispatches to the `calc_*`
+      services); the transport is gRPC since M12.
 - [ ] When browser polling and frontend `XREAD` replace the synchronous path
-      for the web UI. The HTTP API exists; the UI still returns the RPC answer
+      for the web UI. The HTTP API exists; the UI still returns the gRPC answer
       directly.
 
 ## 11. References
