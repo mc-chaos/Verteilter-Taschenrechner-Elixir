@@ -13,22 +13,14 @@ defmodule Frontend.ApiFailureTest do
   import Plug.Conn, only: [put_req_header: 3]
 
   import Frontend.AuthTestHelper
+  import Frontend.BackendGrpcTestHelper
 
   alias Backend.{Calculations, Job, RedisConnection, Repo}
 
   @endpoint Frontend.Endpoint
 
   setup do
-    previous_node = Application.get_env(:frontend, :backend_node)
-    previous_env_node = System.get_env("BACKEND_NODE")
-
-    Application.put_env(:frontend, :backend_node, node())
-    System.delete_env("BACKEND_NODE")
-
-    on_exit(fn ->
-      restore_env(:frontend, :backend_node, previous_node)
-      restore_env(System, "BACKEND_NODE", previous_env_node)
-    end)
+    use_local_backend()
 
     start_repo()
     start_redis()
@@ -60,7 +52,7 @@ defmodule Frontend.ApiFailureTest do
   end
 
   test "GET /api/history returns 503 with a clear error when the backend is unreachable" do
-    Application.put_env(:frontend, :backend_node, :nobody@localhost)
+    use_unreachable_backend()
 
     body = json_response(get_json("/api/history"), 503)
     assert body["error"] =~ "backend unreachable"
@@ -124,10 +116,4 @@ defmodule Frontend.ApiFailureTest do
       )
     end
   end
-
-  defp restore_env(System, key, nil), do: System.delete_env(key)
-  defp restore_env(System, key, value), do: System.put_env(key, value)
-
-  defp restore_env(app, key, nil), do: Application.delete_env(app, key)
-  defp restore_env(app, key, value), do: Application.put_env(app, key, value)
 end

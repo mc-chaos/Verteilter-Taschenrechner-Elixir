@@ -2,8 +2,8 @@ defmodule Frontend.ApiControllerAcceptanceTest do
   @moduledoc """
   Acceptance tests of the M5 service layer over the HTTP/JSON API.
 
-  The frontend calls the real `Backend.Server` on this node (Erlang
-  distribution addressed to `node()`), which persists into PostgreSQL and
+  The frontend calls the real backend over gRPC (the server started by
+  `Backend.Application` on this node), which persists into PostgreSQL and
   publishes to Redis. It needs a running PostgreSQL and Redis; the test
   database is created and migrated by `scripts/acceptance.sh` conventions.
 
@@ -17,6 +17,7 @@ defmodule Frontend.ApiControllerAcceptanceTest do
   import Plug.Conn, only: [put_req_header: 3]
 
   import Frontend.AuthTestHelper
+  import Frontend.BackendGrpcTestHelper
 
   alias Backend.{Calculation, Calculations, Job, RedisConnection, Repo}
 
@@ -24,21 +25,7 @@ defmodule Frontend.ApiControllerAcceptanceTest do
   @stream "calculations:results"
 
   setup do
-    previous_node = Application.get_env(:frontend, :backend_node)
-    previous_env_node = System.get_env("BACKEND_NODE")
-
-    Application.put_env(:frontend, :backend_node, node())
-    System.delete_env("BACKEND_NODE")
-
-    on_exit(fn ->
-      if previous_node do
-        Application.put_env(:frontend, :backend_node, previous_node)
-      else
-        Application.delete_env(:frontend, :backend_node)
-      end
-
-      if previous_env_node, do: System.put_env("BACKEND_NODE", previous_env_node)
-    end)
+    use_local_backend()
 
     start_repo()
     start_redis()
