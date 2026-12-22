@@ -4,9 +4,9 @@ defmodule Frontend.FrMatrixAcceptanceTest do
   no dedicated test: FR-002 to FR-008, FR-013, FR-014 and FR-017.
 
   Every test is named after its requirement and goes through the HTTP/JSON API
-  of the frontend, which calls the real `Backend.Server` on this node (Erlang
-  distribution addressed to `node()`), persists into PostgreSQL and publishes
-  to Redis. It needs a running PostgreSQL and Redis:
+  of the frontend, which calls the real backend over gRPC (the server started
+  by `Backend.Application` on this node), persists into PostgreSQL and
+  publishes to Redis. It needs a running PostgreSQL and Redis:
 
       MIX_HOME=.tools/mix mix test apps/frontend/test/frontend/fr_matrix_acceptance_test.exs
 
@@ -30,6 +30,7 @@ defmodule Frontend.FrMatrixAcceptanceTest do
   import Plug.Conn, only: [put_req_header: 3]
 
   import Frontend.AuthTestHelper
+  import Frontend.BackendGrpcTestHelper
 
   alias Backend.{Calculation, Calculations, Job, RedisConnection, Repo}
 
@@ -37,16 +38,7 @@ defmodule Frontend.FrMatrixAcceptanceTest do
   @stream "calculations:results"
 
   setup do
-    previous_node = Application.get_env(:frontend, :backend_node)
-    previous_env_node = System.get_env("BACKEND_NODE")
-
-    Application.put_env(:frontend, :backend_node, node())
-    System.delete_env("BACKEND_NODE")
-
-    on_exit(fn ->
-      restore_env(:frontend, :backend_node, previous_node)
-      restore_env(System, "BACKEND_NODE", previous_env_node)
-    end)
+    use_local_backend()
 
     start_repo()
     start_redis()
@@ -241,9 +233,4 @@ defmodule Frontend.FrMatrixAcceptanceTest do
     Ecto.Adapters.SQL.query!(Repo, "TRUNCATE TABLE calculations", [])
     Redix.command!(RedisConnection, ["DEL", @stream])
   end
-
-  defp restore_env(System, key, nil), do: System.delete_env(key)
-  defp restore_env(System, key, value), do: System.put_env(key, value)
-  defp restore_env(app, key, nil), do: Application.delete_env(app, key)
-  defp restore_env(app, key, value), do: Application.put_env(app, key, value)
 end

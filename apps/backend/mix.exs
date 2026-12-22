@@ -39,6 +39,7 @@ defmodule Backend.MixProject do
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:calc_proto, in_umbrella: true},
       {:grpc, "~> 1.1"},
+      {:grpc_server, "~> 1.1"},
       {:mint, "~> 1.9"},
       {:calc_add, in_umbrella: true},
       {:calc_sub, in_umbrella: true},

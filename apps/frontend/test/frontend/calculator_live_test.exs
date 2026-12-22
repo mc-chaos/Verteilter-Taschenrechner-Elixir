@@ -17,6 +17,7 @@ defmodule Frontend.CalculatorLiveTest do
   import Phoenix.LiveViewTest
 
   import Frontend.AuthTestHelper, only: [authenticated_conn: 0]
+  import Frontend.BackendGrpcTestHelper
 
   alias Backend.{Calculation, RedisConnection, Repo}
 
@@ -24,24 +25,9 @@ defmodule Frontend.CalculatorLiveTest do
   @stream "calculations:results"
 
   setup do
-    # In production the frontend reaches the backend over Erlang
-    # distribution. In this test both run in one BEAM node, so the RPC is
-    # addressed to the local node and still executes the real backend code.
-    previous_node = Application.get_env(:frontend, :backend_node)
-    previous_env_node = System.get_env("BACKEND_NODE")
-
-    Application.put_env(:frontend, :backend_node, node())
-    System.delete_env("BACKEND_NODE")
-
-    on_exit(fn ->
-      if previous_node do
-        Application.put_env(:frontend, :backend_node, previous_node)
-      else
-        Application.delete_env(:frontend, :backend_node)
-      end
-
-      if previous_env_node, do: System.put_env("BACKEND_NODE", previous_env_node)
-    end)
+    # Both apps run in one BEAM node: the client targets the local gRPC
+    # server, which still executes the real backend code.
+    use_local_backend()
 
     start_repo()
     start_redis()
@@ -91,9 +77,7 @@ defmodule Frontend.CalculatorLiveTest do
 
       start_supervised!(
         {Redix,
-         name: RedisConnection,
-         host: redis[:host] || "localhost",
-         port: redis[:port] || 6379}
+         name: RedisConnection, host: redis[:host] || "localhost", port: redis[:port] || 6379}
       )
     end
   end

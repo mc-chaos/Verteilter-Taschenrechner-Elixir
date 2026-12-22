@@ -38,6 +38,8 @@ defmodule Frontend.MixProject do
       {:opentelemetry, "~> 1.7"},
       {:opentelemetry_exporter, "~> 1.8"},
       {:opentelemetry_phoenix, "~> 2.0"},
+      {:calc_proto, in_umbrella: true},
+      {:grpc, "~> 1.1"},
       {:lazy_html, "~> 0.1", only: :test},
       {:ex_doc, "~> 0.40", only: :dev, runtime: false}
     ]
