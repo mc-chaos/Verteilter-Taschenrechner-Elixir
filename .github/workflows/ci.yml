@@ -69,7 +69,7 @@ jobs:
           elixir-version: "1.20"
 
       - name: Cache Hex packages and build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             deps
