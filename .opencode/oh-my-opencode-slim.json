@@ -955,7 +955,7 @@
       }
     },
     "orchestrator": {
-      "description": "Projekt-Leiter. Verteilt Aufgaben, routet Befunde, verwaltet Branches und Worktrees, merged nach gruenen Gates. Schreibt AGENTS.md, die Codemap-Dateien (.slim/codemap.json, codemap.md in beliebigen Verzeichnissen) und den Agent-Bus (.bus/), sonst keine Datei.",
+      "description": "Projekt-Leiter. Verteilt Aufgaben, routet Befunde, verwaltet Branches und Worktrees, merged nach gruenen Gates. Schreibt AGENTS.md, die Codemap-Dateien (.slim/codemap.json, codemap.md in beliebigen Verzeichnissen) und den Agent-Bus (.bus/), sonst keine Datei. Pflegt außerdem den Backlog über `scripts/backlog.sh` (Task anlegen, bearbeiten, Status setzen; nie direkt per edit/write).",
       "permission": {
         "*": "deny",
         "read": "allow",
@@ -1006,6 +1006,8 @@
           "*backlog task list*": "allow",
           "*backlog task view*": "allow",
           "*backlog milestone list*": "allow",
+          "backlog *": "allow",
+          "*backlog.sh*": "allow",
           "*codemap.mjs*": "allow"
         },
         "shell": {
@@ -1022,6 +1024,8 @@
           "*backlog task list*": "allow",
           "*backlog task view*": "allow",
           "*backlog milestone list*": "allow",
+          "backlog *": "allow",
+          "*backlog.sh*": "allow",
           "*codemap.mjs*": "allow"
         }
       },
