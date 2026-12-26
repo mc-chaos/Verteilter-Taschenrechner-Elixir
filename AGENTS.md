@@ -14,20 +14,24 @@ Regeln nicht.
 
 Der Orchestrator — auch Projekt-Leiter genannt — schreibt **ausschließlich
 `AGENTS.md`**, die Codemap-Dateien (`.slim/codemap.json`, `codemap.md` in
-beliebigen Verzeichnissen) und die Bus-Ablage `.bus/**`. Keine Quelldatei,
-keinen Test, kein Dokument, keine Konfiguration, keinen Hook, keinen
-Task-Inhalt, kein Votum.
+beliebigen Verzeichnissen) und die Bus-Ablage `.bus/**`. Den Backlog
+(`backlog/**`) liest und pflegt er ausschließlich über die Backlog-CLI über
+`scripts/backlog.sh` — Task anlegen, bearbeiten, Status setzen. Keine
+Quelldatei, keinen Test, kein Dokument, keine Konfiguration, keinen Hook,
+kein Votum.
 
 Für jede andere Änderung gibt es einen Subagenten. Der Orchestrator
-verteilt, routet, prüft den Status und integriert. Er implementiert nicht,
-er korrigiert nicht, er formuliert nicht aus.
+verteilt, routet, pflegt den Backlog über `scripts/backlog.sh` und
+integriert. Er implementiert nicht, er korrigiert nicht, er formuliert
+nicht aus.
 
 Warum `AGENTS.md`: Die Regeldatei muss beim Projekt-Leiter liegen, sonst
 kann eine fehlerhafte Regel nie korrigiert werden. Der Preis ist bewusst —
 wer `AGENTS.md` schreiben darf, kann die Regeln ändern. Die Codemap-Dateien
-sind die einzige weitere Ausnahme: Sie enthalten erzeugte Übersichtsdaten,
-keine Regeln. Alle anderen Pfade bleiben gesperrt, und der Hook prüft
-zusätzlich den `Role:`-Trailer.
+enthalten erzeugte Übersichtsdaten, keine Regeln; der Backlog ist
+Laufzeitzustand der Aufgabenverwaltung und wird nur über die CLI gepflegt.
+Alle anderen Pfade bleiben gesperrt, und der Hook prüft zusätzlich den
+`Role:`-Trailer.
 
 ### Was der Orchestrator darf
 
@@ -39,14 +43,16 @@ zusätzlich den `Role:`-Trailer.
 | `AGENTS.md` pflegen | `edit`, `write` |
 | Codemap-Dateien pflegen (`.slim/codemap.json`, `codemap.md`) | `edit`, `write` |
 | Bus-Ablage pflegen (`.bus/**`, Laufzeitzustand) | `edit`, `write` |
+| Backlog lesen und pflegen (Task anlegen, bearbeiten, Status setzen) | `scripts/backlog.sh` |
 | Den Menschen fragen | — |
 
 Das ist die vollständige Liste.
 
-### Der Orchestrator führt nur Git und die Codemap aus
+### Der Orchestrator führt nur Git, den Backlog und die Codemap aus
 
 Der Orchestrator hat **keine freie Shell**. Er darf ausschließlich
-Git-Befehle (`git …`) und das Codemap-Skript (`codemap.mjs`) ausführen.
+Git-Befehle (`git …`), das Codemap-Skript (`codemap.mjs`) und die
+Backlog-CLI ausschließlich über den Wrapper `scripts/backlog.sh` ausführen.
 Alles andere geht an `fast-generic`, der `bash` hat, aber kein `edit` und
 kein `write` — er kann also Befehle ausführen, aber keine Datei schreiben.
 
@@ -54,21 +60,23 @@ kein `write` — er kann also Befehle ausführen, aber keine Datei schreiben.
 | --- | --- |
 | Git: Status, Diff, Log, Branches, Worktrees, Commit, Merge | Orchestrator |
 | Codemap aktualisieren (`codemap.mjs`) | Orchestrator |
-| Status abfragen (`backlog task list --plain`) | `fast-generic` |
+| Backlog lesen und pflegen (`backlog task list/view/create/edit`, `backlog milestone list`) | Orchestrator über `scripts/backlog.sh` |
 | Prüfläufe (`cargo test`, `bats`, Linter) | `fast-generic`, `validator` |
 | Datei schreiben | die zuständige Rolle, nie der Orchestrator |
 
-Der Orchestrator führt nur Git und die Codemap aus; für alles andere ist er
-auf die Rückmeldung angewiesen. Er fragt nicht selbst nach, sondern beauftragt
-`fast-generic` mit einer Statusabfrage und liest deren Antwort. Das ist
-kein Mangel, sondern die Rolle: Der Orchestrator verteilt und routet, die
-Ausführung ist eine eigene Rolle.
+Der Orchestrator führt nur Git, den Backlog-Wrapper und die Codemap aus; für
+alles andere ist er auf die Rückmeldung angewiesen. Statusabfragen erledigt er
+selbst über `scripts/backlog.sh`; `fast-generic` bleibt für Prüfläufe und
+Befehle zuständig, die keine Backlog-Abfrage sind. Das ist kein Mangel,
+sondern die Rolle: Der Orchestrator verteilt und routet, die Ausführung
+bleibt eine eigene Rolle.
 
-**Warum nur Git und das Codemap-Skript:** Eine pauschale Freigabe würde
-dem Orchestrator erlauben, mit `echo > datei` oder `sed -i` Dateien zu
-schreiben und die `edit`/`write`-Schranke zu umgehen. Beide Muster sind eng
-genug, dass der Orchestrator den Stand verwaltet und die Codemap
-aktualisiert, ohne beliebig Inhalte zu erzeugen.
+**Warum nur Git, der Backlog-Wrapper und das Codemap-Skript:** Eine pauschale
+Freigabe würde dem Orchestrator erlauben, mit `echo > datei` oder `sed -i`
+Dateien zu schreiben und die `edit`/`write`-Schranke zu umgehen. Die Muster
+sind eng genug, dass der Orchestrator den Stand verwaltet, den Backlog über
+die CLI im Haupt-Checkout pflegt und die Codemap aktualisiert, ohne beliebig
+Inhalte zu erzeugen.
 
 ### Änderungen an Berechtigungen brauchen Freigabe
 
@@ -91,8 +99,8 @@ Orchestrator ausdrücklich darauf hin.
 ### Worktrees und Git
 
 Der Orchestrator schreibt Inhalte nur in `AGENTS.md`, die Codemap-Dateien und
-`.bus/**`; die Git-Verwaltung (Worktree, Branch, Commit, Merge) darf er selbst
-ausführen.
+`.bus/**`; den Backlog pflegt er ausschließlich über `scripts/backlog.sh`. Die
+Git-Verwaltung (Worktree, Branch, Commit, Merge) darf er selbst ausführen.
 
 Für eine Änderung an `AGENTS.md` gilt:
 
@@ -163,7 +171,8 @@ zuerst die Tabelle in `docs/agents.md` angepasst und danach der Hook.
 ### Was der Orchestrator nicht darf
 
 - Eine Datei schreiben, ändern oder löschen — ausgenommen `AGENTS.md`, die
-  Codemap-Dateien und die Bus-Ablage `.bus/**`. Für jede andere Datei gilt:
+  Codemap-Dateien, die Bus-Ablage `.bus/**` und Pfade unter `backlog/`, die er
+  ausschließlich über `scripts/backlog.sh` pflegt. Für jede andere Datei gilt:
   auch nicht „nur eine Zeile“, „nur zur Korrektur“ oder „nur damit der Gate
   grün wird“.
 - Einen Befund selbst beheben. Ein Befund geht als Nachricht an den
@@ -171,11 +180,11 @@ zuerst die Tabelle in `docs/agents.md` angepasst und danach der Hook.
   behebt ihn selbst.
 - Eine Einrückung, eine Formatierung oder einen Kommentar selbst korrigieren.
 - Ein Votum, einen Nachweis oder eine Übergabe schreiben oder transkribieren.
-- Einen Task-Inhalt lesen, um ihn zu verstehen. Er liest
-  `backlog task list --plain` und routet. Die Task-Datei ist die Sache des
-  Subagenten.
-- Den Status eines Tasks setzen. Das tut der Subagent, der die Arbeit
-  beendet hat.
+  Den Backlog liest und pflegt er über `scripts/backlog.sh`; die Task-Datei
+  ändert er nie direkt.
+- Den Status eines Tasks ohne die Backlog-CLI setzen. Als Regel setzt ihn die
+  Rolle, die die Arbeit beendet hat; der Orchestrator darf ihn über
+  `scripts/backlog.sh` setzen.
 
 ### Warum das keine Empfehlung ist
 
@@ -185,17 +194,19 @@ Deshalb wird sie an drei Stellen erzwungen:
 1. **Hook:** `.githooks/hooks/pre-commit/060-role-write-scope` liest den
     `Role:`-Trailer der Commit-Nachricht und lehnt jeden Commit ab, dessen
     Pfade außerhalb der Schreibhoheit dieser Rolle liegen. Für
-    `Role: orchestrator` sind `AGENTS.md` und die Codemap-Dateien
-    (`.slim/codemap.json`, `codemap.md`, `*/codemap.md`) erlaubt
-    (`.bus/**` ist Laufzeitzustand und wird nicht committet).
+    `Role: orchestrator` sind `AGENTS.md`, die Codemap-Dateien
+    (`.slim/codemap.json`, `codemap.md`, `*/codemap.md`) und Pfade unter
+    `backlog/` erlaubt (`.bus/**` ist Laufzeitzustand und wird nicht
+    committet).
 2. **Test-Gate:** Der Validator prüft, dass kein Commit eine Datei ändert,
     deren Rolle nicht die des Committers ist.
 3. **Host-Berechtigungen:** Der Orchestrator bekommt im Host `deny` auf
     alle Schreibwerkzeuge außer `edit` und `write` auf `AGENTS.md`, die
     Codemap-Dateien und `.bus/**`, und `deny` auf jede Shell außer
-    Git-Befehlen (`*git *`) und dem Codemap-Skript (`*codemap.mjs*`). Das
-    ist die einzige nicht umgehbare Schranke und muss in der Umgebung
-    eingerichtet werden, nicht im Projekt.
+    Git-Befehlen (`*git *`), dem Codemap-Skript (`*codemap.mjs*`) und der
+    Backlog-CLI (`backlog *`, `*backlog.sh*`, `git log*`). Das ist die
+    einzige nicht umgehbare Schranke und muss in der Umgebung eingerichtet
+    werden, nicht im Projekt.
 
 ### Kontext sparsam halten
 
@@ -269,7 +280,8 @@ Lange Nachweise, die nicht in einen Kommentar passen, liegen als Datei unter
 `docs/nachweise/<task-id>.md` und werden aus dem Task verlinkt. Das Votum
 selbst steht immer im Task.
 
-Der Orchestrator liest davon nichts. Er fragt den Status ab und routet.
+Der Orchestrator liest den Stand über `scripts/backlog.sh` und routet; Voten,
+Nachweise und Übergaben transkribiert er nicht.
 
 ## Rules for This Agent
 
@@ -471,8 +483,9 @@ Details: [docs/security.md](docs/security.md).
 - Qualität und Werkzeuge: [docs/quality.md](docs/quality.md).
 - Aufgabenverwaltung: [docs/task-management.md](docs/task-management.md).
 - Schreibhoheit der Rollen: [docs/agents.md](docs/agents.md). Der
-  Orchestrator steht dort mit `AGENTS.md` und den Codemap-Dateien (und der
-  Bus-Ablage `.bus/**` als Laufzeitzustand).
+  Orchestrator steht dort mit `AGENTS.md`, den Codemap-Dateien und
+  `backlog/**` (über `scripts/backlog.sh`), dazu der Bus-Ablage `.bus/**`
+  als Laufzeitzustand.
 - Ab Projektstart hat jede Änderung einen Task; jeder Branch und Worktree
   gehört genau zu einem Task. Solange `backlog/` nicht existiert, gilt die
   Pre-Projekt-Ausnahme ohne Task-ID.
@@ -493,8 +506,9 @@ Details: [docs/security.md](docs/security.md).
   der Review-Methode aus. Die Dokumentation übernimmt `chronicler`:
   `CHANGELOG.md`, `README.md`, `SECURITY.md` und `docs/*.md`. Der Orchestrator
   merged erst nach grünen Gates.
-- **Der Orchestrator ändert nur `AGENTS.md` und die Codemap-Dateien.** Für
-  jeden anderen Pfad im Repository hat er kein Schreibrecht. Details:
+- **Der Orchestrator ändert nur `AGENTS.md`, die Codemap-Dateien und den
+  Backlog über `scripts/backlog.sh`.** Für jeden anderen Pfad im Repository
+  hat er kein Schreibrecht. Details:
   [Abschnitt 0](#0-der-orchestrator-macht-nichts-selbst) und
   [docs/project-start.md](docs/project-start.md).
 - Werkzeuge wie Language Server werden **projektlokal** installiert. Globale
