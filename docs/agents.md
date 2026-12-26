@@ -26,7 +26,7 @@ werden per Task angefordert.
 
 | Rolle | Schreibrecht | Agent |
 | --- | --- | --- |
-| `orchestrator` | `AGENTS.md`, `.slim/codemap.json`, `codemap.md`, `*/codemap.md` | `orchestrator` |
+| `orchestrator` | `AGENTS.md`, `.slim/codemap.json`, `codemap.md`, `*/codemap.md`, `backlog/**` | `orchestrator` |
 | `governance` | `docs/`, `README.md`, `CHANGELOG.md`, `SECURITY.md`, `.agents/`, `CLAUDE.md` | `chronicler`, `documenter` |
 | `smith` | `src/`, `crates/`, `services/backend/`, `services/frontend/`, `services/webui/`, `lib/`, `apps/*/lib`, `priv/**`, `apps/*/priv/**`, `apps/*/assets/**`, `pyproject.toml`, `uv.lock`, `Cargo.toml`, `Cargo.lock`, `package.json`, `tsconfig.json`, `tests/Cargo.toml`, `mix.exs`, `apps/*/mix.exs`, `mix.lock`, `.formatter.exs` | `smith` |
 | `prover` | `tests/`, `test/`, `apps/*/test` | `prover` |
@@ -35,8 +35,10 @@ werden per Task angefordert.
 
 Der Orchestrator darf zusätzlich die Bus-Ablage `.bus/**` schreiben; sie bleibt
 Laufzeitzustand und wird nicht committet. Der Hook erlaubt für
-`Role: orchestrator` `AGENTS.md` und die Codemap-Dateien
-(`.slim/codemap.json`, `codemap.md`, `*/codemap.md`).
+`Role: orchestrator` `AGENTS.md`, die Codemap-Dateien
+(`.slim/codemap.json`, `codemap.md`, `*/codemap.md`) und Pfade unter
+`backlog/`. Pfade unter `backlog/` werden nur über die Backlog-CLI über
+`scripts/backlog.sh` gepflegt, nicht über `edit`/`write`.
 
 Diese Tabelle ist die verbindliche Rollen- und Pfadzuordnung. Der Hook
 `.githooks/hooks/pre-commit/060-role-write-scope` lehnt einen Commit ab, wenn
@@ -48,8 +50,9 @@ enthält ein Commit von `prover` eine solche Datei unter `tests/`, wird er
 abgelehnt.
 
 - Der Orchestrator schreibt `AGENTS.md` und die Codemap-Dateien
-  (`.slim/codemap.json`, `codemap.md` in beliebigen Verzeichnissen), sonst
-  keine Datei; siehe
+  (`.slim/codemap.json`, `codemap.md` in beliebigen Verzeichnissen); sonst
+  keine Datei. Pfade unter `backlog/` pflegt er ausschließlich über die
+  Backlog-CLI über `scripts/backlog.sh`; siehe
   [AGENTS.md, Abschnitt 0](../AGENTS.md#0-der-orchestrator-macht-nichts-selbst).
 - **Smith und Prover schreiben nicht ineinander.** Der Prover kommt nicht
   an `src/`, der Smith nicht an `tests/`. Das ist die technische
@@ -63,8 +66,10 @@ abgelehnt.
   Tabelle.
 - Es gibt **keine** Pre-Projekt-Ausnahme für Schreibrechte. Vor dem ersten
   Commit gilt dieselbe Tabelle.
-- Der Status eines Tasks wird von der Rolle gesetzt, die die Arbeit beendet
-  hat, nicht vom Orchestrator.
+- Der Status eines Tasks wird als Regel von der Rolle gesetzt, die die
+  Arbeit beendet hat. Der Orchestrator darf den Backlog über
+  `scripts/backlog.sh` (create, edit, set status) lesen und pflegen; er
+  schreibt kein Votum, kein Nachweis und keine Übergabe.
 
 ## 3. Grenzen der Rollen
 
@@ -96,7 +101,7 @@ keine Quelle eine Zuständigkeit belegt, bleibt das Feld leer.
 
 | Agent | Aufgabe | Einsatz | Rückgabe/Votum |
 | --- | --- | --- | --- |
-| `orchestrator` | Projekt-Leiter: verteilt Aufgaben, routet Befunde, verwaltet Branches und Worktrees, merged nach grünen Gates | Verteilt und routet, prüft den Status und integriert; schreibt nur `AGENTS.md`, die Codemap-Dateien und die Bus-Ablage | Prüft mit `backlog task view`, ob alle fünf Voten vorliegen; transkribiert kein Votum |
+| `orchestrator` | Projekt-Leiter: verteilt Aufgaben, routet Befunde, verwaltet Branches und Worktrees, merged nach grünen Gates | Verteilt und routet, prüft den Status und integriert; schreibt nur `AGENTS.md`, die Codemap-Dateien und die Bus-Ablage; der Backlog wird über `scripts/backlog.sh` gepflegt | Prüft mit `backlog task view`, ob alle fünf Voten vorliegen; kann Statusabfragen über `scripts/backlog.sh` selbst ausführen; transkribiert kein Votum |
 | `smith` | Implementiert Produktcode; macht den roten Test des Provers grün, ohne ihn zu berühren | Produktcode unter `src/`, `crates/` und `services/`; nicht für Tests, Dokumentation oder Infrastruktur | `PASS`, `FAIL` oder `BLOCKED` mit Arbeitsverzeichnis, Kommandos und Exit-Status, geänderten Dateien; unter 150 Wörtern |
 | `prover` | Schreibt Tests vor der Implementierung und liefert den roten Test mit Fehlernachweis | Tests unter `tests/`; nicht für die Implementierung des getesteten Verhaltens | `PASS`, `FAIL` oder `BLOCKED` mit Arbeitsverzeichnis, Kommandos und Exit-Status, geänderten Dateien; unter 150 Wörtern |
 | `warden` | Betriebsfläche: Compose, Container-Konfiguration, Datenbank- und Collector-Setup, Skripte, Hooks und Werkzeug-Installation | Nicht für Produktcode, Tests oder Dokumentation | `PASS`, `FAIL` oder `BLOCKED` mit Arbeitsverzeichnis, Kommandos und Exit-Status, geänderten Dateien; unter 150 Wörtern |
@@ -107,7 +112,7 @@ keine Quelle eine Zuständigkeit belegt, bleibt das Feld leer.
 | `judge` (Skill) | Prüft, ob alle Abnahmekriterien erfüllt und alle Nachweise vorhanden sind; prüft nicht die Codequalität | Judge-Gate nach dem Test-Gate | Votum selbst in den Backlog-Task |
 | `chronicler` | Aktualisiert `CHANGELOG.md`, `README.md`, `SECURITY.md` und `docs/*.md` | Dokumentations-Gate; Rolle `governance` | Votum selbst in den Backlog-Task |
 | `documenter` | Agent der Rolle `governance`; pflegt mit `chronicler` unter anderem `SECURITY.md` | Rolle `governance` | — |
-| `fast-generic` | Führt Befehle aus, die der Orchestrator nicht ausführen darf; hat `bash`, aber kein `edit` und kein `write` | Statusabfragen und Prüfläufe; legt im Haupt-Checkout den täglichen Backlog-Branch an | — |
+| `fast-generic` | Führt Befehle aus, die der Orchestrator nicht ausführen darf; hat `bash`, aber kein `edit` und kein `write` | Prüfläufe; Statusabfragen sind nicht mehr reserviert an `fast-generic`, der Orchestrator kann sie über `scripts/backlog.sh` ausführen; legt im Haupt-Checkout den täglichen Backlog-Branch an | — |
 | `explorer` | Nur lesende Erkundung der Codebasis, parallele Suchen, offizielle Dokumentation, aktuelle APIs und knifflige Bugs | Bekannte Dateien direkt lesen und bereits im Kontext vorhandene Fakten direkt nutzen | — |
 | `oracle` | Eskalation für große Architektur, Hochrisiko-Abwägungen, Vereinfachung oder Debugging nach zwei fehlgeschlagenen Fixes | Nicht für routinemäßige Verifikation | — |
 | `observer` | Analyse von Bildern, PDFs oder Diagrammen, nicht von reinem Text | Vollständigen Dateipfad und Ziel übergeben; erfordert ein vision-fähiges Modell | — |
@@ -141,7 +146,9 @@ Darüber hinaus gelten die Einsatzregeln aus den `description`-Feldern:
 - `warden` ist für die Betriebsfläche zuständig, nicht für Produktcode,
   Tests oder Dokumentation.
 - `fast-generic` führt aus, was der Orchestrator nicht ausführen darf, und
-  kann selbst keine Datei schreiben.
+  kann selbst keine Datei schreiben. Statusabfragen sind nicht mehr
+  reserviert an `fast-generic`; der Orchestrator kann sie über
+  `scripts/backlog.sh` selbst ausführen.
 
 ## 6. Pflege
 

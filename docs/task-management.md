@@ -271,7 +271,9 @@ in Abschnitt 9).
   löst das Projekt per Aufwärtssuche vom aktuellen Verzeichnis auf und würde in
   einem Worktree `<worktree>/backlog/` treffen; daher ausschließlich im
   Haupt-Checkout ausführen, am einfachsten über `scripts/backlog.sh` (Details:
-  [workflow.md](workflow.md)).
+  [workflow.md](workflow.md)). Dies gilt auch für den Orchestrator; er darf
+  den Backlog über `scripts/backlog.sh` lesen und pflegen (create, edit,
+  set status).
 - Am Ende des Arbeitstages, spätestens vor einer Übergabe, legt
   `fast-generic` im Haupt-Checkout den täglichen Branch
   `backlog/<JJJJ-MM-TT>` an, committet den Backlog-Stand mit dem Trailer
@@ -288,8 +290,9 @@ in Abschnitt 9).
 - Voten der Prüfrolle als **Kommentar im Task**:
   `backlog task edit <task-id> --comment "..." --comment-author <agent>`.
 - Abnahmekriterien hakt der Prüfer mit `--check-ac <index>` ab.
-- Der Status wird vom Subagenten gesetzt, der die Arbeit beendet hat — nicht
-  vom Orchestrator.
+- Der Status wird als Regel von der Rolle gesetzt, die die Arbeit beendet
+  hat. Der Orchestrator darf den Status über `scripts/backlog.sh` setzen;
+  er transkribiert kein Votum und kein Nachweis.
 - Lange Nachweise liegen als Datei unter `docs/nachweise/<task-id>.md` und
   werden aus dem Task verlinkt. Ein Protokoll unter `tmp/` ist kein
   dauerhafter Verweis; siehe
