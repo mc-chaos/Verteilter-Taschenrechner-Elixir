@@ -294,13 +294,13 @@ if [ -f skills-lock.json ] && command -v jq >/dev/null 2>&1; then
   fi
 fi
 
-# Die Projektkonfiguration muss den Einschraenkungsblock fuer den Orchestrator
-# enthalten. Ohne ihn faellt das Projekt auf die Grundregel des Plugins zurueck,
-# die jede nicht abgedeckte Aktion erlaubt. opencode.jsonc ist JSONC und wird
-# deshalb vor dem Parsen von Kommentaren befreit - stringbewusst, denn ein
-# Muster wie ".bus/**" enthaelt die Zeichenfolge "/*", die ein naiver Regex
-# sonst mit einem spaeteren "*/" verkettet. Fehlt python3, greift eine grobe
-# Textpruefung als Ersatz.
+# Die Projektkonfiguration muss die nativen Berechtigungen fuer den Orchestrator
+# unter agents.orchestrator.permissions enthalten. Ohne sie faellt das Projekt
+# auf die Grundregel zurueck, die jede nicht abgedeckte Aktion erlaubt.
+# opencode.jsonc ist JSONC und wird deshalb vor dem Parsen von Kommentaren
+# befreit - stringbewusst, denn ein Muster wie ".bus/**" enthaelt die
+# Zeichenfolge "/*", die ein naiver Regex sonst mit einem spaeteren "*/"
+# verkettet. Fehlt python3, greift eine grobe Textpruefung als Ersatz.
 if [ ! -f opencode.jsonc ]; then
   fail "opencode.jsonc fehlt"
 elif command -v python3 >/dev/null 2>&1; then
@@ -341,16 +341,16 @@ while i < n:
         continue
     out.append(c)
     i += 1
-perm = json.loads("".join(out)).get("agent", {}).get("orchestrator", {}).get("permission")
-sys.exit(0 if isinstance(perm, dict) else 1)' >/dev/null 2>&1; then
-    ok "opencode.jsonc: Einschränkungsblock für den Orchestrator vorhanden"
+perm = json.loads("".join(out)).get("agents", {}).get("orchestrator", {}).get("permissions")
+sys.exit(0 if isinstance(perm, list) and len(perm) > 0 else 1)' >/dev/null 2>&1; then
+    ok "opencode.jsonc: agents.orchestrator.permissions vorhanden"
   else
-    fail "opencode.jsonc: agent.orchestrator.permission fehlt oder ist kein Objekt"
+    fail "opencode.jsonc: agents.orchestrator.permissions fehlt oder ist keine nicht-leere Liste"
   fi
-elif grep -q '"orchestrator"' opencode.jsonc && grep -q '"permission"' opencode.jsonc; then
-  ok "opencode.jsonc: Einschränkungsblock für den Orchestrator vorhanden (Textprüfung)"
+elif grep -q '"orchestrator"' opencode.jsonc && grep -q '"permissions"' opencode.jsonc; then
+  ok "opencode.jsonc: agents.orchestrator.permissions vorhanden (Textprüfung)"
 else
-  fail "opencode.jsonc: agent.orchestrator.permission fehlt"
+  fail "opencode.jsonc: agents.orchestrator.permissions fehlt"
 fi
 
 if [ -n "$repo_root" ]; then
