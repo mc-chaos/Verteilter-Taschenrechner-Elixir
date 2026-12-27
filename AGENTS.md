@@ -81,10 +81,10 @@ Inhalte zu erzeugen.
 ### Änderungen an Berechtigungen brauchen Freigabe
 
 Änderungen an Host-Berechtigungen und an Freigabemustern — den
-`permission`-Blöcken in `.opencode/oh-my-opencode-slim.json` und in
-`opencode.jsonc` des Projekts — brauchen die ausdrückliche Freigabe des
-Menschen oder ein Mehrheits-Council-Votum (Abschnitt 4); vor dem
-Startschuss entscheidet der Mensch.
+`permissions`-Listen (`agents.<id>.permissions` in `opencode.jsonc` des
+Projekts) — brauchen die ausdrückliche Freigabe des Menschen oder ein
+Mehrheits-Council-Votum (Abschnitt 4); vor dem Startschuss entscheidet der
+Mensch.
 
 Das gilt auch, wenn ein Subagent die Änderung ausführt. Der Orchestrator
 entscheidet einen solchen Auftrag nicht selbst. Er schlägt ihn vor, nennt die
@@ -389,10 +389,13 @@ Details: [docs/security.md](docs/security.md).
   für Projekte reserviert, die den Skill dort installieren.
 - **Vierte Ausnahme:** `.opencode/oh-my-opencode-slim.json` wird ebenfalls
   versioniert. Die Datei ist die projektlokale Konfiguration von
-  oh-my-opencode-slim: Agenten, Modelle, Berechtigungen und Multiplexer. Sie
-  wird mitgeliefert, damit ein Projekt dasselbe Agenten-Setup hat wie die
-  Umgebung, aus der es stammt. In `.gitignore` steht dafür die Ausnahme
-  `!.opencode/oh-my-opencode-slim.json` hinter dem Muster `.opencode/*`.
+  oh-my-opencode-slim: Agenten, Modelle und Multiplexer; die
+  Agenten-Berechtigungen stehen nativ in `opencode.jsonc` unter
+  `agents.<id>.permissions` (oh-my-opencode-slim 3.0.11 lehnt `permission`-
+  Blöcke in der Plugin-Konfiguration ab). Sie wird mitgeliefert, damit ein
+  Projekt dasselbe Agenten-Setup hat wie die Umgebung, aus der es stammt. In
+  `.gitignore` steht dafür die Ausnahme `!.opencode/oh-my-opencode-slim.json`
+  hinter dem Muster `.opencode/*`.
 - Versioniert werden nur portable Dateien: `AGENTS.md`, der schlanke
   Claude-Einstieg `CLAUDE.md`, `.agents/` sowie `.opencode/plugins/`,
   `.opencode/commands/`, `.opencode/omoslim-free-model-config/` und
