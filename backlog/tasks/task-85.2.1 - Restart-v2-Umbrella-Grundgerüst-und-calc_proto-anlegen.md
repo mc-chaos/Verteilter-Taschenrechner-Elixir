@@ -1,10 +1,14 @@
 ---
 id: TASK-85.2.1
 title: 'Restart v2: Umbrella-Grundgerüst und calc_proto anlegen'
-status: To Do
+status: Done
 assignee:
   - smith
 created_date: '2026-12-28T14:52:31Z'
+updated_date: '2026-12-28T15:09:53Z'
+field_updated_at:
+  status: '2026-12-28T15:09:53.934Z'
+  content: '2026-12-28T15:09:53.934Z'
 labels: []
 milestone: m-13
 dependencies: []
@@ -16,6 +20,10 @@ ordinal: 126000
 workflow_history:
   - at: '2026-12-28T14:52:32Z'
     status: To Do
+  - at: '2026-12-28T15:09:53Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -26,6 +34,19 @@ Elixir-Umbrella (Elixir ~> 1.20, OTP 27) mit mix.exs, mix.lock, .formatter.exs u
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 mix.exs, mix.lock, .formatter.exs und sieben App-Verzeichnisse mit mix.exs existieren
-- [ ] #2 calculator.proto definiert calculator.v1.Backend und Calculator; mix compile und mix format --check-formatted sind grün
+- [x] #1 mix.exs, mix.lock, .formatter.exs und sieben App-Verzeichnisse mit mix.exs existieren
+- [x] #2 calculator.proto definiert calculator.v1.Backend und Calculator; mix compile und mix format --check-formatted sind grün
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-28T15:09:53Z
+
+---
+
+Erledigt in Commit 461d3c8 (Role: smith, Task: TASK-85.2.1): root mix.exs, mix.lock, .formatter.exs, sieben Apps (calc_proto, calc_add/sub/mul/div, backend, frontend) mit minimalen Modulen/Applications; calculator.proto mit calculator.v1.Calculator und calculator.v1.Backend (Calculate, Validate, GetResult, History). Lokal: mix deps.get, mix compile, mix format --check-formatted Exit 0. PR #144 gemergt als 00b89d1; ExUnit-Job grün (DB-Schritt uebersprungen via Guard aus TASK-85.5.2).
+
+---
+<!-- COMMENTS:END -->

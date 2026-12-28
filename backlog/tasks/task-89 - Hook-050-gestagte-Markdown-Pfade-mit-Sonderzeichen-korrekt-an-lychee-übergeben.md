@@ -3,10 +3,14 @@ id: TASK-89
 title: >-
   Hook 050: gestagte Markdown-Pfade mit Sonderzeichen korrekt an lychee
   übergeben
-status: To Do
+status: Done
 assignee:
   - warden
 created_date: '2026-12-28T14:56:25Z'
+updated_date: '2026-12-28T15:04:16Z'
+field_updated_at:
+  status: '2026-12-28T15:04:16.201Z'
+  content: '2026-12-28T15:04:16.201Z'
 labels: []
 milestone: m-13
 dependencies: []
@@ -18,6 +22,10 @@ ordinal: 138000
 workflow_history:
   - at: '2026-12-28T14:56:26Z'
     status: To Do
+  - at: '2026-12-28T15:04:16Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -28,6 +36,19 @@ Der Pre-Commit-Hook .githooks/hooks/pre-commit/050-markdown-links liest die gest
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Hook 050 übergibt Pfade mit Umlauten/Sonderzeichen unquotiert an lychee; Commit mit solchen Dateinamen läuft durch
-- [ ] #2 Verhalten für ASCII-Pfade, .agents/-Ausschluss und Überspringen ohne lychee bleiben unverändert; shellcheck -x ist grün
+- [x] #1 Hook 050 übergibt Pfade mit Umlauten/Sonderzeichen unquotiert an lychee; Commit mit solchen Dateinamen läuft durch
+- [x] #2 Verhalten für ASCII-Pfade, .agents/-Ausschluss und Überspringen ohne lychee bleiben unverändert; shellcheck -x ist grün
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-28T15:04:16Z
+
+---
+
+Behoben: PR #140 (Merge 8e2d5b2, Commit 393b779, Role: warden, Task: TASK-89). Hook 050 liest gestagte Markdown-Pfade NUL-separiert mit git -c core.quotePath=false -z und filtert .agents/ weiter aus; bash -n, shellcheck -x und Funktionstest mit Umlaut-Datei (lychee via podman) grün. Alle PR-Checks grün.
+
+---
+<!-- COMMENTS:END -->
