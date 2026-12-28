@@ -27,35 +27,21 @@ defmodule Backend.Server do
     GenServer.start_link(__MODULE__, opts, name: name)
   end
 
-  @operators ["+", "-", "*", "/"]
-
   @doc """
   Accepts and processes a calculation synchronously.
 
   Accepts `(left, right, operator, opts)`, `(left, right, operator)`,
-  `(operator, left, right, opts)`, `(id, left, right, operator)`,
   `(id, left, right, operator, opts)` or a `Backend.Job`. Options may carry
-  `:id`, `:user_id` and `:traceparent`.
+  `:id`, `:user_id` and `:traceparent`. Arguments are never reordered by
+  guessing operator positions; malformed input is rejected by validation.
   """
   @spec calculate(term(), term(), term(), keyword() | term()) :: result()
-  def calculate(a, b, c, opts) when is_list(opts) do
-    cond do
-      c in @operators -> call_server(a, b, c, opts)
-      a in @operators -> call_server(b, c, a, opts)
-      true -> call_server(a, b, c, opts)
-    end
+  def calculate(left, right, operator, opts) when is_list(opts) do
+    call_server(left, right, operator, opts)
   end
 
-  def calculate(a, b, c, extra) when a in @operators do
-    call_server(b, c, a, extra_options(extra))
-  end
-
-  def calculate(left, right, operator, extra) when operator in @operators do
+  def calculate(left, right, operator, extra) do
     call_server(left, right, operator, extra_options(extra))
-  end
-
-  def calculate(id, left, right, operator) do
-    call_server(left, right, operator, id: id)
   end
 
   @spec calculate(term(), term(), term()) :: result()
@@ -64,26 +50,17 @@ defmodule Backend.Server do
   end
 
   @spec calculate(term(), term(), term(), term(), keyword() | term()) :: result()
-  def calculate(a, b, c, d, opts) when is_list(opts) do
-    cond do
-      d in @operators -> call_server(b, c, d, Keyword.put_new(opts, :id, a))
-      c in @operators -> call_server(a, b, c, opts)
-      a in @operators -> call_server(b, c, a, opts)
-      true -> call_server(b, c, d, Keyword.put_new(opts, :id, a))
-    end
+  def calculate(id, left, right, operator, opts) when is_list(opts) do
+    call_server(left, right, operator, Keyword.put_new(opts, :id, id))
   end
 
-  def calculate(a, b, c, d, extra) do
-    cond do
-      a in @operators ->
-        call_server(b, c, a, extra_options(d) ++ extra_user(extra))
-
-      c in @operators ->
-        call_server(a, b, c, extra_options(d) ++ extra_user(extra))
-
-      true ->
-        call_server(b, c, d, [id: a] ++ extra_user(extra))
-    end
+  def calculate(id, left, right, operator, extra) do
+    call_server(
+      left,
+      right,
+      operator,
+      Keyword.put_new(extra_options(extra), :id, id)
+    )
   end
 
   @spec calculate(Job.t(), keyword()) :: result()
@@ -110,7 +87,6 @@ defmodule Backend.Server do
     GenServer.call(server(opts), {:calculate, params}, :infinity)
   end
 
-  defp extra_options(extra) when is_list(extra), do: extra
   defp extra_options(nil), do: []
 
   defp extra_options(extra) when is_binary(extra) do
@@ -122,9 +98,6 @@ defmodule Backend.Server do
   end
 
   defp extra_options(_extra), do: []
-
-  defp extra_user(user_id) when is_binary(user_id) and user_id != "", do: [user_id: user_id]
-  defp extra_user(_user_id), do: []
 
   @impl true
   def init(opts) do
@@ -183,7 +156,8 @@ defmodule Backend.Server do
         {:noreply, state}
 
       {%{from: from, job: job}, running} ->
-        message = "could not calculate: worker exited: #{format_reason(reason)}"
+        log_failure("worker exited", job, format_reason(reason))
+        message = "could not calculate"
         safe_fail(job.id, message)
         GenServer.reply(from, {:error, message})
         {:noreply, dispatch_next(%{state | running: running})}
@@ -198,7 +172,7 @@ defmodule Backend.Server do
         {:noreply, start_job(job, from, state)}
 
       {:error, reason} ->
-        {:reply, {:error, persist_error(reason)}, state}
+        {:reply, {:error, persist_error(job, reason)}, state}
     end
   end
 
@@ -208,7 +182,7 @@ defmodule Backend.Server do
         {:noreply, %{state | queue: :queue.in({from, job}, state.queue)}}
 
       {:error, reason} ->
-        {:reply, {:error, persist_error(reason)}, state}
+        {:reply, {:error, persist_error(job, reason)}, state}
     end
   end
 
@@ -236,15 +210,15 @@ defmodule Backend.Server do
       run_job(job)
     rescue
       error ->
-        message = "could not calculate: #{Exception.message(error)}"
+        log_failure("calculate crashed", job, Exception.message(error))
+        message = "could not calculate"
         safe_fail(job.id, message)
-        Logger.error("#{message} (#{inspect(error)})")
         {:error, message}
     catch
       kind, reason ->
-        message = "could not calculate: #{inspect({kind, reason})}"
+        log_failure("calculate crashed", job, inspect({kind, reason}))
+        message = "could not calculate"
         safe_fail(job.id, message)
-        Logger.error(message)
         {:error, message}
     end
   end
@@ -265,7 +239,8 @@ defmodule Backend.Server do
             {:ok, %{id: job.id, result: result}}
 
           {:error, reason} ->
-            {:error, "could not persist calculation: #{format_reason(reason)}"}
+            log_failure("persist calculation", job, format_reason(reason))
+            {:error, "could not persist calculation"}
         end
 
       {:error, message} ->
@@ -340,7 +315,7 @@ defmodule Backend.Server do
   defp preserve(nil), do: "anonymous"
   defp preserve(""), do: "anonymous"
   defp preserve(value) when is_binary(value), do: value
-  defp preserve(value), do: to_string(value)
+  defp preserve(_value), do: "anonymous"
 
   defp presence(nil), do: nil
   defp presence(""), do: nil
@@ -349,7 +324,18 @@ defmodule Backend.Server do
   defp normalize_operand(value) when is_integer(value), do: Integer.to_string(value)
   defp normalize_operand(value), do: value
 
-  defp persist_error(reason), do: "could not persist calculation: #{format_reason(reason)}"
+  defp persist_error(job, reason) do
+    log_failure("persist calculation", job, format_reason(reason))
+    "could not persist calculation"
+  end
+
+  defp log_failure(message, job, detail) do
+    Logger.error(
+      "Backend #{message} failed: #{detail}",
+      correlation_id: job.id,
+      trace_id: Telemetry.trace_id(job.traceparent)
+    )
+  end
 
   defp format_reason(%Ecto.Changeset{} = changeset) do
     changeset

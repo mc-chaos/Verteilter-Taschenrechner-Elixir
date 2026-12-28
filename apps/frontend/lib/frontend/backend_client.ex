@@ -9,6 +9,7 @@ defmodule Frontend.BackendClient do
   `x-correlation-id` metadata and forwards the W3C `traceparent`.
   """
 
+  require Logger
   require OpenTelemetry.Tracer, as: Tracer
 
   alias Calculator.V1.{
@@ -190,24 +191,24 @@ defmodule Frontend.BackendClient do
         try do
           case apply(Stub, method, [channel, request, call_opts]) do
             {:ok, response} -> {:ok, response}
-            {:error, reason} -> {:error, grpc_error(reason)}
-            other -> {:error, grpc_error(other)}
+            {:error, reason} -> {:error, grpc_error(reason, opts)}
+            other -> {:error, grpc_error(other, opts)}
           end
         rescue
-          error -> {:error, grpc_error(Exception.message(error))}
+          error -> {:error, grpc_error(Exception.message(error), opts)}
         catch
-          kind, reason -> {:error, grpc_error({kind, reason})}
+          kind, reason -> {:error, grpc_error({kind, reason}, opts)}
         after
           GRPC.Stub.disconnect(channel)
         end
 
       {:error, reason} ->
-        {:error, grpc_error(reason)}
+        {:error, grpc_error(reason, opts)}
     end
   rescue
-    error -> {:error, grpc_error(Exception.message(error))}
+    error -> {:error, grpc_error(Exception.message(error), opts)}
   catch
-    kind, reason -> {:error, grpc_error({kind, reason})}
+    kind, reason -> {:error, grpc_error({kind, reason}, opts)}
   end
 
   defp with_span(method, correlation_id, fun) do
@@ -221,9 +222,11 @@ defmodule Frontend.BackendClient do
       fun.()
     end
   rescue
-    error -> {:error, grpc_error(Exception.message(error))}
+    error ->
+      {:error, grpc_error(Exception.message(error), correlation_id: correlation_id)}
   catch
-    kind, reason -> {:error, grpc_error({kind, reason})}
+    kind, reason ->
+      {:error, grpc_error({kind, reason}, correlation_id: correlation_id)}
   end
 
   defp metadata(opts) do
@@ -269,13 +272,22 @@ defmodule Frontend.BackendClient do
     }
   end
 
-  defp grpc_error(%GRPC.RPCError{message: message, status: status}) do
-    detail = if non_empty(message), do: "#{message} (status #{status})", else: "status #{status}"
-    "backend unreachable: #{detail}"
+  defp grpc_error(reason, opts) do
+    Logger.warning(
+      "Frontend backend call failed: #{format_reason(reason)}",
+      correlation_id: opts[:correlation_id] || opts[:id],
+      trace_id: Frontend.Trace.current_trace_id()
+    )
+
+    "backend unreachable"
   end
 
-  defp grpc_error(reason) when is_binary(reason), do: "backend unreachable: #{reason}"
-  defp grpc_error(reason), do: "backend unreachable: #{inspect(reason)}"
+  defp format_reason(%GRPC.RPCError{message: message, status: status}) do
+    if non_empty(message), do: "#{message} (status #{status})", else: "status #{status}"
+  end
+
+  defp format_reason(reason) when is_binary(reason), do: reason
+  defp format_reason(reason), do: inspect(reason)
 
   defp config do
     case Application.get_env(:frontend, :backend_client, []) do
@@ -296,11 +308,13 @@ defmodule Frontend.BackendClient do
   defp non_empty(nil), do: nil
   defp non_empty(""), do: nil
   defp non_empty(value) when is_binary(value), do: value
-  defp non_empty(value), do: to_string(value)
+  defp non_empty(value) when is_integer(value) or is_float(value), do: to_string(value)
+  defp non_empty(_value), do: nil
 
   defp to_text(nil), do: ""
   defp to_text(value) when is_binary(value), do: value
-  defp to_text(value), do: to_string(value)
+  defp to_text(value) when is_integer(value) or is_float(value), do: to_string(value)
+  defp to_text(_value), do: ""
 
   defp env(name) do
     case System.get_env(name) do

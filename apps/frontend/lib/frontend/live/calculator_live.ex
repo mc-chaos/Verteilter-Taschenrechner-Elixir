@@ -80,6 +80,7 @@ defmodule Frontend.CalculatorLive do
   end
 
   defp text(value) when is_binary(value), do: value
-  defp text(nil), do: ""
-  defp text(value), do: to_string(value)
+  defp text(value) when is_integer(value), do: Integer.to_string(value)
+  defp text(value) when is_float(value), do: Float.to_string(value)
+  defp text(_value), do: ""
 end
