@@ -3,10 +3,14 @@ id: TASK-85.2.2
 title: >-
   Restart v2: Vier Rechenservices (calc_add, calc_sub, calc_mul, calc_div)
   implementieren
-status: To Do
+status: Done
 assignee:
   - smith
 created_date: '2026-12-28T14:52:38Z'
+updated_date: '2026-12-28T15:18:36Z'
+field_updated_at:
+  status: '2026-12-28T15:18:36.641Z'
+  content: '2026-12-28T15:18:36.641Z'
 labels: []
 milestone: m-13
 dependencies:
@@ -20,6 +24,10 @@ ordinal: 127000
 workflow_history:
   - at: '2026-12-28T14:52:38Z'
     status: To Do
+  - at: '2026-12-28T15:18:36Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -30,6 +38,19 @@ Die vier gRPC-Rechenservices gemäß docs/SPECS.md FR-001 bis FR-0xx und docs/ar
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Alle vier Services beantworten gRPC-Aufrufe auf ihren Ports 50052-50055 gemäß Vertrag
-- [ ] #2 Validierung und truncating Division entsprechen docs/SPECS.md; mix test und mix format --check-formatted grün
+- [x] #1 Alle vier Services beantworten gRPC-Aufrufe auf ihren Ports 50052-50055 gemäß Vertrag
+- [x] #2 Validierung und truncating Division entsprechen docs/SPECS.md; mix test und mix format --check-formatted grün
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-28T15:18:36Z
+
+---
+
+Erledigt in Commit 6c9201c (Role: smith, Task: TASK-85.2.2): calc_add/sub/mul/div mit CalcProto.Validation, gRPC CalculatorServer auf CALC_*_GRPC_PORT (Defaults 50052-50055), generierte Calculator.V1.*-Module (protobuf 0.17.1, grpc 1.2.1). Lokal deps.get/compile/format check/test und gRPC-Roundtrip Exit 0. PR #145 gemergt als 7d85835; alle Checks grün.
+
+---
+<!-- COMMENTS:END -->
