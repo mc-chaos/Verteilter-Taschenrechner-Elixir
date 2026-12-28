@@ -127,6 +127,83 @@ keine Quelle eine Zuständigkeit belegt, bleibt das Feld leer.
 Aufgabe und Einsatz dieser fünf stammen aus der Host-Agentenkonfiguration;
 ein Rückgabevertrag ist dort nicht beschrieben.
 
+### Skills je Agent
+
+Die Zuordnung ist die Vereinigung aus dem `skills`-Feld des aktiven Presets
+`opencode-go` und den Feldern `skills` beziehungsweise `skills_add` im
+Root-Block `agents` von `.opencode/oh-my-opencode-slim.json`. Sie sagt, welche
+Skills ein Agent laden kann; genannt sind die Skills aus der Konfiguration.
+`simplify`, `step-back` und `deanchor` bringt das Plugin
+oh-my-opencode-slim mit; sie müssen pro Agent in der Konfiguration gelistet
+werden. `bash-linux`, `bash-scripting` und `verification-planning`
+liegen als lokale Kopien im Projekt unter `.agents/skills/`. Quelle, Lizenz,
+Hash und Review-Status aller 78 installierten Skills stehen in
+[skills-review.md](skills-review.md).
+
+Stack-spezifische Skills sind installiert, aber nicht standardmäßig
+zugeordnet; sie werden beim Projektstart den passenden Agenten
+zugeordnet. Die Kandidaten sind: `rf-language`, `rf-setup`,
+`rf-browser`, `rf-requests`, `rf-restinstance`, `rf-python-library`,
+`rf-platynui` (Robot Framework), `playwright-best-practices`,
+`e2e-testing-patterns`, `webapp-testing`, `javascript-testing-patterns`,
+`breakdown-test`, `structured-autonomy-generate`,
+`structured-autonomy-implement`, `git-guardrails-claude-code`,
+`docker-compose`, `linux-administration`, `secrets-management`,
+`k8s-security-policies`, `sql-code-review`, `ci-cd-security`.
+Die vier projektspezifischen Skills `elixir`, `elixir-antipatterns`,
+`pytest-coverage` und `rf-platynui` sind zusätzlich installiert und noch
+keinem Agenten fest zugeordnet.
+
+| Agent | Skills |
+| --- | --- |
+| `orchestrator` | alle Skills außer `using-superpowers`, `subagent-driven-development`, `executing-plans`, `dispatching-parallel-agents`, `using-git-worktrees`, `finishing-a-development-branch`, `diagnosing-superpowers` |
+| `oracle` | `simplify`, `project-manager-backlog`, `ponytail`, `caveman`, `api-design-principles`, `code-review-excellence`, `architecture-blueprint-generator` |
+| `explorer` | `opentelemetry`, `project-manager-backlog`, `ponytail`, `caveman`, `architecture-blueprint-generator` |
+| `designer` | `project-manager-backlog`, `ponytail`, `caveman`, `frontend-craft`, `frontend-design`, `web-design-reviewer` |
+| `fixer` | `simplify`, `systematic-debugging`, `bash-defensive-patterns`, `bats-testing-patterns`, `project-manager-backlog`, `ponytail`, `caveman` |
+| `observer` | `project-manager-backlog`, `ponytail`, `caveman` |
+| `paladin` | `project-manager-backlog`, `ponytail`, `caveman`, `ai-agent-security`, `linux-hardening`, `container-hardening`, `container-scanning`, `mcp-server-security`, `postgresql-code-review`, `code-review-excellence`, `audit-integrity`, `codeql`, `github-actions-hardening`, `secret-scanning`, `security-review`, `threat-model-analyst` |
+| `documenter` | `project-manager-backlog`, `ponytail`, `caveman`, `documentation-writer`, `writing-plans`, `breakdown-epic-pm`, `breakdown-feature-prd`, `create-architectural-decision-record`, `prd`, `architecture-blueprint-generator` |
+| `chronicler` | `project-manager-backlog`, `ponytail`, `caveman`, `documentation-writer`, `writing-plans`, `breakdown-epic-pm`, `breakdown-feature-prd`, `create-architectural-decision-record`, `prd`, `architecture-blueprint-generator` |
+| `validator` | `bats-testing-patterns`, `project-manager-backlog`, `ponytail`, `caveman`, `shellcheck-configuration`, `test-gap-audit` |
+| `judge` | `judge`, `project-manager-backlog`, `ponytail`, `caveman` |
+| `skeptic` | `project-manager-backlog`, `ponytail`, `caveman`, `step-back`, `code-review-excellence`, `deanchor`, `grilling`, `brainstorming` |
+| `fast-generic` | `project-manager-backlog`, `ponytail`, `caveman`, `bash-linux`, `bash-defensive-patterns`, `bash-scripting`, `shellcheck-configuration`, `gh-cli` |
+| `smith` | `tdd`, `systematic-debugging`, `simplify`, `verification-planning`, `step-back`, `frontend-craft`, `api-design-principles`, `project-manager-backlog`, `ponytail`, `caveman` |
+| `prover` | `tdd`, `verification-planning`, `deanchor`, `systematic-debugging`, `bats-testing-patterns`, `project-manager-backlog`, `ponytail`, `caveman`, `test-gap-audit` |
+| `warden` | `podman`, `podman-fedora-rootless`, `multi-stage-dockerfile`, `container-hardening`, `container-scanning`, `fedora-linux-triage`, `linux-hardening`, `shellcheck-configuration`, `bash-linux`, `secret-hygiene`, `opentelemetry`, `gh-cli`, `project-manager-backlog`, `ponytail`, `caveman`, `codeql`, `dependabot`, `editorconfig`, `github-actions-hardening`, `repo-standardizer`, `secret-scanning` |
+
+Wer `backlog` oder `scripts/backlog.sh` ausführen darf, hat
+`project-manager-backlog`.
+
+Vollständige Liste der 78 installierten Skills (alphabetisch):
+`agent-bus`, `ai-agent-security`, `api-design-principles`,
+`architecture-blueprint-generator`, `audit-integrity`,
+`bash-defensive-patterns`, `bash-linux`, `bash-scripting`,
+`bats-testing-patterns`, `brainstorming`, `breakdown-epic-pm`,
+`breakdown-feature-prd`, `breakdown-test`, `caveman`, `caveman-commit`,
+`ci-cd-security`, `code-review-excellence`, `codeql`, `container-hardening`,
+`container-scanning`, `create-architectural-decision-record`,
+`create-implementation-plan`, `dependabot`, `docker-compose`,
+`documentation-writer`, `e2e-testing-patterns`, `editorconfig`,
+`elixir` (projektspezifisch), `elixir-antipatterns` (projektspezifisch),
+`fedora-linux-triage`, `frontend-craft`, `frontend-design`, `gh-cli`,
+`git-guardrails-claude-code`, `github-actions-hardening`, `grilling`,
+`javascript-testing-patterns`, `judge`, `k8s-security-policies`,
+`linux-administration`, `linux-hardening`, `mcp-server-security`,
+`multi-stage-dockerfile`, `omoslim-free-model-config`, `opentelemetry`,
+`playwright-best-practices`, `podman`, `podman-fedora-rootless`, `ponytail`,
+`postgresql-code-review`, `prd`, `project-manager-backlog`,
+`pytest-coverage` (projektspezifisch), `repo-standardizer`, `rf-browser`,
+`rf-language`, `rf-platynui` (projektspezifisch), `rf-python-library`,
+`rf-requests`, `rf-restinstance`, `rf-setup`, `secret-hygiene`,
+`secret-scanning`, `secrets-management`, `security-review`,
+`shellcheck-configuration`, `sql-code-review`,
+`structured-autonomy-generate`, `structured-autonomy-implement`,
+`structured-autonomy-plan`, `systematic-debugging`, `tdd`, `test-gap-audit`,
+`threat-model-analyst`, `verification-planning`, `web-design-reviewer`,
+`webapp-testing`, `writing-plans`.
+
 ## 5. Wann welcher Agent
 
 Die Gate-Kette lautet **Test → Judge → Devil → Review → Dokumentation →
