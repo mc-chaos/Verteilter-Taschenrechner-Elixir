@@ -190,3 +190,38 @@ git-ignored (`.gitignore`); `--dir` overrides it. Both scripts find the
 database container through the compose service label
 `io.podman.compose.service=db`, falling back to a container named `*_db_1`,
 and accept `--container`, `--database` and `--user` overrides.
+
+## 12. Current project state (M13 Restart v2)
+
+What the rebuilt tree actually implements:
+
+- **Configuration:** `config/runtime.exs` sets `:opentelemetry` with
+  `traces_exporter`, `metrics_exporter` and `logs_exporter` all to `:otlp`,
+  `otlp_protocol: :grpc`, endpoint from `OTEL_EXPORTER_OTLP_ENDPOINT` (default
+  `http://localhost:4317`; compose uses `http://otel-collector:4317`) and
+  `span_processor: :batch`. `OTEL_SERVICE_NAME` sets the per-app name; compose
+  sets it to `frontend`, `backend`, `calc_add`, `calc_sub`, `calc_mul`,
+  `calc_div` or `migrate`.
+- **Instrumented today:** only the frontend has the OpenTelemetry dependencies
+  (`opentelemetry`, `opentelemetry_api`, `opentelemetry_exporter`,
+  `opentelemetry_phoenix`). `Frontend.Telemetry.setup/0` copies the exporter
+  settings and installs Phoenix instrumentation; `Frontend.Trace` starts the
+  `frontend.request` span per request and exposes the W3C `traceparent`;
+  `Frontend.BackendClient` wraps each gRPC call in a `frontend.backend_call`
+  span and sends `x-correlation-id` and `traceparent` in the gRPC metadata.
+- **Logs:** `config/config.exs` formats console logs as
+  `$time [$level] $metadata$message` with metadata `component`,
+  `correlation_id`, `trace_id` and `request_id`. `Backend.Telemetry`
+  puts the correlation ID and trace ID into Logger metadata for the worker;
+  the backend and `calc_*` apps have no OTel exporter dependency and emit no
+  OTel log records. Logs are not JSON.
+- **Backend and calc services:** they forward `traceparent` and the
+  correlation ID (`Backend.Telemetry`, `Backend.Calculator`), but have no OTel
+  spans or metric instrumentation in this rebuild yet.
+- **Collector and commands:** `config/otel-collector.yaml` receives OTLP gRPC
+  on 4317 and HTTP on 4318, applies `memory_limiter` (256 MiB limit, 64 MiB
+  spike) and `batch`, exports via `debug`, and exposes `health_check` on
+  13133. The compose service publishes no host port. Start it with
+  `podman-compose up -d otel-collector`, follow its output with
+  `podman-compose logs -f otel-collector`, and stop it with
+  `podman-compose stop otel-collector`.

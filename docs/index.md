@@ -124,6 +124,9 @@ README.md  ->  docs/index.md  ->  docs/threat-model.md
 
 - `backlog/` is set up in this repository; tasks live in
   `backlog/tasks/` (see [task management](task-management.md)).
+- M13 (Restart v2) is active: the rebuilt Elixir umbrella lives under `apps/`
+  with `config/`, `container/`, `podman-compose.yml` and the current scripts;
+  the technical state and open items are in [PROJECT.md](PROJECT.md).
 
 ## Notes
 

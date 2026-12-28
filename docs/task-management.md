@@ -2,8 +2,10 @@
 
 [README](../README.md) → [docs/index.md](index.md) → **task-management.md**
 
-Aufgabenverwaltung mit backlog.md. Das Backlog ist nach dem Klonen noch nicht
-initialisiert; dafür muss das Projekt `backlog init` ausführen.
+Aufgabenverwaltung mit backlog.md. Das Backlog ist in diesem Repository
+initialisiert (`backlog/`); eine Neuanlage in anderen Projekten erfolgt mit
+`backlog init`. Die CLI wird hier immer über `scripts/backlog.sh` aufgerufen,
+damit sie auch aus einem Worktree im Haupt-Checkout arbeitet.
 Rückverweis: [AGENTS.md](../AGENTS.md)
 
 ## 1. Tool
@@ -11,6 +13,8 @@ Rückverweis: [AGENTS.md](../AGENTS.md)
 - Task-Management über **backlog.md** (CLI `backlog`).
 - Passender Agent-Skill: **`project-manager-backlog`**.
 - Tasks liegen unter `backlog/tasks/`.
+- In diesem Projekt läuft jeder CLI-Aufruf über `scripts/backlog.sh`; die
+  Beispiele unten zeigen die Argumente der CLI.
 
 ## 2. Befehle
 

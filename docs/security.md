@@ -210,9 +210,10 @@ The web UI is only reachable through the nginx TLS sidecar `webui`
 - The edge proxy is the nginx TLS sidecar (`config/webui/nginx.conf`,
   `podman-compose.yml`). It sets `X-Forwarded-For` itself and **overwrites**
   the header instead of passing it through:
-  `proxy_set_header X-Forwarded-For $remote_addr;` in every forwarding
-  location (the WebUI and the LiveView WebSocket). A client-supplied header
-  is never taken over.
+  `proxy_set_header X-Forwarded-For $remote_addr;` in the shared server block
+  and in both forwarding locations (the WebUI and the LiveView WebSocket),
+  alongside `X-Real-IP $remote_addr`, `X-Forwarded-Proto https` and
+  `X-Forwarded-Host $host`. A client-supplied header is never taken over.
 - The frontend takes the client address only from this header and only when
   the request comes from the own proxy.
 - As long as the proxy does not set the header, the client address is not
@@ -220,9 +221,7 @@ The web UI is only reachable through the nginx TLS sidecar `webui`
 - Spoofing tests are mandatory: a header set by the client is ignored.
 - Implementation is test-driven (TDD) across the nginx configuration, the
   frontend and the tests.
-- **Current state:** `config/webui/nginx.conf` currently sets
-  `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` in the shared
-  server block (and `X-Real-IP $remote_addr`). That appends a client-supplied
-  header instead of overwriting it, so the required overwrite rule is not yet
-  met in the checked-in configuration. Changing it is in `warden`'s write
-  scope and follows the TDD rule above.
+- **Current state:** the nginx overwrite rule is implemented in
+  `config/webui/nginx.conf` (verified against the rebuilt tree). The frontend
+  has no client-address evaluation yet (no `X-Forwarded-For` reader in
+  `apps/`), and no spoofing test exists in the current test suite.

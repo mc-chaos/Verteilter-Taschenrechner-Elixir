@@ -70,8 +70,10 @@ Felder eines Server-Eintrags:
 Ein Eintrag mit `disabled: true` ist die einzige Form, die ohne `command`
 auskommt; sie gilt nur für bereits eingebaute Server.
 
-Die mitgelieferte `opencode.jsonc` im Wurzelverzeichnis enthält beide Formen
-als Beispiel: aktiv ist `true`, der Konfigurationsblock ist auskommentiert.
+Die mitgelieferte `opencode.jsonc` im Wurzelverzeichnis konfiguriert elixir-ls
+als projektlokalen Language Server (`.tools/elixirls/language_server.sh
+--stdio`, extensions `.ex`/`.exs`, `MIX_HOME=.tools/mix`); weitere Einträge und
+die Form `"lsp": true` stehen dort als auskommentierte Beispiele.
 
 ## 4. Ablageort
 
@@ -84,8 +86,8 @@ Beide werden zusammengeführt; die Datei unter `.opencode/` hat Vorrang vor der
 Datei im Wurzelverzeichnis.
 
 Für dieses Template ist die Ablage im Wurzelverzeichnis der richtige Ort:
-`.opencode/` ist bis auf drei Ausnahmen von der Versionierung ausgenommen
-(siehe [AGENTS.md](../AGENTS.md), Abschnitt 3, und
+`.opencode/` ist bis auf die in [AGENTS.md](../AGENTS.md) Abschnitt 3
+genannten Ausnahmen von der Versionierung ausgenommen (siehe auch
 [security.md](security.md)). Die mitgelieferte `opencode.jsonc` wird deshalb
 versioniert und gehört zum Template.
 

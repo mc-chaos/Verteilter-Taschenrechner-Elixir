@@ -2,6 +2,13 @@
 
 [README](../README.md) → [docs/index.md](index.md) → **abnahme.md**
 
+> **Historical record:** this report documents the acceptance state of
+> 2026-12-19, before the M13 Restart v2 rebuild. File references such as
+> `apps/frontend/test/...` and `test/e2e/...` refer to the pre-restart tree.
+> The current rebuilt state and its open test items are in
+> [PROJECT.md](PROJECT.md) and [testing.md](testing.md); the M13 acceptance
+> matrix and overall run are tracked as TASK-86.1.2.
+
 Filled instance of the acceptance catalog for this project.
 Product: **Verteilter Taschenrechner (Distributed Calculator)**.
 Version: **0.2.0** (`VERSION`). Date: 2026-12-19.
