@@ -162,7 +162,7 @@ defmodule Frontend.OidcTest do
       assert Oidc.end_session_endpoint() == provider.base <> "/logout"
       assert Oidc.jwks_uri() == provider.base <> "/jwks"
 
-      claims = valid_claims(%{"iss" => provider.base})
+      claims = valid_claims(%{"iss" => provider.base, "aud" => OidcTestHelper.client_id()})
       {_public, signing_key} = provider.signing_pair
       jwt = OidcMockProvider.sign(claims, signing_key)
 
