@@ -260,7 +260,14 @@ defmodule Frontend.Oidc do
 
   defp endpoint_base_url do
     endpoint = Application.get_env(:frontend, Frontend.Endpoint, [])
-    url = if is_list(endpoint), do: Keyword.get(endpoint, :url, []), else: []
+
+    url =
+      cond do
+        is_list(endpoint) -> Keyword.get(endpoint, :url, [])
+        is_map(endpoint) -> Map.get(endpoint, :url, [])
+        true -> []
+      end
+
     scheme = to_string(url[:scheme] || get_env("WEBUI_SCHEME") || "http")
     host = to_string(get_env("PHX_HOST") || url[:host] || "localhost")
     port = url[:port] || parse_port(get_env("WEBUI_PORT"))
@@ -577,23 +584,50 @@ defmodule Frontend.Oidc do
   end
 
   defp get(key) do
-    config = config()
-
-    (Keyword.get(config, key) || Keyword.get(config, to_string(key)))
+    config()
+    |> fetch_kv(key)
     |> presence()
   end
 
   defp fetch_opt(opts, key) when is_list(opts) do
-    (Keyword.get(opts, key) || Keyword.get(opts, to_string(key)))
+    opts
+    |> fetch_kv(key)
     |> presence()
   end
 
   defp fetch_opt(opts, key) when is_map(opts) do
-    (Map.get(opts, key) || Map.get(opts, to_string(key)))
+    opts
+    |> fetch_kv(key)
     |> presence()
   end
 
   defp fetch_opt(_opts, _key), do: nil
+
+  # Accepts keyword lists and maps with atom or string keys. Keyword.get/2
+  # raises on binary keys, so lookups must handle both key types explicitly.
+  defp fetch_kv(data, key) when is_list(data) do
+    string_key = to_string(key)
+
+    Enum.find_value(data, fn
+      {^key, value} -> {:ok, value}
+      {^string_key, value} -> {:ok, value}
+      _ -> nil
+    end)
+    |> unwrap_fetch()
+  end
+
+  defp fetch_kv(data, key) when is_map(data) do
+    case Map.fetch(data, key) do
+      {:ok, value} ->
+        value
+
+      :error ->
+        Map.get(data, to_string(key))
+    end
+  end
+
+  defp unwrap_fetch({:ok, value}), do: value
+  defp unwrap_fetch(_other), do: nil
 
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, _key, ""), do: map
