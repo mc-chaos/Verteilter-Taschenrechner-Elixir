@@ -227,6 +227,13 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   `PULL_REQUEST_TEMPLATE.md` (renamed from `pull_request_template.md`) and
   `copilot-instructions.md`, plus the root `.cursorrules`. `docs/quality.md`,
   `docs/workflow.md`, `docs/agents.md` and `README.md` document the changes.
+- Skill alignment with `_tpl_Project` (TASK-81): 27 template skills added
+  (78 skills installed in total), `skills-lock.json` merged with 74 entries
+  (70 template plus four project-specific: `elixir`, `elixir-antipatterns`,
+  `pytest-coverage`, `rf-platynui`), the review register
+  `docs/skills-review.md` created with all 78 rows, the skill-to-agent mapping
+  added to `docs/agents.md`, and `scripts/skills-review-check.sh` added to
+  compare the register with the lockfile.
 
 #### Changed
 

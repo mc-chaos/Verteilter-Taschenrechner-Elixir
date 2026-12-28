@@ -35,6 +35,7 @@ under `docs/` are reachable from here. The README links to this index and to
 | Test automation (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot Framework example under `examples/atdd-pricing/` |
 | Communication | [communication.md](communication.md) | Agent bus, context and handover |
 | Suggested skills | [suggested_skills.md](suggested_skills.md) | Recommended agent skills and installation |
+| Skill review | [skills-review.md](skills-review.md) | Review register of the installed agent skills with source, license and hash |
 | Project rules | [../AGENTS.md](../AGENTS.md) | Agent rules and workflow |
 | Judge skill | [../.agents/skills/judge/SKILL.md](../.agents/skills/judge/SKILL.md) | Check in the Judge gate |
 
@@ -63,6 +64,7 @@ README.md  ->  docs/index.md  ->  docs/adr/README.md
 README.md  ->  docs/index.md  ->  docs/pdr/README.md
 README.md  ->  docs/index.md  ->  docs/SPECS.md
 README.md  ->  docs/index.md  ->  docs/suggested_skills.md
+README.md  ->  docs/index.md  ->  docs/skills-review.md
 README.md  ->  docs/index.md  ->  docs/workflow.md
 README.md  ->  docs/index.md  ->  docs/agents.md
 README.md  ->  docs/index.md  ->  docs/quality.md
