@@ -80,6 +80,26 @@ Backlog-Muster, sobald `backlog/` im Repo-Root existiert. `BRANCH_PATTERN`
 ersetzt das Muster (POSIX-ERE), `BRANCH_CHECK=off` deaktiviert die
 Branch-Prüfung. Die Sperre für `main` und den Default-Branch bleibt davon
 unberührt. Ohne `backlog/` (Pre-Projekt) gibt es keine Branch-Prüfung.
+Ein direkter Commit auf `main` wird lokal von
+`pre-commit/090-prevent-main-commit` abgelehnt; Merge-Commits aus `git merge`
+(`.git/MERGE_HEAD`) bleiben erlaubt. Der `pre-push`-Schutz bleibt unverändert.
+
+### Synchronisation mit `origin/main`
+
+Der lokale `main` wird regelmäßig mit `origin/main` synchronisiert —
+spätestens zum Abschluss eines Epics oder Meilensteins. Pflicht-Prüfpunkt vor
+dem Start eines neuen Meilensteins:
+
+```bash
+git fetch origin
+git rev-list --left-right --count origin/main...main
+```
+
+Die linke Spalte zählt Commits nur auf `origin/main`, die rechte nur auf dem
+lokalen `main`; beide müssen `0` liefern (`0<TAB>0`). Zeigt der Befehl
+abweichende Werte, wird zuerst synchronisiert: ausstehende Commits gehen über
+einen Branch und einen Pull Request nach `origin/main`, danach lokal
+`git pull --ff-only origin main`. Erst dann beginnt neue Arbeit.
 
 ## 2. Commit-Konvention (Conventional Commits)
 
@@ -114,8 +134,13 @@ Beispiele:
 
 ```bash
 # 1. main aktualisieren
+#    Vor dem Start eines neuen Meilensteins gilt der Prüfpunkt aus Abschnitt 1:
+#    git fetch origin und git rev-list --left-right --count origin/main...main
+#    müssen in beiden Spalten 0 liefern.
 git checkout main
-git pull origin main
+git fetch origin
+git rev-list --left-right --count origin/main...main
+git pull --ff-only origin main
 
 # 2. Worktree + Branch anlegen
 git worktree add worktrees/{{branch-name}} -b {{branch-name}}
@@ -150,9 +175,16 @@ git pull --ff-only origin main
 ausschließlich über den Pull Request aktualisiert (`gh pr create` /
 `gh pr merge`).
 
+Ein Push ist Teil des normalen Workflows und braucht keine zusätzliche Freigabe
+des Menschen. Direkte Pushes auf `main` bleiben verboten
+(GitHub-Branch-Protection und `pre-push/010-prevent-main-push`); Änderungen
+gehen über Branch und Pull Request.
+
 `main` bewegt sich nur über den Pull Request: Schlägt das Nachziehen mit
-`--ff-only` fehl, gibt es lokale Commits außerhalb eines PR, und der Push auf
-`main` wäre ohnehin gesperrt.
+`--ff-only` fehl, gibt es lokale Commits außerhalb eines PR. Ein direkter
+Commit auf `main` wird lokal bereits von `pre-commit/090-prevent-main-commit`
+abgelehnt; Merge-Commits aus `git merge` (`.git/MERGE_HEAD`) bleiben erlaubt.
+Der `pre-push`-Schutz bleibt unverändert.
 
 ## 4. Ausnahme: Hook umgehen
 
@@ -197,7 +229,7 @@ git commit -am "chore(release): bump version to {{version}}"
 git push -u origin M{{meilenstein}}/task-{{task-id}}-release
 
 # 5. Nach dem Merge auf main den Tag setzen und pushen
-git checkout main && git pull origin main
+git checkout main && git pull --ff-only origin main
 git tag v{{version}}
 git push origin v{{version}}
 ```
@@ -247,7 +279,9 @@ git worktree list
   weiterverwendet, nicht neu erzeugt.
 - Ein Worktree mit nicht versionierten Änderungen wird nicht mit `--force`
   entfernt; erst sichern, dann entfernen.
-- Kein direkter Commit auf `main`, auch nicht im Haupt-Checkout.
+- Kein direkter Commit auf `main`, auch nicht im Haupt-Checkout; der Hook
+  `pre-commit/090-prevent-main-commit` lehnt ihn ab, Merge-Commits aus
+  `git merge` bleiben erlaubt.
 
 ### Aufräumen
 

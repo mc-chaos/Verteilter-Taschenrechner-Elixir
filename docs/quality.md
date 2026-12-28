@@ -47,6 +47,7 @@ Version keine Dateiliste annehmen kann.
 | `pre-commit/040-typos` | Gestagte Textdateien vieler Erweiterungen | Nur Hinweis, kein Blocker |
 | `pre-commit/050-markdown-links` | Markdown-Links | Lokal `lychee`, dann Podman-Image, andernfalls klare Meldung „übersprungen“ |
 | `pre-commit/080-backlog-worktree` | Backlog nur im Haupt-Checkout ändern | Blockiert, wenn in einem verknüpften Worktree Pfade unter `backlog/` gestaged sind; im Haupt-Checkout keine Wirkung |
+| `pre-commit/090-prevent-main-commit` | Direkte Commits auf `main` | Blockiert Commits auf `main`; Merge-Commits aus `git merge` (`.git/MERGE_HEAD`) bleiben erlaubt; `pre-push/010` bleibt unverändert |
 
 `pre-commit/020-hygiene` und `pre-commit/060-role-write-scope` verlangen Bash
 4.4 oder neuer, weil sie `mapfile -d` verwenden. Die übrigen Hooks mit

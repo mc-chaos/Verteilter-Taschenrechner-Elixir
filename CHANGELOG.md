@@ -210,6 +210,10 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 
 - ADR-0011: gRPC replaces the Erlang distribution for internal service
   communication, indexed in `docs/adr/README.md`.
+- Hook `pre-commit/090-prevent-main-commit` rejects direct commits on `main`;
+  merge commits from `git merge` (`.git/MERGE_HEAD`) stay allowed and the
+  `pre-push` guard is unchanged. A bats test covers the hook, and
+  `docs/quality.md` lists it in the pre-commit table.
 
 #### Changed
 
@@ -221,6 +225,16 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   travel in the gRPC metadata (`x-correlation-id`, `traceparent`).
 - ADR-0001 marks its Erlang-distribution transport as superseded by
   ADR-0011; the REST/JSON decision at the browser boundary stays valid.
+- Sync rule for `main` (E2-2026-12-28-SYNC-REGEL): the local `main` is
+  synchronized with `origin/main` regularly, at the latest at the end of an
+  epic or milestone. Before a new milestone starts, `git fetch origin` and
+  `git rev-list --left-right --count origin/main...main` must print `0` and
+  `0` (`0<TAB>0`); otherwise pending commits go through a branch and pull
+  request to `origin/main` first, then `git pull --ff-only origin main`.
+  Pushing is part of the normal workflow and needs no separate human
+  approval; direct pushes to `main` stay blocked by GitHub branch protection
+  and `pre-push/010-prevent-main-push`. Documented in `AGENTS.md` and
+  `docs/workflow.md`.
 - CI workflow action references pinned to full commit SHAs (CodeQL
   `actions/unpinned-tag` alert #1): `erlef/setup-beam` and `actions/cache`
   in `.github/workflows/ci.yml`; `scripts/check-action-pins.sh` plus a new

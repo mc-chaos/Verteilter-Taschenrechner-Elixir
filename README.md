@@ -274,6 +274,8 @@ Overview (details in [docs/quality.md](docs/quality.md)):
   files (inactive while `backlog/` is missing).
 - `pre-commit/080-backlog-worktree` — `backlog/` changed only in the main
   checkout, never from a linked worktree.
+- `pre-commit/090-prevent-main-commit` — rejects direct commits on `main`;
+  merge commits from `git merge` stay allowed.
 - `pre-push/010` — protected branches and branch-to-task binding.
 - `pre-push/020` — tags against the project version.
 - `pre-push/030` — `uv lock --check`.
