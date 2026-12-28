@@ -52,6 +52,11 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   and the Robot OIDC suite in `test/robot` are in the tree; `docs/testing.md`,
   `README.md`, `docs/PROJECT.md`, `docs/SPECS.md` and `docs/architecture.md`
   describe the current suites and runner commands instead of pending ones.
+- Skill `project-manager-backlog` aligned with the Backlog-CLI 2.0.4 template
+  of `_tpl_Project` (`ee06eb6`): it now covers records, drafts, search and
+  task finalization, including the `scripts/backlog.sh` wrapper, the `--ac`
+  comma rule, the project Definition of Done and the Git integration;
+  `docs/skills-review.md` row updated (2026-12-28).
 
 #### Fixed
 

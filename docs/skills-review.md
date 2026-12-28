@@ -100,7 +100,7 @@ Darunter sind 74 Template-Skills und vier projektspezifische Skills (`elixir`,
 | `ponytail` | DietrichGebert/ponytail | MIT | `56d72677aca0` | bestanden | 2026-12-22 | lokal modifiziert |
 | `postgresql-code-review` | github/awesome-copilot | MIT | `a847ed08b9b1` | bestanden | 2026-12-22 | — |
 | `prd` | github/awesome-copilot | MIT | `424b3e518d54` | bestanden | 2026-12-24 | Frontmatter MIT |
-| `project-manager-backlog` | lokal | MIT | — | bestanden | 2026-12-22 | Projekt-Skill, kein Upstream; nicht in `skills-lock.json`; Lizenz vom Menschen bestätigt |
+| `project-manager-backlog` | lokal | MIT | — | bestanden | 2026-12-28 | Projekt-Skill, kein Upstream; Lockfile-Eintrag `sourceType: local`, `computedHash: null`; aktualisiert auf Backlog-CLI 2.0.4 (Template `_tpl_Project` ee06eb6); Lizenz vom Menschen bestätigt |
 | `pytest-coverage` | github/awesome-copilot | MIT | `5ebf8e7f62e9` | bestanden | 2026-12-28 | Projektspezifisch |
 | `repo-standardizer` | github/awesome-copilot | MIT | `617dc57f3522` | bestanden | 2026-12-24 | Doku weist gh-Aufrufe und Git-Schreibbefehle an; Templates harmlos |
 | `rf-browser` | manykarim/robotframework-agentskills | Apache-2.0 | `753d41ee82f6` | bestanden | 2026-12-22 | — |
