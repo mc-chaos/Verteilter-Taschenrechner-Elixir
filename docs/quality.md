@@ -168,7 +168,7 @@ on the pull request.
 | Workflow | Trigger | Checks |
 |----------|---------|--------|
 | `ci.yml` | Pull request, push to `main` | ExUnit: PostgreSQL 16 and Redis 7 service containers on ports 5432 and 6379 with throwaway credentials, a cache for `deps` and `_build` keyed on `mix.lock`, `mix deps.get`, `mix format --check-formatted`, `mix ecto.create` and `mix ecto.migrate`, `mix test` |
-| `lint.yml` | Pull request, push to `main` | ShellCheck over every tracked script under `scripts/` and `.githooks/` (selected by shebang), an offline lychee check of Markdown links with fragment checking, MegaLinter in native mode; the MegaLinter reports are uploaded as the `megalinter-reports` artifact (7 days) |
+| `lint.yml` | Pull request, push to `main` | ShellCheck over every tracked script under `scripts/` and `.githooks/` (selected by shebang), the `action-pins` job (`Action pins`) running `scripts/check-action-pins.sh` so every `uses:` in `.github/workflows/*.yml` is pinned to a full commit SHA, an offline lychee check of Markdown links with fragment checking, MegaLinter in native mode; the MegaLinter reports are uploaded as the `megalinter-reports` artifact (7 days) |
 | `release.yml` | Push of a `v*` tag, manual `workflow_dispatch` | The tag equals `v` plus the version in `VERSION`, `scripts/release.sh --dry-run`, a GitHub Release with generated notes |
 
 Relationship to the local hooks:
@@ -183,7 +183,9 @@ Relationship to the local hooks:
   has no local hook counterpart. The rules for the version source and the tag
   format are in [workflow.md](workflow.md#5-semver--und-release-regeln).
 - The ExUnit job has no local hook counterpart: tests run in the gate chain,
-  not before a commit.
+  not before a commit. The same holds for the `action-pins` job in
+  `lint.yml`: `scripts/check-action-pins.sh` guards the workflow files only
+  in CI, not in a local hook.
 - Checks that exist only locally stay there: secret scan, typos, hygiene,
   role write scope, branch and task binding, and Conventional Commits.
 
