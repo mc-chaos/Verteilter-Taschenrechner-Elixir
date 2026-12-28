@@ -33,7 +33,8 @@ defmodule Frontend.MixProject do
       {:opentelemetry, "~> 1.7"},
       {:opentelemetry_api, "~> 1.5"},
       {:opentelemetry_exporter, "~> 1.11"},
-      {:opentelemetry_phoenix, "~> 2.0"}
+      {:opentelemetry_phoenix, "~> 2.0"},
+      {:lazy_html, ">= 0.1.0", only: :test}
     ]
   end
 end
