@@ -221,6 +221,10 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   travel in the gRPC metadata (`x-correlation-id`, `traceparent`).
 - ADR-0001 marks its Erlang-distribution transport as superseded by
   ADR-0011; the REST/JSON decision at the browser boundary stays valid.
+- CI workflow action references pinned to full commit SHAs (CodeQL
+  `actions/unpinned-tag` alert #1): `erlef/setup-beam` and `actions/cache`
+  in `.github/workflows/ci.yml`; `scripts/check-action-pins.sh` plus a new
+  `lint.yml` job `Action pins` reject unpinned `uses:` references.
 
 ## [0.2.0] - 2026-12-19
 
