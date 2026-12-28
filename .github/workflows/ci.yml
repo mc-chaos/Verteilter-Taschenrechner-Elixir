@@ -100,6 +100,10 @@ jobs:
             echo "mix.exs fehlt (Restart v2, code-loser Stand) - uebersprungen."
             exit 0
           fi
+          if [ ! -f apps/backend/lib/backend/repo.ex ] || [ ! -f config/config.exs ]; then
+            echo "Backend.Repo oder config/config.exs fehlt (Restart v2) - uebersprungen."
+            exit 0
+          fi
           mix ecto.create -r Backend.Repo
           mix ecto.migrate -r Backend.Repo
         env:
