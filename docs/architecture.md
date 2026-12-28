@@ -292,8 +292,8 @@ The M5 runtime topology is defined by `podman-compose.yml`:
   exits 0 even for a failed container, so a failed migration does not abort
   startup; check `podman logs <project>_migrate_1` and the exit code
   (`podman-compose.yml` header).
-- **Database backup:** [`scripts/db-backup.sh`](../scripts/db-backup.sh) and
-  [`scripts/db-restore.sh`](../scripts/db-restore.sh) dump and restore the
+- **Database backup:** `scripts/db-backup.sh` and
+  `scripts/db-restore.sh` dump and restore the
   compose database; the default backup directory is `.tmp/db-backups/`
   (git-ignored). See [observability.md](observability.md) section 11.
 - **Hardening:** pinned image tags, read-only root filesystem, `/tmp` as

@@ -173,12 +173,12 @@ Testkonventionen und Testnachweise beschreibt das
 The PostgreSQL data of the compose stack is backed up and restored with two
 scripts:
 
-- [`scripts/db-backup.sh`](../scripts/db-backup.sh) runs
+- `scripts/db-backup.sh` runs
   `pg_dump --format=custom` inside the running `db` container and writes a
   timestamped `<database>-<UTC timestamp>.dump` file on the host. The
   absolute path of the written file is printed on stdout, progress goes to
   stderr.
-- [`scripts/db-restore.sh`](../scripts/db-restore.sh) feeds such a dump to
+- `scripts/db-restore.sh` feeds such a dump to
   `pg_restore --clean --if-exists` inside the same container. It is
   destructive (objects from the dump are dropped and recreated), refuses to
   run on a non-interactive stdin without `--yes`, and asks for confirmation

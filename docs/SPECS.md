@@ -190,11 +190,11 @@ User stories use sequential IDs `US-001`, `US-002`, and so on.
   `podman logs <project>_migrate_1` and the exit code if the schema looks
   stale (`podman-compose.yml` header,
   [ADR-0003](adr/ADR-0003-postgresql-history-store.md)).
-- **Backup and restore:** [`scripts/db-backup.sh`](../scripts/db-backup.sh)
+- **Backup and restore:** `scripts/db-backup.sh`
   runs `pg_dump --format=custom` inside the running `db` container and writes
   `<database>-<UTC timestamp>.dump` to `.tmp/db-backups/` (git-ignored,
   overridable with `--dir`);
-  [`scripts/db-restore.sh`](../scripts/db-restore.sh) feeds such a dump to
+  `scripts/db-restore.sh` feeds such a dump to
   `pg_restore --clean --if-exists` in the same container. The restore is
   destructive, requires `--yes` on a non-interactive stdin, and needs
   `backend` and `frontend` stopped first so open connections cannot block the
