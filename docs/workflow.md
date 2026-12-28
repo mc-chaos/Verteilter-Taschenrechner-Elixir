@@ -305,6 +305,11 @@ git branch -d {{branch-name}}
 Die verbindliche Rollen- und Pfadzuordnung sowie die Grenzen der Rollen stehen
 in [agents.md](agents.md).
 
+Rollen- und Berechtigungserweiterungen brauchen die Freigabe des Menschen oder
+ein Mehrheits-Council-Votum **vor** der Umsetzung. Erst danach folgt die
+Pflegereihenfolge Tabelle → Hook → Host-Berechtigungen (siehe
+[AGENTS.md](../AGENTS.md)).
+
 ## 8. Kontext und Übergabe
 
 - Nach jedem Epic und jedem Meilenstein führt der Orchestrator ein `compact`

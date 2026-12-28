@@ -75,6 +75,27 @@ und
 Bis dahin gelten die Pre-Projekt-Regeln: Branch und Worktree nach
 `{{branch-name}}`, kein Meilenstein, keine Task-ID.
 
+### GitHub repository settings
+
+The following settings are applied to the GitHub repository at project start:
+
+- **Branch protection for `main`:** pull requests only, no force-push, no
+  direct pushes, "Require conversation resolution before merging" enabled.
+  Required status checks only once the CI workflows exist (M9).
+- **`delete_branch_on_merge = true`:** delete the branch after the merge.
+- **Wiki disabled.**
+- **Repository description and topics set.**
+
+**Note:** For private repositories, branch protection is available only with
+GitHub Pro. Without Pro (and while the repository is private), it stays off
+and `main` is technically pushable.
+
+**Note:** Code Scanning (CodeQL) and Secret Scanning are free for public
+repositories; private repositories require GitHub Advanced Security for them.
+If Code Scanning is not enabled, the CodeQL workflow fails on upload. Clarify
+before project start whether the repository is public or GitHub Advanced
+Security is available.
+
 ### Prüfpunkte und Marker
 
 Der Hook `.githooks/hooks/pre-commit/070-project-start` prüft den

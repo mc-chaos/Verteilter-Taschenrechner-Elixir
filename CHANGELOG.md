@@ -240,6 +240,13 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   decision, epic, frage, meilensteine, meilenstein, pdr, planung, release,
   spike, story, task), adapted to this project with `scripts/backlog.sh`
   examples and linked in `docs/index.md`.
+- Template rules aligned with `_tpl_Project` (TASK-82): role and permission
+  extensions require human or majority Council approval before implementation
+  (`docs/workflow.md` section 7, `docs/quality.md` section 7); `docs/security.md`
+  adds the skill-review rule and the `X-Forwarded-For` proxy and client-address
+  rule (section 9); `docs/project-start.md` section 1 adds the GitHub
+  repository settings (branch protection, delete branch on merge, Wiki off,
+  description and topics).
 
 #### Changed
 
