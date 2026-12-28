@@ -1,0 +1,11 @@
+# Backlog-Konfiguration: Statusliste für backlog/config.yml
+#
+# Nach `scripts/backlog.sh init` (siehe ../task-management.md) in
+# backlog/config.yml übernehmen bzw. die dortigen Zeilen ersetzen. `statuses`
+# lässt sich nicht per CLI setzen (`scripts/backlog.sh config set statuses ...`
+# lehnt die CLI ab); die Liste wird direkt in der Datei gepflegt. Die
+# Reihenfolge folgt dem Lebenslauf eines Tasks, von offen bis geschlossen.
+# Die Statuswerte und die Regel für `Cancelled` beschreibt
+# ../task-management.md Abschnitt 7.
+default_status: "To Do"
+statuses: ["To Do", "In Progress", "Blocked", "In Review", "Done", "Cancelled"]

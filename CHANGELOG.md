@@ -234,6 +234,12 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   `docs/skills-review.md` created with all 78 rows, the skill-to-agent mapping
   added to `docs/agents.md`, and `scripts/skills-review-check.sh` added to
   compare the register with the lockfile.
+- Documentation templates aligned with `_tpl_Project` (TASK-79):
+  `docs/best-practices-code-dokumentation.md` (adapted to Elixir, ExDoc and
+  `@doc`) and 13 templates under `docs/templates/` (analyse, backlog-config,
+  decision, epic, frage, meilensteine, meilenstein, pdr, planung, release,
+  spike, story, task), adapted to this project with `scripts/backlog.sh`
+  examples and linked in `docs/index.md`.
 
 #### Changed
 
