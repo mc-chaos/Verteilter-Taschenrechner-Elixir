@@ -38,6 +38,20 @@ jobs:
           printf '  %s\n' "${files[@]}"
           shellcheck -x "${files[@]}"
 
+  action-pins:
+    name: Action pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check action pins
+        # Rejects mutable action tags; every "uses:" must be a full commit SHA.
+        run: bash scripts/check-action-pins.sh
+
   markdown-links:
     name: Markdown links
     runs-on: ubuntu-latest
