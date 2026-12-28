@@ -39,7 +39,7 @@ RUN mkdir -p "apps/${APP}/config" \
 WORKDIR /build/apps/${APP}
 
 RUN mix release --overwrite \
-    && cp -a "_build/prod/rel/${APP}" /release \
+    && cp -a "/build/_build/prod/rel/${APP}" /release \
     && rm -f /release/releases/COOKIE /release/releases/*/cookie
 
 FROM docker.io/library/debian:bookworm-20261123-slim AS runtime

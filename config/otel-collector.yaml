@@ -20,7 +20,7 @@ exporters:
   # Placeholder export target (ADR-0005): telemetry is written to the
   # collector log. A real backend can be added without touching receivers.
   debug:
-    verbosity: basic
+    verbosity: detailed
 
 extensions:
   health_check:

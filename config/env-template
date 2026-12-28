@@ -52,6 +52,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
 # OIDC_ISSUER=
 # RAUTHY_REDIRECT_URI=
 RAUTHY_CLIENT_ID=verteilter-taschenrechner
+# Must be exactly 64 alphanumeric characters (Rauthy client secret rule).
 RAUTHY_CLIENT_SECRET=replace-me
 RAUTHY_ADMIN_EMAIL=admin@example.invalid
 RAUTHY_ADMIN_PASSWORD=replace-me
@@ -65,6 +66,7 @@ RAUTHY_HQL_SECRET_RAFT=replace-me
 RAUTHY_HQL_SECRET_API=replace-me
 RAUTHY_ENC_KEYS=replace-me
 RAUTHY_ENC_KEY_ACTIVE=replace-me
+# Must be at least 64 alphanumeric characters.
 RAUTHY_BOOTSTRAP_API_KEY_SECRET=replace-me
 # RAUTHY_BOOTSTRAP_API_KEY is the non-secret base64 JSON access spec and
 # defaults in podman-compose.yml.
