@@ -11,3 +11,7 @@ config :logger, :console,
 
 # Ecto repositories that `mix ecto.*` should know about.
 config :backend, ecto_repos: [Backend.Repo]
+
+if config_env() == :test do
+  import_config "test.exs"
+end
