@@ -24,7 +24,7 @@ Destructive: drops and recreates objects from the dump.
 Options:
   --yes              Do not ask for confirmation (required without a TTY)
   --dir DIR          Directory for the default dump (default:
-                     <repo>/.tmp/db-backups)
+                      <repo>/.tmp/db-backups)
   --container NAME   Database container (default: auto-detected db service)
   --database NAME    Database name (default: \${POSTGRES_DB:-calculator_dev})
   --user NAME        Database role (default: \${POSTGRES_USER:-calculator})
