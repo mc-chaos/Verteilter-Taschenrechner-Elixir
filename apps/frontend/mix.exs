@@ -13,5 +13,27 @@ defmodule Frontend.MixProject do
     ]
   end
 
-  defp deps, do: []
+  def application do
+    [
+      extra_applications: [:logger, :crypto, :inets, :ssl],
+      mod: {Frontend.Application, []}
+    ]
+  end
+
+  defp deps do
+    [
+      {:calc_proto, in_umbrella: true},
+      {:phoenix, "~> 1.8"},
+      {:phoenix_live_view, "~> 1.2"},
+      {:phoenix_html, "~> 4.4"},
+      {:plug_cowboy, "~> 2.9"},
+      {:jason, "~> 1.4"},
+      {:gettext, "~> 1.1"},
+      {:grpc, "~> 1.2"},
+      {:opentelemetry, "~> 1.7"},
+      {:opentelemetry_api, "~> 1.5"},
+      {:opentelemetry_exporter, "~> 1.11"},
+      {:opentelemetry_phoenix, "~> 2.0"}
+    ]
+  end
 end
