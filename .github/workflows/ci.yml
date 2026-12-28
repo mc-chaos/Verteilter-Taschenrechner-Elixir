@@ -25,7 +25,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        image: docker.io/library/postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef  # yamllint disable-line rule:line-length
         env:
           POSTGRES_USER: calculator
           POSTGRES_PASSWORD: replace-me
@@ -38,7 +38,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
       redis:
-        image: redis:7
+        image: docker.io/library/redis:7.4.1-alpine@sha256:c1e88455c85225310bbea54816e9c3f4b5295815e6dbf80c34d40afc6df28275  # yamllint disable-line rule:line-length
         ports:
           - 6379:6379
         options: >-
