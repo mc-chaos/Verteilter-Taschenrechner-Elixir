@@ -6,9 +6,33 @@ defmodule CalcDiv.Grpc.CalculatorServerTest do
   alias Calculator.V1.{CalculateRequest, CalculateResponse}
 
   @id "req-div-1"
+  @connect_timeout_ms 5_000
+  @connect_retry_interval_ms 50
 
   defp request(attrs) do
     struct(%CalculateRequest{id: @id, left: "7", right: "2", operator: "/"}, attrs)
+  end
+
+  defp connect(port) do
+    connect_until(port, System.monotonic_time(:millisecond) + @connect_timeout_ms)
+  end
+
+  defp connect_until(port, deadline) do
+    case GRPC.Stub.connect("localhost:#{port}", adapter: GRPC.Client.Adapters.Mint) do
+      {:ok, channel} ->
+        channel
+
+      {:error, reason} ->
+        if System.monotonic_time(:millisecond) < deadline do
+          Process.sleep(@connect_retry_interval_ms)
+          connect_until(port, deadline)
+        else
+          flunk(
+            "could not connect to the gRPC listener on localhost:#{port} " <>
+              "within #{@connect_timeout_ms} ms: #{inspect(reason)}"
+          )
+        end
+    end
   end
 
   describe "calculate/2" do
@@ -123,9 +147,7 @@ defmodule CalcDiv.Grpc.CalculatorServerTest do
   describe "gRPC round-trip" do
     test "answers Calculate over the configured port" do
       port = CalcDiv.Application.port()
-
-      {:ok, channel} =
-        GRPC.Stub.connect("localhost:#{port}", adapter: GRPC.Client.Adapters.Mint)
+      channel = connect(port)
 
       try do
         request = %CalculateRequest{id: "grpc-div-1", left: "-7", right: "2", operator: "/"}
