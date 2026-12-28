@@ -150,8 +150,8 @@ frontend ──OTLP/gRPC──▶ otel-collector
   `apps/*/test/integration` plus the frontend suites in
   `apps/frontend/test/frontend`; Bats hook tests in `tests/unit/`; Playwright
   in `test/e2e` (16 tests) and Robot OIDC in `test/robot` (4 tests). The
-  current tree has 182 ExUnit tests (70 in `calc_proto` and `calc_*`,
-  including 8 doctests; 37 in `backend`; 75 in `frontend`). CI runs
+  current tree has 189 ExUnit tests (70 in `calc_proto` and `calc_*`,
+  including 8 doctests; 39 in `backend`; 80 in `frontend`). CI runs
   `mix format --check-formatted`, `mix ecto.create`, `mix ecto.migrate` and
   `mix test` with PostgreSQL 16 and Redis 7 (`.github/workflows/ci.yml`).
 - **Reviews:** A pull request is mandatory (see `.github/PULL_REQUEST_TEMPLATE.md`
@@ -191,9 +191,9 @@ Current technical state of the M13 rebuild:
   and the scripts `acceptance.sh`, `db-backup.sh`, `db-restore.sh`,
   `rauthy-bootstrap.sh`, `step-ca-init.sh`; CI runs ExUnit with PostgreSQL 16
   and Redis 7.
-- Tests in the current tree: 182 ExUnit tests (70 in `calc_proto` and `calc_*`
-  including 8 doctests; 37 in `backend`; 75 in `frontend`), two Bats hook
-  tests under `tests/unit/`, 16 Playwright tests in `test/e2e` and 4 Robot
+- Tests in the current tree: 189 ExUnit tests (70 in `calc_proto` and `calc_*`
+  including 8 doctests; 39 in `backend`; 80 in `frontend`), 8 Bats hook tests
+  under `tests/unit/`, 16 Playwright tests in `test/e2e` and 4 Robot
   OIDC tests in `test/robot` (`scripts/acceptance.sh` runs ExUnit and
   Playwright).
 - Open in M13: the M13 acceptance matrix and overall test run (TASK-86.1.2).

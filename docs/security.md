@@ -183,6 +183,31 @@ from the configured port variable, never hardcoded:
 - Real deployments use HTTPS; behind the TLS sidecar (section 8) the matching
   setting is `WEBUI_SCHEME=https`, while the plain loopback stack uses `http`.
 
+### 7.8 Accepted residual risks (M13 review)
+
+The review and hardening report is
+[nachweise/TASK-88.1.1.md](nachweise/TASK-88.1.1.md). The accepted residuals:
+
+- **R1 – Internal gRPC and Redis are unauthenticated** on the internal
+  networks, and an empty or `nil` owner skips the owner filter for
+  admin/legacy reads (`Calculations.get/2`, admin role in the frontend API
+  controller). Accepted because only the `webui` sidecar is host-published
+  and the threat model scopes these networks as trusted.
+- **R2 – Stateless signed session until logout:** the session values in
+  section 7.3 are not re-validated against token expiry after login, and
+  there is no revocation list. The signing keys (`SECRET_KEY_BASE`,
+  `LIVE_VIEW_SIGNING_SALT`) fail closed at startup, so a placeholder cannot
+  forge cookies.
+- **R3 – Host filesystem secrets** rely on host permissions, reduced by the
+  `step-ca` PKI permissions (`0700` directories, `0600` password and keys) and
+  the narrow `webui` mounts (only root certificate and password file).
+- **F8 (Info) – OIDC nonce/`azp`:** the code flow with PKCE S256, a
+  constant-time `state` comparison, a 60-second single-use code and no token
+  in the browser keep this defence-in-depth gap non-blocking (section 7.2).
+- **F9 (Info) – LiveView error line:** a failed dispatch can show the service
+  name `calc_add`; host, port, gRPC, exception and changeset details are not
+  exposed.
+
 ## 8. Transport security (TLS sidecar, M12)
 
 The web UI is only reachable through the nginx TLS sidecar `webui`

@@ -8,7 +8,9 @@
 > The current rebuilt state is in [PROJECT.md](PROJECT.md) and
 > [testing.md](testing.md); the M13 Restart v2 acceptance matrix and its run
 > evidence are in [§12](#12-m13-restart-v2-acceptance-matrix) and
-> [nachweise/TASK-86.1.2.md](nachweise/TASK-86.1.2.md).
+> [nachweise/TASK-86.1.2.md](nachweise/TASK-86.1.2.md); the final post-review
+> state and run evidence on `d462dc7` are in
+> [nachweise/TASK-88.1.1.md](nachweise/TASK-88.1.1.md).
 
 Filled instance of the acceptance catalog for this project.
 Product: **Verteilter Taschenrechner (Distributed Calculator)**.
@@ -147,14 +149,19 @@ Rows a human cannot check by hand stay *pending*.
 
 ### 8.1 Preconditions
 
-1. Provide a real `SECRET_KEY_BASE` of at least 64 bytes before starting the
-   stack. The placeholder `replace-me` from `podman-compose.yml:236` and
-   `config/env-template` is only 10 bytes, and the cookie store rejects it, so
-   the web UI answers HTTP 500. For example, export a random value in the
-   shell that runs `podman-compose` (never commit it):
+1. Provide a real `SECRET_KEY_BASE` of at least 64 bytes and a
+   `LIVE_VIEW_SIGNING_SALT` of at least 8 bytes before starting the stack.
+   `podman-compose.yml` requires both (`${SECRET_KEY_BASE:?required...}`,
+   `${LIVE_VIEW_SIGNING_SALT:?required}`), and `config/runtime.exs` rejects
+   the placeholder `replace-me` and values shorter than the minimum, so the
+   stack fails closed instead of serving HTTP 500. (This replaces the earlier
+   note that the 10-byte placeholder from `config/env-template` passed through
+   and produced HTTP 500.) For example, export random values in the shell that
+   runs `podman-compose` (never commit them):
 
    ```bash
    export SECRET_KEY_BASE=$(head -c 64 /dev/urandom | base64)
+   export LIVE_VIEW_SIGNING_SALT=$(head -c 32 /dev/urandom | base64)
    ```
 
    The other variables in `config/env-template` are described there.
@@ -394,11 +401,17 @@ Labels are unique for this document.
 This section summarizes the acceptance matrix of the rebuilt M13 tree. The
 durable evidence (commands, exit codes, counts, state invariant, full ADR/PDR
 and FR matrices) is in [nachweise/TASK-86.1.2.md](nachweise/TASK-86.1.2.md);
-that file is the single source for the M13 run results.
+that file is the single source for the M13 run results on `5941cc4`. The
+post-review fixes (PRs #162–#164) changed checked files, so this matrix is
+historical for `5941cc4`; the final run evidence on `d462dc7` (ExUnit 189:
+calc 70 incl. 8 doctests, backend 39, frontend 80; Playwright 16; Robot 4;
+Bats 8; 14 compose containers) is in
+[nachweise/TASK-88.1.1.md](nachweise/TASK-88.1.1.md).
 
 State: `main` `5941cc4`, checked paths last changed in `9d6f151`; the checked
 paths are unchanged since then. Regenerate the evidence if a checked file
-changes.
+changes. Final post-review state: `main` `d462dc7` (see
+[nachweise/TASK-88.1.1.md](nachweise/TASK-88.1.1.md) §1 for its invariant).
 
 | Area | Result |
 | --- | --- |

@@ -8,6 +8,12 @@ for this task is the source of every number below; the transient run logs live
 under `/tmp/opencode/m13-task-86-1-2-*.log` and are not versioned. This file
 records the results they produced.
 
+> **Superseded for the current state:** the post-review fixes (PRs #162–#164,
+> final `main` `d462dc7`) changed files in the checked paths, so the run
+> evidence and test counts below (ExUnit 182) are historical for `5941cc4`.
+> The final evidence is in [TASK-88.1.1.md](TASK-88.1.1.md). The
+> ADR/PDR/FR/AB matrices in this file stay historical for `5941cc4`.
+
 ## 1. State and invariant
 
 ```text
