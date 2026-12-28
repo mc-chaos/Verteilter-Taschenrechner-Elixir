@@ -8,6 +8,10 @@
 # (docs/security.md Abschnitt 3). Ist lychee weder lokal noch als
 # podman-Image verfuegbar, wird der Check mit klarem Hinweis uebersprungen
 # (Exit 0) statt stillschweigend Erfolg zu melden.
+#
+# Pfade werden NUL-getrennt und unquoted gelesen (git -z, core.quotePath=false):
+# mit dem Standard-Quoting liefert git nicht-ASCII-Pfade (Umlaute, Gedanken-
+# strich) als byte-escapte Strings, die lychee nicht als Datei findet.
 
 set -euo pipefail
 
@@ -25,7 +29,7 @@ cd "$repo_root"
 
 # .agents/ ausschliessen: dort liegen vendorte Fremd-Skills, deren Links
 # (z. B. auf nicht mitgelieferte LICENSE-Dateien) nicht unsere sind.
-mapfile -t files < <(git diff --cached --name-only --diff-filter=ACMR -- '*.md' | grep -Ev '^\.agents/')
+mapfile -d '' -t files < <(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -z -- '*.md' | grep -zv '^\.agents/')
 if [ "${#files[@]}" -eq 0 ]; then
   echo "[pre-commit] Keine gestagten Markdown-Dateien, Link-Check uebersprungen."
   exit 0
