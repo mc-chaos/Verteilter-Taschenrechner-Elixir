@@ -153,11 +153,15 @@ frontend / backend / services ──OTLP──▶ otel-collector
 | `M6` | `Database, queue and collector` | `not set` | `abgeschlossen` |
 | `M7` | `Acceptance tests including E2E observability` | `not set` | `abgeschlossen` |
 | `M8` | `Documentation` | `not set` | `abgeschlossen` |
-| `M9` | `GitHub CI` | `not set` | `aktiv` |
-| `M10` | `Human acceptance` | `not set` | `geplant` |
-| `M11` | `Authentication (Rauthy IdP)` | `not set` | `geplant` |
+| `M9` | `GitHub CI` | `not set` | `abgeschlossen` |
+| `M10` | `Human acceptance` | `not set` | `abgeschlossen` |
+| `M11` | `Authentication (Rauthy IdP)` | `not set` | `abgeschlossen` |
+| `M12` | `Directive 2026-12-21` | `not set` | `abgeschlossen (archiviert)` |
+| `M13` | `Restart v2` | `not set` | `aktiv` |
 
-The active milestone is M9 (GitHub CI), tracked as TASK-55 in the backlog.
+The active milestone is M13 (Restart v2), tracked as TASK-85 in the backlog
+(Restart v2: software artifacts deleted and rebuilt from the existing
+documentation).
 Branch protection on `main` is configured: the required status checks, the
 `strict=false` setting and the required conversation resolution are documented
 in [docs/quality.md](quality.md#branch-protection-on-main).

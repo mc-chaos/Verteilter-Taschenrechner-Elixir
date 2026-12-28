@@ -40,7 +40,7 @@ compose file alone.
   (`frontend`, `backend`, `calc_add`) exports over OTLP to a single
   `otel-collector` service. `podman-compose.yml` sets
   `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://otel-collector:4317`) and
-  `OTEL_SERVICE_NAME` per service; [runtime.exs](../../config/runtime.exs) sets
+  `OTEL_SERVICE_NAME` per service; `config/runtime.exs` sets
   `traces_exporter: :otlp`, `otlp_protocol: :grpc` and the endpoint from
   `OTEL_EXPORTER_OTLP_ENDPOINT`, with `span_processor: :batch`.
 - **The collector receives OTLP over gRPC and HTTP.** `config/otel-collector.yaml`
