@@ -86,11 +86,17 @@ defmodule Backend.Calculations do
   @doc """
   Returns one persisted calculation as a map.
 
+  When `user_id` is present, only a row owned by that user is returned; a
+  foreign row is indistinguishable from an unknown one (`{:error, :not_found}`).
+  An empty or `nil` owner skips the owner filter (admin/legacy reads).
   Returns `{:error, :not_found}` for an unknown or malformed ID.
   """
   @spec get(String.t()) :: {:ok, map()} | {:error, :not_found}
-  def get(id) do
-    with {:ok, calculation} <- fetch_row(id) do
+  def get(id), do: get(id, nil)
+
+  @spec get(String.t(), String.t() | nil) :: {:ok, map()} | {:error, :not_found}
+  def get(id, user_id) do
+    with {:ok, calculation} <- fetch_row(id, presence(user_id)) do
       {:ok, to_map(calculation)}
     end
   end
@@ -127,10 +133,17 @@ defmodule Backend.Calculations do
     history(Keyword.put(opts, :user_id, user_id))
   end
 
-  defp fetch_row(id) do
+  defp fetch_row(id), do: fetch_row(id, nil)
+
+  defp fetch_row(id, user_id) do
     case cast_uuid(id) do
       {:ok, uuid} ->
-        case Repo.get(Calculation, uuid) do
+        query =
+          Calculation
+          |> where([c], c.id == ^uuid)
+          |> maybe_filter_user(user_id)
+
+        case Repo.one(query) do
           nil -> {:error, :not_found}
           calculation -> {:ok, calculation}
         end

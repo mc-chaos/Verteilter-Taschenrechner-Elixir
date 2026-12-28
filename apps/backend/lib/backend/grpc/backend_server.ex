@@ -56,19 +56,33 @@ defmodule Backend.Grpc.BackendServer do
     end
   rescue
     error ->
+      log_failure(
+        "calculate",
+        safe_request_id(request),
+        stream_traceparent(stream),
+        Exception.message(error)
+      )
+
       %CalculateResponse{
         id: safe_request_id(request),
         status: "failed",
         result: "",
-        error: "could not calculate: #{Exception.message(error)}"
+        error: "could not calculate"
       }
   catch
     kind, reason ->
+      log_failure(
+        "calculate",
+        safe_request_id(request),
+        stream_traceparent(stream),
+        inspect({kind, reason})
+      )
+
       %CalculateResponse{
         id: safe_request_id(request),
         status: "failed",
         result: "",
-        error: "could not calculate: #{inspect({kind, reason})}"
+        error: "could not calculate"
       }
   end
 
@@ -86,8 +100,8 @@ defmodule Backend.Grpc.BackendServer do
 
   @doc "Handles a `GetResult` request."
   @spec get_result(GetResultRequest.t(), GRPC.Server.Stream.t() | nil) :: Calculation.t()
-  def get_result(%GetResultRequest{} = request, _stream) do
-    case Calculations.get(request.id) do
+  def get_result(%GetResultRequest{} = request, stream) do
+    case Calculations.get(request.id, request.user_id) do
       {:ok, row} ->
         to_proto(row)
 
@@ -96,23 +110,37 @@ defmodule Backend.Grpc.BackendServer do
     end
   rescue
     error ->
+      log_failure(
+        "get_result",
+        safe_request_id(request),
+        stream_traceparent(stream),
+        Exception.message(error)
+      )
+
       %Calculation{
         id: safe_request_id(request),
         status: "failed",
-        error: "could not load result: #{Exception.message(error)}"
+        error: "could not load result"
       }
   catch
     kind, reason ->
+      log_failure(
+        "get_result",
+        safe_request_id(request),
+        stream_traceparent(stream),
+        inspect({kind, reason})
+      )
+
       %Calculation{
         id: safe_request_id(request),
         status: "failed",
-        error: "could not load result: #{inspect({kind, reason})}"
+        error: "could not load result"
       }
   end
 
   @doc "Handles a `History` request."
   @spec history(HistoryRequest.t(), GRPC.Server.Stream.t() | nil) :: HistoryResponse.t()
-  def history(%HistoryRequest{} = request, _stream) do
+  def history(%HistoryRequest{} = request, stream) do
     opts = [
       user_id: presence(request.user_id),
       exclude_id: presence(request.exclude_id),
@@ -123,11 +151,23 @@ defmodule Backend.Grpc.BackendServer do
     %HistoryResponse{calculations: Enum.map(rows, &to_proto/1)}
   rescue
     error ->
-      Logger.warning("Could not load history: #{Exception.message(error)}")
+      log_failure(
+        "history",
+        to_text(request.exclude_id),
+        stream_traceparent(stream),
+        Exception.message(error)
+      )
+
       %HistoryResponse{calculations: []}
   catch
     kind, reason ->
-      Logger.warning("Could not load history: #{inspect({kind, reason})}")
+      log_failure(
+        "history",
+        to_text(request.exclude_id),
+        stream_traceparent(stream),
+        inspect({kind, reason})
+      )
+
       %HistoryResponse{calculations: []}
   end
 
@@ -172,6 +212,14 @@ defmodule Backend.Grpc.BackendServer do
   defp stream_headers(_stream), do: %{}
 
   defp safe_request_id(%{id: id}), do: to_text(id)
+
+  defp log_failure(operation, correlation_id, traceparent, detail) do
+    Logger.warning(
+      "Backend #{operation} failed: #{detail}",
+      correlation_id: presence(correlation_id),
+      trace_id: Telemetry.trace_id(traceparent)
+    )
+  end
 
   defp presence(nil), do: nil
   defp presence(""), do: nil

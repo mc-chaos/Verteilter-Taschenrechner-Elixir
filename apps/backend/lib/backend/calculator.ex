@@ -8,8 +8,11 @@ defmodule Backend.Calculator do
   keeps single-node tests working.
   """
 
+  require Logger
+
   alias Calculator.V1.{CalculateRequest, CalculateResponse}
   alias Calculator.V1.Calculator.Stub
+  alias Backend.Telemetry
 
   @default_timeout 4_500
 
@@ -57,8 +60,8 @@ defmodule Backend.Calculator do
     do_dispatch(operator, left, right, opts)
   end
 
-  def dispatch(_left, _right, operator, _opts) do
-    {:error, "operator must be one of +, -, *, / (got #{inspect(operator)})"}
+  def dispatch(_left, _right, _operator, _opts) do
+    {:error, "operator must be one of +, -, *, /"}
   end
 
   @doc "Dispatches a `Backend.Job`."
@@ -93,14 +96,17 @@ defmodule Backend.Calculator do
     end
   rescue
     error ->
-      {:error, "could not calculate: #{Exception.message(error)}"}
+      Logger.warning("Local calculation failed: #{Exception.message(error)}")
+      {:error, "could not calculate"}
   catch
     kind, reason ->
-      {:error, "could not calculate: #{inspect({kind, reason})}"}
+      Logger.warning("Local calculation failed: #{inspect({kind, reason})}")
+      {:error, "could not calculate"}
   end
 
   defp do_remote_dispatch(config, target, operator, left, right, opts) do
     id = opts[:id] || Logger.metadata()[:correlation_id] || Ecto.UUID.generate()
+    opts = Keyword.put(opts, :id, id)
     metadata = build_metadata(id, opts[:traceparent])
 
     request = %CalculateRequest{
@@ -123,50 +129,88 @@ defmodule Backend.Calculator do
           end
 
         {:error, reason} ->
-          {:error, "could not reach #{config.service} at #{target}: #{format_reason(reason)}"}
+          {:error, {:connect, reason}}
       end
 
-    handle_response(response, config.service, target)
+    handle_response(response, config.service, target, opts)
   rescue
     error ->
-      {:error, "could not reach #{config.service} at #{target}: #{Exception.message(error)}"}
+      log_dispatch_failure(config.service, target, opts, Exception.message(error))
+      {:error, "could not reach #{config.service}"}
   catch
     kind, reason ->
-      {:error, "could not reach #{config.service} at #{target}: #{inspect({kind, reason})}"}
+      log_dispatch_failure(config.service, target, opts, inspect({kind, reason}))
+      {:error, "could not reach #{config.service}"}
   end
 
   defp handle_response(
          {:ok, %CalculateResponse{status: "completed", result: result}},
          _service,
-         _target
+         _target,
+         _opts
        ) do
     {:ok, result}
   end
 
   defp handle_response(
          {:ok, %CalculateResponse{status: "failed", error: error}},
-         _service,
-         _target
+         service,
+         target,
+         opts
        ) do
-    {:error, error}
+    if validation_error?(error) do
+      {:error, error}
+    else
+      log_dispatch_failure(service, target, opts, to_text(error))
+      {:error, "could not calculate on #{service}"}
+    end
   end
 
-  defp handle_response({:ok, %CalculateResponse{error: error}}, service, target)
+  defp handle_response({:ok, %CalculateResponse{error: error}}, service, target, opts)
        when error not in [nil, ""] do
-    {:error, "could not calculate on #{service} at #{target}: #{error}"}
+    log_dispatch_failure(service, target, opts, to_text(error))
+    {:error, "could not calculate on #{service}"}
   end
 
-  defp handle_response({:ok, %CalculateResponse{}}, service, target) do
-    {:error, "could not calculate on #{service} at #{target}: empty response"}
+  defp handle_response({:ok, %CalculateResponse{}}, service, target, opts) do
+    log_dispatch_failure(service, target, opts, "empty response")
+    {:error, "could not calculate on #{service}"}
   end
 
-  defp handle_response({:error, reason}, service, target) do
-    {:error, "could not reach #{service} at #{target}: #{format_reason(reason)}"}
+  defp handle_response({:error, {:connect, reason}}, service, target, opts) do
+    log_dispatch_failure(service, target, opts, format_reason(reason))
+    {:error, "could not reach #{service}"}
   end
 
-  defp handle_response(other, service, target) do
-    {:error, "could not reach #{service} at #{target}: #{inspect(other)}"}
+  defp handle_response({:error, reason}, service, target, opts) do
+    log_dispatch_failure(service, target, opts, format_reason(reason))
+    {:error, "could not reach #{service}"}
   end
+
+  defp handle_response(other, service, target, opts) do
+    log_dispatch_failure(service, target, opts, inspect(other))
+    {:error, "could not reach #{service}"}
+  end
+
+  defp validation_error?(message) when is_binary(message) do
+    String.starts_with?(message, "left must") or
+      String.starts_with?(message, "right must") or
+      String.starts_with?(message, "operator must")
+  end
+
+  defp validation_error?(_message), do: false
+
+  defp log_dispatch_failure(service, target, opts, detail) do
+    Logger.warning(
+      "Calculation dispatch to #{service} at #{target} failed: #{detail}",
+      correlation_id: opts[:id],
+      trace_id: Telemetry.trace_id(opts[:traceparent])
+    )
+  end
+
+  defp to_text(nil), do: ""
+  defp to_text(value) when is_binary(value), do: value
+  defp to_text(value), do: inspect(value)
 
   defp normalize_opts(opts) when is_list(opts), do: opts
   defp normalize_opts(nil), do: []
@@ -193,11 +237,11 @@ defmodule Backend.Calculator do
   defp to_integer(value) when is_binary(value) do
     case Integer.parse(value) do
       {integer, ""} -> {:ok, integer}
-      _ -> {:error, "could not calculate: invalid operand #{inspect(value)}"}
+      _ -> {:error, "could not calculate: invalid operand"}
     end
   end
 
-  defp to_integer(value), do: {:error, "could not calculate: invalid operand #{inspect(value)}"}
+  defp to_integer(_value), do: {:error, "could not calculate: invalid operand"}
 
   defp env(name) do
     case System.get_env(name) do

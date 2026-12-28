@@ -10,7 +10,8 @@ defmodule Frontend.Endpoint do
 
   use Phoenix.Endpoint, otp_app: :frontend
 
-  @default_session_signing_salt "frontend_session_signing_salt"
+  @min_signing_salt_bytes 8
+  @placeholder "replace-me"
 
   socket("/live", Phoenix.LiveView.Socket,
     websocket: [connect_info: [session: {__MODULE__, :session_options, []}]]
@@ -102,13 +103,60 @@ defmodule Frontend.Endpoint do
     end
   end
 
-  defp signing_salt(config) do
+  @doc """
+  Resolves and validates the session/LiveView signing salt.
+
+  Raises when no salt is configured, when the placeholder `replace-me` is
+  used, or when the salt is shorter than #{@min_signing_salt_bytes} bytes.
+  """
+  @spec signing_salt!(keyword() | map()) :: String.t()
+  def signing_salt!(config) when is_list(config) do
+    config
+    |> resolve_signing_salt()
+    |> validate_signing_salt!()
+  end
+
+  def signing_salt!(config) when is_map(config), do: signing_salt!(Map.to_list(config))
+  def signing_salt!(_config), do: validate_signing_salt!(nil)
+
+  defp signing_salt(config), do: signing_salt!(config)
+
+  defp resolve_signing_salt(config) do
     Keyword.get(config, :session_signing_salt) ||
       nested_salt(Keyword.get(config, :session)) ||
       nested_salt(Keyword.get(config, :live_view)) ||
       env("SESSION_SIGNING_SALT") ||
-      env("LIVE_VIEW_SIGNING_SALT") ||
-      @default_session_signing_salt
+      env("LIVE_VIEW_SIGNING_SALT")
+  end
+
+  defp validate_signing_salt!(salt) when is_binary(salt) do
+    trimmed = String.trim(salt)
+
+    cond do
+      trimmed == "" ->
+        raise ArgumentError,
+              "LiveView signing salt is required: set LIVE_VIEW_SIGNING_SALT " <>
+                "to at least #{@min_signing_salt_bytes} bytes"
+
+      trimmed == @placeholder ->
+        raise ArgumentError,
+              "LiveView signing salt must not be the placeholder #{@placeholder}: " <>
+                "set LIVE_VIEW_SIGNING_SALT to at least #{@min_signing_salt_bytes} bytes"
+
+      byte_size(salt) < @min_signing_salt_bytes ->
+        raise ArgumentError,
+              "LiveView signing salt must be at least #{@min_signing_salt_bytes} bytes " <>
+                "(got #{byte_size(salt)} bytes)"
+
+      true ->
+        salt
+    end
+  end
+
+  defp validate_signing_salt!(_other) do
+    raise ArgumentError,
+          "LiveView signing salt is required: set LIVE_VIEW_SIGNING_SALT " <>
+            "to at least #{@min_signing_salt_bytes} bytes"
   end
 
   defp nested_salt(session) when is_list(session), do: Keyword.get(session, :signing_salt)

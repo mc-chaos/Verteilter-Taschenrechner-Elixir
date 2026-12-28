@@ -11,6 +11,8 @@ defmodule Frontend.ApiController do
 
   use Phoenix.Controller, formats: [:json]
 
+  require Logger
+
   alias Frontend.{AuthGuard, BackendClient}
 
   @spec health(Plug.Conn.t(), map()) :: Plug.Conn.t()
@@ -36,9 +38,7 @@ defmodule Frontend.ApiController do
           |> json(%{"id" => id, "status" => "accepted"})
 
         {:error, message} ->
-          conn
-          |> put_status(error_status(message))
-          |> json(%{"error" => message})
+          calculate_error(conn, message)
       end
     end)
   end
@@ -46,21 +46,17 @@ defmodule Frontend.ApiController do
   @spec result(Plug.Conn.t(), map()) :: Plug.Conn.t()
   def result(conn, %{"id" => id}) do
     with_actor(conn, fn actor ->
-      case BackendClient.result(id, user_id: actor.subject) do
+      owner = owner_for(actor)
+
+      case BackendClient.result(id, user_id: owner) do
         {:ok, row} ->
           json(conn, row)
 
         {:error, :not_found} ->
-          conn
-          |> put_status(:not_found)
-          |> json(%{"error" => "calculation not found"})
+          not_found(conn)
 
         {:error, message} ->
-          status = if backend_unavailable?(message), do: 503, else: 404
-
-          conn
-          |> put_status(status)
-          |> json(%{"error" => message})
+          result_error(conn, message)
       end
     end)
   end
@@ -74,19 +70,25 @@ defmodule Frontend.ApiController do
   @spec history(Plug.Conn.t(), map()) :: Plug.Conn.t()
   def history(conn, params) do
     with_actor(conn, fn actor ->
-      owner = history_owner(actor)
-      exclude_id = param(params, "id") || ""
+      case exclude_id(params) do
+        {:ok, exclude_id} ->
+          owner = owner_for(actor)
+          opts = [user_id: owner, exclude_id: exclude_id, limit: 10]
 
-      opts = [user_id: owner, exclude_id: exclude_id, limit: 10]
+          case BackendClient.history(opts) do
+            {:ok, rows} ->
+              json(conn, rows)
 
-      case BackendClient.history(opts) do
-        {:ok, rows} ->
-          json(conn, rows)
+            {:error, message} ->
+              conn
+              |> put_status(503)
+              |> json(%{"error" => public_backend_error(message)})
+          end
 
-        {:error, message} ->
+        :error ->
           conn
-          |> put_status(503)
-          |> json(%{"error" => message})
+          |> put_status(:bad_request)
+          |> json(%{"error" => "invalid id"})
       end
     end)
   end
@@ -103,13 +105,80 @@ defmodule Frontend.ApiController do
     end
   end
 
-  defp history_owner(%{roles: roles, subject: subject}) do
+  defp owner_for(%{roles: roles, subject: subject}) do
     if "admin" in roles, do: "", else: subject
   end
 
-  defp error_status(message) do
-    if backend_unavailable?(message), do: 503, else: 400
+  defp not_found(conn) do
+    conn
+    |> put_status(:not_found)
+    |> json(%{"error" => "calculation not found"})
   end
+
+  defp calculate_error(conn, message) do
+    cond do
+      validation_error?(message) ->
+        conn
+        |> put_status(:bad_request)
+        |> json(%{"error" => message})
+
+      backend_unavailable?(message) ->
+        conn
+        |> put_status(503)
+        |> json(%{"error" => public_backend_error(message)})
+
+      true ->
+        log_unexpected_error(message)
+
+        conn
+        |> put_status(503)
+        |> json(%{"error" => "backend unavailable"})
+    end
+  end
+
+  defp result_error(conn, message) do
+    if backend_unavailable?(message) do
+      conn
+      |> put_status(503)
+      |> json(%{"error" => public_backend_error(message)})
+    else
+      log_unexpected_error(message)
+      not_found(conn)
+    end
+  end
+
+  defp validation_error?(message) when is_binary(message) do
+    String.starts_with?(message, "left must") or
+      String.starts_with?(message, "right must") or
+      String.starts_with?(message, "operator must")
+  end
+
+  defp validation_error?(_message), do: false
+
+  defp public_backend_error(message) when is_binary(message) do
+    cond do
+      String.starts_with?(message, "backend is busy") ->
+        "backend is busy, try again later"
+
+      String.starts_with?(message, "backend unreachable") ->
+        "backend unreachable"
+
+      true ->
+        "backend unavailable"
+    end
+  end
+
+  defp public_backend_error(_message), do: "backend unavailable"
+
+  defp log_unexpected_error(message) do
+    Logger.warning(
+      "Backend request failed: #{format_log_message(message)}",
+      trace_id: Frontend.Trace.current_trace_id()
+    )
+  end
+
+  defp format_log_message(message) when is_binary(message), do: message
+  defp format_log_message(message), do: inspect(message)
 
   defp backend_unavailable?(message) when is_binary(message) do
     String.starts_with?(message, "backend is busy") or
@@ -139,9 +208,18 @@ defmodule Frontend.ApiController do
   defp operand(value) when is_integer(value), do: Integer.to_string(value)
   defp operand(_value), do: ""
 
+  defp exclude_id(params) do
+    case param(params, "id") do
+      nil -> {:ok, ""}
+      value when is_binary(value) -> {:ok, value}
+      _other -> :error
+    end
+  end
+
   defp text(value) when is_binary(value), do: value
-  defp text(nil), do: ""
-  defp text(value), do: to_string(value)
+  defp text(value) when is_integer(value), do: Integer.to_string(value)
+  defp text(value) when is_float(value), do: Float.to_string(value)
+  defp text(_value), do: ""
 
   defp map_value(map, key) when is_map(map) do
     Map.get(map, key) || Map.get(map, to_string(key))
