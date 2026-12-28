@@ -36,6 +36,7 @@ under `docs/` are reachable from here. The README links to this index and to
 | Communication | [communication.md](communication.md) | Agent bus, context and handover |
 | Suggested skills | [suggested_skills.md](suggested_skills.md) | Recommended agent skills and installation |
 | Skill review | [skills-review.md](skills-review.md) | Review register of the installed agent skills with source, license and hash |
+| Code documentation | [best-practices-code-dokumentation.md](best-practices-code-dokumentation.md) | Best practices for source-code documentation with ExDoc and `@doc` |
 | Project rules | [../AGENTS.md](../AGENTS.md) | Agent rules and workflow |
 | Judge skill | [../.agents/skills/judge/SKILL.md](../.agents/skills/judge/SKILL.md) | Check in the Judge gate |
 
@@ -49,6 +50,19 @@ under `docs/` are reachable from here. The README links to this index and to
 - [adr.md](templates/adr.md) — ADR prompt template
 - [spec-delta.md](templates/spec-delta.md) — specification change
 - [spec.md](templates/spec.md) — template for a new specification
+- [analyse.md](templates/analyse.md) — analysis task template
+- [backlog-config.yml](templates/backlog-config.yml) — backlog status configuration template
+- [decision.md](templates/decision.md) — decision task template
+- [epic.md](templates/epic.md) — epic template
+- [frage.md](templates/frage.md) — question-to-human task template
+- [meilensteine.md](templates/meilensteine.md) — milestone structure overview
+- [meilenstein.md](templates/meilenstein.md) — milestone template
+- [pdr.md](templates/pdr.md) — Product Decision Record template
+- [planung.md](templates/planung.md) — milestone planning example
+- [release.md](templates/release.md) — release task template
+- [spike.md](templates/spike.md) — spike task template
+- [story.md](templates/story.md) — story template
+- [task.md](templates/task.md) — task and subtask template
 
 ## Anchor chain
 
@@ -65,6 +79,7 @@ README.md  ->  docs/index.md  ->  docs/pdr/README.md
 README.md  ->  docs/index.md  ->  docs/SPECS.md
 README.md  ->  docs/index.md  ->  docs/suggested_skills.md
 README.md  ->  docs/index.md  ->  docs/skills-review.md
+README.md  ->  docs/index.md  ->  docs/best-practices-code-dokumentation.md
 README.md  ->  docs/index.md  ->  docs/workflow.md
 README.md  ->  docs/index.md  ->  docs/agents.md
 README.md  ->  docs/index.md  ->  docs/quality.md
@@ -78,6 +93,19 @@ README.md  ->  docs/index.md  ->  docs/templates/votum.md
 README.md  ->  docs/index.md  ->  docs/templates/adr.md
 README.md  ->  docs/index.md  ->  docs/templates/spec-delta.md
 README.md  ->  docs/index.md  ->  docs/templates/spec.md
+README.md  ->  docs/index.md  ->  docs/templates/analyse.md
+README.md  ->  docs/index.md  ->  docs/templates/backlog-config.yml
+README.md  ->  docs/index.md  ->  docs/templates/decision.md
+README.md  ->  docs/index.md  ->  docs/templates/epic.md
+README.md  ->  docs/index.md  ->  docs/templates/frage.md
+README.md  ->  docs/index.md  ->  docs/templates/meilensteine.md
+README.md  ->  docs/index.md  ->  docs/templates/meilenstein.md
+README.md  ->  docs/index.md  ->  docs/templates/pdr.md
+README.md  ->  docs/index.md  ->  docs/templates/planung.md
+README.md  ->  docs/index.md  ->  docs/templates/release.md
+README.md  ->  docs/index.md  ->  docs/templates/spike.md
+README.md  ->  docs/index.md  ->  docs/templates/story.md
+README.md  ->  docs/index.md  ->  docs/templates/task.md
 README.md  ->  docs/index.md  ->  docs/testing.md
 README.md  ->  docs/index.md  ->  docs/observability.md
 README.md  ->  docs/index.md  ->  docs/lsp.md
