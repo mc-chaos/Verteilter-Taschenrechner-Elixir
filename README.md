@@ -213,10 +213,11 @@ All changes go through a feature branch and a pull request against `main`.
 The binding rules are in **[AGENTS.md](AGENTS.md)**.
 
 Pull requests follow
-[.github/pull_request_template.md](.github/pull_request_template.md), issues use
+[.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md), issues use
 the templates in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/), and
 [.github/CODEOWNERS](.github/CODEOWNERS) routes reviews to the responsible
-owners.
+owners. [.github/copilot-instructions.md](.github/copilot-instructions.md) and
+the root `.cursorrules` point coding assistants to `AGENTS.md`.
 
 ## Task hierarchy
 
@@ -267,21 +268,25 @@ Overview (details in [docs/quality.md](docs/quality.md)):
 - `pre-commit/020-hygiene` — conflict markers, case duplicates, large files.
 - `pre-commit/030-secret-scan` — secret scan of the staged diff.
 - `pre-commit/040-typos` — typo check.
-- `pre-commit/050-markdown-links` — Markdown links.
+- `pre-commit/050-markdown-links` — Markdown links (staged `*.md`, excluding
+  `.agents/`).
 - `pre-commit/060-role-write-scope` — staged paths against the committing
-  role's write scope (`Role:` trailer).
+  role's write scope (`Role:` trailer); `smith` is denied test paths.
 - `pre-commit/070-project-start` — project-start prerequisites and marker
   files (inactive while `backlog/` is missing).
 - `pre-commit/080-backlog-worktree` — `backlog/` changed only in the main
   checkout, never from a linked worktree.
-- `pre-commit/090-prevent-main-commit` — rejects direct commits on `main`;
-  merge commits from `git merge` stay allowed.
-- `pre-push/010` — protected branches and branch-to-task binding.
+- `pre-commit/090-main-commit-guard` — rejects direct commits on `main`
+  (message prefix `[main-commit-guard]`); merge commits from `git merge`
+  stay allowed, also in a linked worktree.
+- `pre-push/010` — protected branches, branch-to-task binding (multi-level
+  task IDs) and binding to the active milestone.
 - `pre-push/020` — tags against the project version.
 - `pre-push/030` — `uv lock --check`.
 - `pre-push/040` — conventional commits over the pushed range against
   `origin/<default-branch>`.
-- `commit-msg/010` — Conventional Commit format.
+- `commit-msg/010` — Conventional Commit format and, once `backlog/` exists,
+  the `Task:` trailer (except `Role: backlog`).
 - `post-merge/010`, `post-checkout/010` — `uv sync --frozen`.
 
 Branch patterns and optional check tools are described in
@@ -298,6 +303,12 @@ target, the executability of the hook scripts, `skills-lock.json` with `jq` and
 the presence of `backlog/`. It checks `uv` and a lockfile only if they exist in
 the project. A missing `jq` or `backlog/` is reported as a warning. It exits 1
 only on real errors; a missing Python or `uv` alone does not make it fail.
+It also runs three advisory checks: `scripts/skills-review-check.sh` compares
+`skills-lock.json` with `docs/skills-review.md` (if present),
+`scripts/check-docs.sh` checks index links, relative links and anchors, and
+`scripts/backlog-hygiene.sh` reports stale tasks, open pull requests without a
+matching task status and milestone anomalies. Each script can be run on its
+own; `--strict` turns warnings into exit 1.
 
 ## Python and code quality
 

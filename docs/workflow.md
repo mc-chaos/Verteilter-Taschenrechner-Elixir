@@ -79,10 +79,15 @@ Beispiele:
 Backlog-Muster, sobald `backlog/` im Repo-Root existiert. `BRANCH_PATTERN`
 ersetzt das Muster (POSIX-ERE), `BRANCH_CHECK=off` deaktiviert die
 Branch-Prüfung. Die Sperre für `main` und den Default-Branch bleibt davon
-unberührt. Ohne `backlog/` (Pre-Projekt) gibt es keine Branch-Prüfung.
+unberührt. Für einen Branch `M<n>/task-...` prüft der Hook zusätzlich, ob `M<n>`
+der aktive Meilenstein ist: Ist genau ein anderer Meilenstein aktiv, blockiert
+er; ist mehr als einer aktiv oder die Abfrage nicht möglich, warnt er nur.
+Ohne `backlog/` (Pre-Projekt) gibt es keine Branch-Prüfung.
 Ein direkter Commit auf `main` wird lokal von
-`pre-commit/090-prevent-main-commit` abgelehnt; Merge-Commits aus `git merge`
-(`.git/MERGE_HEAD`) bleiben erlaubt. Der `pre-push`-Schutz bleibt unverändert.
+`pre-commit/090-main-commit-guard` abgelehnt; Merge-Commits aus `git merge`
+bleiben erlaubt, `MERGE_HEAD` wird worktree-sicher über
+`git rev-parse --git-path MERGE_HEAD` bestimmt. Der `pre-push`-Schutz bleibt
+unverändert.
 
 ### Synchronisation mit `origin/main`
 
@@ -108,8 +113,11 @@ Format: `{{typ}}({{bereich}}): {{ergebnis}}` — Bereich optional.
 Erlaubte Typen: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`,
 `ci`, `build`, `perf`, `revert`, `bump`.
 
-Der `commit-msg`-Hook (`conventional-pre-commit`) erzwingt das Format lokal.
-Merge-Commits (`Merge pull request ...`) sind erlaubt. Bei
+Der `commit-msg`-Hook (`conventional-pre-commit`, ersatzweise `uvx` oder eine
+eingebaute Bash-Regel) erzwingt das Format lokal. Ab vorhandenem `backlog/`
+verlangt er zusätzlich den `Task:`-Trailer; Ausnahme ist der tägliche
+Backlog-Branch mit `Role: backlog`. Merge-Commits (`Merge pull request ...`)
+sind erlaubt. Bei
 `gh pr merge --merge` bleibt der plattformseitig erzeugte Standard-Betreff
 unverändert; Task-ID und Meilenstein müssen nicht im Merge-Commit stehen. Sie
 werden im Task und Pull Request nachgewiesen.
@@ -182,9 +190,9 @@ gehen über Branch und Pull Request.
 
 `main` bewegt sich nur über den Pull Request: Schlägt das Nachziehen mit
 `--ff-only` fehl, gibt es lokale Commits außerhalb eines PR. Ein direkter
-Commit auf `main` wird lokal bereits von `pre-commit/090-prevent-main-commit`
-abgelehnt; Merge-Commits aus `git merge` (`.git/MERGE_HEAD`) bleiben erlaubt.
-Der `pre-push`-Schutz bleibt unverändert.
+Commit auf `main` wird lokal bereits von `pre-commit/090-main-commit-guard`
+abgelehnt; Merge-Commits aus `git merge` bleiben erlaubt, `MERGE_HEAD` wird
+worktree-sicher bestimmt. Der `pre-push`-Schutz bleibt unverändert.
 
 ## 4. Ausnahme: Hook umgehen
 
@@ -280,7 +288,7 @@ git worktree list
 - Ein Worktree mit nicht versionierten Änderungen wird nicht mit `--force`
   entfernt; erst sichern, dann entfernen.
 - Kein direkter Commit auf `main`, auch nicht im Haupt-Checkout; der Hook
-  `pre-commit/090-prevent-main-commit` lehnt ihn ab, Merge-Commits aus
+  `pre-commit/090-main-commit-guard` lehnt ihn ab, Merge-Commits aus
   `git merge` bleiben erlaubt.
 
 ### Aufräumen
