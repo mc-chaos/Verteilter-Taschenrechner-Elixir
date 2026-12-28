@@ -316,6 +316,22 @@ git worktree add worktrees/M0-task-1-bootstrap -b M0/task-1-bootstrap
   GitHub-Repository, `main` liegt dort, und jeder Pull Request gegen `main`
   läuft über GitHub (`gh pr create` / `gh pr merge`). Ein lokaler Merge
   ersetzt keinen Pull Request.
+- **Push:** Ein Push ist Teil des normalen Workflows und braucht keine
+  zusätzliche Freigabe des Menschen. Direkte Pushes auf `main` bleiben
+  verboten (GitHub-Branch-Protection und `pre-push/010-prevent-main-push`);
+  Änderungen gehen über Branch und Pull Request.
+- **Synchronisation mit `origin/main`:** Der lokale `main` wird regelmäßig mit
+  `origin/main` synchronisiert — spätestens zum Abschluss eines
+  Epics/Meilensteins. Pflicht-Prüfpunkt vor dem Start eines neuen
+  Meilensteins: `git fetch origin` und
+  `git rev-list --left-right --count origin/main...main` muss in beiden
+  Spalten `0` liefern (`0` und `0`). Sonst zuerst synchronisieren (ausstehende
+  Commits über Branch und PR nach `origin/main`, danach lokal
+  `git pull --ff-only origin main`), bevor neue Arbeit beginnt.
+- **Lokaler Schutz gegen direkte Commits auf `main`:** Der `pre-commit`-Hook
+  `090-prevent-main-commit` lehnt direkte Commits auf `main` ab;
+  Merge-Commits aus `git merge` (`.git/MERGE_HEAD`) bleiben erlaubt. Der
+  `pre-push`-Schutz bleibt unverändert.
 - Die Repository-Sichtbarkeit (öffentlich oder privat) wird beim
   Projektstart erfragt; Details:
   [docs/project-start.md](docs/project-start.md).
