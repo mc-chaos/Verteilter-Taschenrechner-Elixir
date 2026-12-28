@@ -45,9 +45,10 @@ Version keine Dateiliste annehmen kann.
 | `pre-commit/020-hygiene` | Konfliktmarker, Case-Duplikate gegen den Index und Dateien über 1 MiB, jeweils für gestagte Dateien | Blockiert den Commit |
 | `pre-commit/030-secret-scan` | Gestagter Diff | Lokales `gitleaks git --staged`, dann Podman-Image, dann Minimal-Fallback auf dem Diff |
 | `pre-commit/040-typos` | Gestagte Textdateien vieler Erweiterungen | Nur Hinweis, kein Blocker |
-| `pre-commit/050-markdown-links` | Markdown-Links | Lokal `lychee`, dann Podman-Image, andernfalls klare Meldung „übersprungen“ |
+| `pre-commit/050-markdown-links` | Gestagte `*.md`-Dateien außer Pfaden unter `.agents/` | Lokal `lychee` (offline, mit Ankerprüfung), dann Podman-Image, andernfalls klare Meldung „übersprungen“; `.agents/` bleibt als vendorte Fremd-Skills außen vor |
+| `pre-commit/060-role-write-scope` | Gestagte Pfade gegen die Schreibhoheit der Rolle | Blockiert Pfade außerhalb der Erlaubnisliste; `role_denied_paths` schlägt die Erlaubnisliste (`smith` schreibt keine Testpfade); ohne `Role:`-Trailer blockiert der Hook, sobald `backlog/` existiert; Details in Abschnitt 7 |
 | `pre-commit/080-backlog-worktree` | Backlog nur im Haupt-Checkout ändern | Blockiert, wenn in einem verknüpften Worktree Pfade unter `backlog/` gestaged sind; im Haupt-Checkout keine Wirkung |
-| `pre-commit/090-prevent-main-commit` | Direkte Commits auf `main` | Blockiert Commits auf `main`; Merge-Commits aus `git merge` (`.git/MERGE_HEAD`) bleiben erlaubt; `pre-push/010` bleibt unverändert |
+| `pre-commit/090-main-commit-guard` | Direkte Commits auf `main` | Blockiert Commits auf `main` mit dem Präfix `[main-commit-guard]`; Merge-Commits aus `git merge` bleiben erlaubt, `MERGE_HEAD` wird worktree-sicher über `git rev-parse --git-path MERGE_HEAD` bestimmt; `pre-push/010` bleibt unverändert |
 
 `pre-commit/020-hygiene` und `pre-commit/060-role-write-scope` verlangen Bash
 4.4 oder neuer, weil sie `mapfile -d` verwenden. Die übrigen Hooks mit
@@ -76,11 +77,11 @@ erneut zu wiederholen.
 
 | Hook | Prüfung | Verhalten |
 |------|---------|-----------|
-| `pre-push/010` | Geschützte Branches und Branch-Bindung an Tasks | Blockiert `main` und den dynamisch ermittelten Default-Branch; `PROTECTED_BRANCHES` ergänzt weitere Branches, `main` bleibt immer geschützt. Mit vorhandenem `backlog/` muss jeder gepushte, nicht geschützte Branch dem Task-Muster `M<Zahl>/task-<ID>` oder `backlog/<JJJJ-MM-TT>` entsprechen; `BRANCH_PATTERN` ersetzt das Muster (POSIX-ERE), `BRANCH_CHECK=off` deaktiviert die Branch-Prüfung. Ohne `backlog/`: keine Branch-Prüfung |
+| `pre-push/010` | Geschützte Branches, Branch-Bindung an Tasks und aktiver Meilenstein | Blockiert `main` und den dynamisch ermittelten Default-Branch; `PROTECTED_BRANCHES` ergänzt weitere Branches, `main` bleibt immer geschützt. Mit vorhandenem `backlog/` muss jeder gepushte, nicht geschützte Branch dem Task-Muster `M<Zahl>(.<Zahl>)?/task-<ID>(.<ID>)?(-<slug>)?` oder `backlog/<JJJJ-MM-TT>` entsprechen; `BRANCH_PATTERN` ersetzt das Muster (POSIX-ERE), `BRANCH_CHECK=off` deaktiviert die Branch-Prüfung. Für `M<n>/task-...` prüft der Hook zusätzlich, ob `M<n>` der aktive Meilenstein ist: genau ein anderer aktiver Meilenstein blockiert, mehr als einer oder eine nicht mögliche Abfrage ergibt nur eine Warnung. Ohne `backlog/`: keine Branch-Prüfung |
 | `pre-push/020` | Push von Tags gegen die Projektversion | Nur bei tatsächlich gepushten `refs/tags/v*`. Versionsquelle wie in [workflow.md](workflow.md#5-semver--und-release-regeln) beschrieben (erste vorhandene Datei aus `pyproject.toml`, `package.json`, `VERSION`); der Tag muss exakt `v` plus Version sein; fehlt die Quelle oder das nötige Werkzeug: Hinweis und Exit 0 |
 | `pre-push/030` | `uv lock --check` | Wird ohne `uv.lock` oder `uv` übersprungen |
 | `pre-push/040` | Tatsächlich gepushte Refs gegen `origin/<default-branch>` | Fehlt der Remote-Default-Branch oder `cz`/`uvx`: Hinweis und Exit 0 |
-| `commit-msg/010` | Conventional-Commit-Format | `conventional-pre-commit`, danach `uvx` mit Version `conventional-pre-commit==4.5.0`, danach eingebaute Bash-Regel; Formatverstöße blockieren auch ohne externe Abhängigkeit |
+| `commit-msg/010` | Conventional-Commit-Format und `Task:`-Trailer | `conventional-pre-commit`, danach `uvx` mit Version `conventional-pre-commit==4.5.0`, danach eingebaute Bash-Regel; Formatverstöße blockieren auch ohne externe Abhängigkeit. Ab vorhandenem `backlog/` verlangt der Hook zusätzlich den `Task:`-Trailer; Ausnahme ist der Backlog-Branch mit `Role: backlog`. Bestehende Commits bleiben unberührt |
 | `post-merge/010`, `post-checkout/010` | `uv sync --frozen` | No-Op ohne `uv.lock` oder `uv` |
 
 Für den Commit-Nachrichten-Check ist `conventional-pre-commit==4.5.0`
@@ -118,10 +119,32 @@ betroffenen Pfaden. Einträge mit `skillPathScope: "upstream"` verweisen auf das
 Upstream-Repository und werden nicht geprüft.
 Exit 1 wird nur bei echten Fehlern zurückgegeben.
 
+Zusätzlich bindet `scripts/doctor.sh` drei beratende Prüfskripte ein; ihre
+Warnungen zählen als Warnungen, nicht als Fehler, und ihr Exit-Code zählt
+nicht. Jedes Skript lässt sich auch einzeln aufrufen; mit `--strict` wird aus
+einer Warnung Exit 1.
+
+- `scripts/skills-review-check.sh` vergleicht `skills-lock.json` mit dem
+  Review-Register `docs/skills-review.md` (fehlender Eintrag, abweichender
+  Hash, Status `abgelehnt`). Ohne Register im Projekt meldet das Skript nur
+  einen Hinweis und Exit 0.
+- `scripts/check-docs.sh` prüft, dass jede Top-Level-Datei `docs/*.md` (außer
+  `index.md`) in `docs/index.md` verlinkt ist, sowie relative Markdown-Links
+  in `docs/**/*.md` und `README.md` samt Ankern; für die Ankerprüfung braucht
+  es `python3`. Externe URLs bleiben `lychee` vorbehalten.
+- `scripts/backlog-hygiene.sh` meldet veraltete `In Progress`-Tasks (Grenze
+  `BACKLOG_STALE_DAYS`, Default 7), offene Pull Requests ohne Status
+  `In Review`/`Done` (nur mit installiertem und angemeldetem `gh`), Tasks
+  ohne Meilenstein, mehr als einen aktiven Meilenstein, fehlenden Marker
+  `Planning-Gate: PASS` im aktiven Meilenstein und `[epic]`-Tasks ohne
+  Kind-Tasks.
+
+Im Auslieferungszustand der Vorlage sind die Hooks nicht installiert. Die
+
 Im Auslieferungszustand der Vorlage sind die Hooks nicht installiert. Die
 Startprobe leitet fünf erwartete Hook-Typen aus den Verzeichnissen unter
 `.githooks/hooks/` ab und meldet die fünf fehlenden Typen als Fehler; insgesamt
-liegen dort 13 Hook-Skripte. Sie endet mit Exit 1.
+liegen dort 16 Hook-Skripte. Sie endet mit Exit 1.
 Das ist erwartet und kein Mangel der Vorlage; nach
 `bash .githooks/autohook.sh install` läuft sie fehlerfrei.
 
@@ -154,6 +177,13 @@ gestagte Pfade außerhalb der Schreibhoheit dieser Rolle liegen.
 (`.slim/codemap.json`, `codemap.md`, `*/codemap.md`) schreiben. Ein Commit
 mit dieser Rolle, der einen anderen Pfad stagt, wird abgelehnt. Siehe
 [AGENTS.md, Abschnitt 0](../AGENTS.md#0-der-orchestrator-macht-nichts-selbst).
+
+Neben der Erlaubnisliste `role_paths` gibt es je Rolle eine Sperrliste
+`role_denied_paths`, die die Erlaubnisliste schlägt. `smith` ist damit von
+Testpfaden ausgeschlossen (`*/src/test/*`, `*/__tests__/*`, `*/spec/*`,
+`*_test.go`, `*_test.py`, `test_*.py`, `*Test.java`, `*Tests.java`,
+`*IT.java`, `*.test.*`, `*.spec.*`); diese Pfade gehören `prover`. Zusätzlich
+darf `prover` unter `tests/` keine Manifest-Dateien schreiben.
 
 Der Hook ersetzt keine Host-Berechtigungen. Die harte Schranke ist `deny` auf
 alle Schreibwerkzeuge des Orchestrators im Host, ausgenommen `edit` und
@@ -195,6 +225,13 @@ A manual start of `release.yml` is always a dry run: it checks an optional
 simulated tag and creates no release. The dry run of the release script needs
 commitizen and a baseline tag; without them it reports that the next version
 cannot be determined and writes nothing.
+
+### Repository guidance files
+
+`.github/PULL_REQUEST_TEMPLATE.md` is the pull request checklist for the
+project and points to [workflow.md](workflow.md) for the commit trailers.
+`.github/copilot-instructions.md` and the root `.cursorrules` carry no rules of
+their own; both point to [AGENTS.md](../AGENTS.md).
 
 ### Branch protection on `main`
 

@@ -37,7 +37,7 @@ die() {
 }
 
 usage() {
-  cat <<'EOF'
+  cat << 'EOF'
 Aufruf (aus dem Projektwurzelverzeichnis):
   scripts/clean-tmp.sh                      # Dry-Run auf die Standard-Ziele
   scripts/clean-tmp.sh --apply              # Kandidaten wirklich löschen
@@ -60,27 +60,27 @@ dirs=()
 
 while [ $# -gt 0 ]; do
   case "$1" in
-  --dir)
-    [ $# -ge 2 ] || die "Option --dir erwartet einen Pfad."
-    dirs+=("$2")
-    shift 2
-    ;;
-  --older-than)
-    [ $# -ge 2 ] || die "Option --older-than erwartet eine Zahl (Minuten)."
-    older_minutes="$2"
-    shift 2
-    ;;
-  --apply)
-    apply=1
-    shift
-    ;;
-  -h | --help)
-    usage
-    exit 0
-    ;;
-  *)
-    die "Unbekannte Option: $1. Erlaubt: --dir <pfad>, --older-than <min>, --apply."
-    ;;
+    --dir)
+      [ $# -ge 2 ] || die "Option --dir erwartet einen Pfad."
+      dirs+=("$2")
+      shift 2
+      ;;
+    --older-than)
+      [ $# -ge 2 ] || die "Option --older-than erwartet eine Zahl (Minuten)."
+      older_minutes="$2"
+      shift 2
+      ;;
+    --apply)
+      apply=1
+      shift
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      die "Unbekannte Option: $1. Erlaubt: --dir <pfad>, --older-than <min>, --apply."
+      ;;
   esac
 done
 
@@ -99,8 +99,8 @@ abs_path() {
   p="${p%/}"
   [ -n "$p" ] || p="/"
   case "$p" in
-  /*) printf '%s\n' "$p" ;;
-  *) printf '%s/%s\n' "$PWD" "$p" ;;
+    /*) printf '%s\n' "$p" ;;
+    *) printf '%s/%s\n' "$PWD" "$p" ;;
   esac
 }
 
@@ -123,7 +123,7 @@ is_protected() {
 # Glob interpretiert werden; so wird eine verfolgte Datei nie übersehen.
 is_tracked() {
   local root="$1" rel="$2"
-  git -C "$root" ls-files --error-unmatch -- ':(literal)'"$rel" >/dev/null 2>&1
+  git -C "$root" ls-files --error-unmatch -- ':(literal)'"$rel" > /dev/null 2>&1
 }
 
 # Größe eines Eintrags in Bytes (Datei: stat; Verzeichnis: du, rekursiv).
@@ -132,7 +132,7 @@ entry_size() {
   if [ -f "$p" ]; then
     stat -c %s -- "$p"
   else
-    line="$(du -sb -- "$p" 2>/dev/null)"
+    line="$(du -sb -- "$p" 2> /dev/null)"
     printf '%s\n' "${line%%$'\t'*}"
   fi
 }
@@ -176,7 +176,7 @@ for target in "${dirs[@]}"; do
 
   # Repo-Wurzel ermitteln, falls das Ziel in einem Git-Repository liegt.
   git_root=""
-  if git_root="$(git -C "$target_abs" rev-parse --show-toplevel 2>/dev/null)"; then
+  if git_root="$(git -C "$target_abs" rev-parse --show-toplevel 2> /dev/null)"; then
     :
   else
     git_root=""

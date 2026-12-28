@@ -30,7 +30,7 @@ werden per Task angefordert.
 | `governance` | `docs/`, `README.md`, `CHANGELOG.md`, `SECURITY.md`, `.agents/`, `CLAUDE.md` | `chronicler`, `documenter` |
 | `smith` | `src/`, `crates/`, `services/backend/`, `services/frontend/`, `services/webui/`, `lib/`, `apps/*/lib`, `priv/**`, `apps/*/priv/**`, `apps/*/assets/**`, `pyproject.toml`, `uv.lock`, `Cargo.toml`, `Cargo.lock`, `package.json`, `tsconfig.json`, `tests/Cargo.toml`, `mix.exs`, `apps/*/mix.exs`, `mix.lock`, `.formatter.exs` | `smith` |
 | `prover` | `tests/`, `test/`, `apps/*/test` | `prover` |
-| `warden` | `podman-compose.yml`, `Containerfile`, `Containerfile.*`, `container/**`, `config/`, `services/db/`, `services/otel/`, `scripts/`, `.githooks/`, `.tools/`, `opencode.jsonc`, `VERSION`, `.megalinter.yaml`, `.yamllint`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.containerignore`, `.opencode/`, `.github/` | `warden` |
+| `warden` | `podman-compose.yml`, `Containerfile`, `Containerfile.*`, `container/**`, `config/`, `services/db/`, `services/otel/`, `scripts/`, `.githooks/`, `.tools/`, `opencode.jsonc`, `VERSION`, `.megalinter.yaml`, `.yamllint`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.containerignore`, `.opencode/`, `.github/`, `.cursorrules` | `warden` |
 | `backlog` | `backlog/` | `fast-generic` |
 
 Der Orchestrator darf zusätzlich die Bus-Ablage `.bus/**` schreiben; sie bleibt
@@ -48,6 +48,12 @@ die Basisnamen `pyproject.toml`, `uv.lock`, `Cargo.toml`, `Cargo.lock`,
 `package.json`, `package-lock.json`, `pnpm-lock.yaml` und `tsconfig.json`;
 enthält ein Commit von `prover` eine solche Datei unter `tests/`, wird er
 abgelehnt.
+
+Zusätzlich gibt es je Rolle eine Sperrliste (`role_denied_paths`), die die
+Erlaubnisliste schlägt. `smith` darf keine Testpfade schreiben (`*/src/test/*`,
+`*/__tests__/*`, `*/spec/*`, `*_test.go`, `*_test.py`, `test_*.py`,
+`*Test.java`, `*Tests.java`, `*IT.java`, `*.test.*`, `*.spec.*`); sie gehören
+`prover`.
 
 - Der Orchestrator schreibt `AGENTS.md` und die Codemap-Dateien
   (`.slim/codemap.json`, `codemap.md` in beliebigen Verzeichnissen); sonst

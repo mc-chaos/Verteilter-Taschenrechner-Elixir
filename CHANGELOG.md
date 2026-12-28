@@ -210,10 +210,23 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 
 - ADR-0011: gRPC replaces the Erlang distribution for internal service
   communication, indexed in `docs/adr/README.md`.
-- Hook `pre-commit/090-prevent-main-commit` rejects direct commits on `main`;
-  merge commits from `git merge` (`.git/MERGE_HEAD`) stay allowed and the
-  `pre-push` guard is unchanged. A bats test covers the hook, and
-  `docs/quality.md` lists it in the pre-commit table.
+- Hook `pre-commit/090-main-commit-guard` rejects direct commits on `main`
+  (message prefix `[main-commit-guard]`); merge commits from `git merge` stay
+  allowed, also in a linked worktree (`MERGE_HEAD` resolved via
+  `git rev-parse --git-path MERGE_HEAD`), and the `pre-push` guard is
+  unchanged. A six-case bats test (`tests/unit/pre-commit-main-guard.bats`)
+  covers the hook, and `docs/quality.md` lists it in the pre-commit table.
+- Template alignment with `_tpl_Project`: new scripts
+  `scripts/backlog-hygiene.sh`, `scripts/check-docs.sh` and
+  `scripts/skills-review-check.sh`, wired as advisory checks into
+  `scripts/doctor.sh`; `commit-msg/010` enforces the `Task:` trailer once
+  `backlog/` exists (except `Role: backlog`), `pre-commit/050` excludes
+  `.agents/`, `pre-commit/060` adds a per-role deny list (`smith` denied test
+  paths) and `.cursorrules` for `warden`, `pre-push/010` accepts multi-level
+  task IDs and binds branches to the active milestone; `.github/` gains
+  `PULL_REQUEST_TEMPLATE.md` (renamed from `pull_request_template.md`) and
+  `copilot-instructions.md`, plus the root `.cursorrules`. `docs/quality.md`,
+  `docs/workflow.md`, `docs/agents.md` and `README.md` document the changes.
 
 #### Changed
 
