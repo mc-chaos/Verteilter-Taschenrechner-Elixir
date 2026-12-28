@@ -140,8 +140,6 @@ einer Warnung Exit 1.
   Kind-Tasks.
 
 Im Auslieferungszustand der Vorlage sind die Hooks nicht installiert. Die
-
-Im Auslieferungszustand der Vorlage sind die Hooks nicht installiert. Die
 Startprobe leitet fünf erwartete Hook-Typen aus den Verzeichnissen unter
 `.githooks/hooks/` ab und meldet die fünf fehlenden Typen als Fehler; insgesamt
 liegen dort 16 Hook-Skripte. Sie endet mit Exit 1.
@@ -184,6 +182,13 @@ Testpfaden ausgeschlossen (`*/src/test/*`, `*/__tests__/*`, `*/spec/*`,
 `*_test.go`, `*_test.py`, `test_*.py`, `*Test.java`, `*Tests.java`,
 `*IT.java`, `*.test.*`, `*.spec.*`); diese Pfade gehören `prover`. Zusätzlich
 darf `prover` unter `tests/` keine Manifest-Dateien schreiben.
+
+Änderungen an der Rollen-Tabelle, am Hook oder an den Host-Berechtigungen
+brauchen die Freigabe des Menschen oder ein Mehrheits-Council-Votum **vor**
+der Umsetzung (siehe [AGENTS.md](../AGENTS.md)). Ohne Vorab-Freigabe gilt die
+Erweiterung nicht als erledigt; die fehlende Freigabe wird als Prozessbefund
+im Task und in der Retro festgehalten, und eine nachträgliche Freigabe heilt
+den Prozess nicht.
 
 Der Hook ersetzt keine Host-Berechtigungen. Die harte Schranke ist `deny` auf
 alle Schreibwerkzeuge des Orchestrators im Host, ausgenommen `edit` und

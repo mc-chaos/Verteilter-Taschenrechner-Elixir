@@ -20,6 +20,9 @@ Backlink: [AGENTS.md](../AGENTS.md)
 ## 3. Third-party code and skills
 
 - Security-review new skills before using them.
+- Every third-party skill under `.agents/skills/` has an entry in
+  [skills-review.md](skills-review.md). If a skill's hash changes, a new review
+  is required; a skill without an entry is not used.
 - `.agents/` is excluded from the project linters (vendored third-party skills
   are not checked with our configuration).
 
@@ -201,3 +204,25 @@ The web UI is only reachable through the nginx TLS sidecar `webui`
   `https`; the plain-HTTP stack uses `http`.
 - The Elixir project owns the port block 8120-8129 with the WebUI on 8120
   (directive 2026-12-21); 8090 is no longer used.
+
+## 9. Proxy and client address
+
+- The edge proxy is the nginx TLS sidecar (`config/webui/nginx.conf`,
+  `podman-compose.yml`). It sets `X-Forwarded-For` itself and **overwrites**
+  the header instead of passing it through:
+  `proxy_set_header X-Forwarded-For $remote_addr;` in every forwarding
+  location (the WebUI and the LiveView WebSocket). A client-supplied header
+  is never taken over.
+- The frontend takes the client address only from this header and only when
+  the request comes from the own proxy.
+- As long as the proxy does not set the header, the client address is not
+  trustworthy; the frontend evaluation is safe only after the proxy change.
+- Spoofing tests are mandatory: a header set by the client is ignored.
+- Implementation is test-driven (TDD) across the nginx configuration, the
+  frontend and the tests.
+- **Current state:** `config/webui/nginx.conf` currently sets
+  `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` in the shared
+  server block (and `X-Real-IP $remote_addr`). That appends a client-supplied
+  header instead of overwriting it, so the required overwrite rule is not yet
+  met in the checked-in configuration. Changing it is in `warden`'s write
+  scope and follows the TDD rule above.
