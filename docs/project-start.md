@@ -75,26 +75,26 @@ und
 Bis dahin gelten die Pre-Projekt-Regeln: Branch und Worktree nach
 `{{branch-name}}`, kein Meilenstein, keine Task-ID.
 
-### GitHub repository settings
+### GitHub-Repoeinstellungen
 
-The following settings are applied to the GitHub repository at project start:
+Am GitHub-Repository werden beim Start gesetzt:
 
-- **Branch protection for `main`:** pull requests only, no force-push, no
-  direct pushes, "Require conversation resolution before merging" enabled.
-  Required status checks only once the CI workflows exist (M9).
-- **`delete_branch_on_merge = true`:** delete the branch after the merge.
-- **Wiki disabled.**
-- **Repository description and topics set.**
+- **Branch Protection für `main`:** nur Pull Requests, kein Force-Push,
+  keine direkten Pushes, „Require conversation resolution before merging"
+  aktiv. Required Status Checks erst, wenn die CI-Workflows existieren (M9).
+- **`delete_branch_on_merge = true`:** Branch nach dem Merge löschen.
+- **Wiki deaktiviert.**
+- **Repo-Beschreibung und Topics gesetzt.**
 
-**Note:** For private repositories, branch protection is available only with
-GitHub Pro. Without Pro (and while the repository is private), it stays off
-and `main` is technically pushable.
+**Hinweis:** Bei privaten Repositories ist Branch Protection nur mit
+GitHub Pro verfügbar. Ohne Pro (und solange das Repo privat ist) bleibt sie
+aus und `main` ist technisch pushbar.
 
-**Note:** Code Scanning (CodeQL) and Secret Scanning are free for public
-repositories; private repositories require GitHub Advanced Security for them.
-If Code Scanning is not enabled, the CodeQL workflow fails on upload. Clarify
-before project start whether the repository is public or GitHub Advanced
-Security is available.
+**Hinweis:** Code Scanning (CodeQL) und Secret Scanning sind in öffentlichen
+Repositories kostenlos; private Repositories benötigen dafür GitHub Advanced
+Security. Ist Code Scanning nicht aktiviert, schlägt der CodeQL-Workflow beim
+Hochladen fehl. Vor Projektstart klären, ob das Repository öffentlich ist oder
+GitHub Advanced Security bereitsteht.
 
 ### Prüfpunkte und Marker
 
