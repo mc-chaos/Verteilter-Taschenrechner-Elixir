@@ -1,0 +1,74 @@
+# Environment template for local configuration.
+#
+# Copy this file to an untracked location (`.env` for podman-compose or
+# `config/local-secrets.conf` for a Mix run) and fill in local values there.
+# Never commit real credentials. The values below are placeholders only.
+
+# --- PostgreSQL ------------------------------------------------------------
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
+DATABASE_USER=calculator
+DATABASE_PASSWORD=replace-me
+DATABASE_NAME=calculator_dev
+POSTGRES_USER=calculator
+POSTGRES_PASSWORD=replace-me
+POSTGRES_DB=calculator_dev
+
+# --- Redis (result stream, no persistence, no authentication) --------------
+REDIS_HOST=localhost
+REDIS_PORT=6379
+
+# --- Web UI / TLS ----------------------------------------------------------
+# Behind the nginx TLS sidecar use https; a plain HTTP stack uses http.
+WEBUI_SCHEME=https
+# The Elixir project owns the port block 8120-8129; the WebUI is 8120.
+WEBUI_PORT=8120
+PHX_HOST=localhost
+PORT=4000
+
+# --- Phoenix / session secrets (required, generate real values) ------------
+SECRET_KEY_BASE=replace-me
+LIVE_VIEW_SIGNING_SALT=replace-me
+
+# --- gRPC ------------------------------------------------------------------
+BACKEND_GRPC_HOST=localhost
+BACKEND_GRPC_PORT=50051
+CALC_ADD_HOST=localhost
+CALC_ADD_GRPC_PORT=50052
+CALC_SUB_HOST=localhost
+CALC_SUB_GRPC_PORT=50053
+CALC_MUL_HOST=localhost
+CALC_MUL_GRPC_PORT=50054
+CALC_DIV_HOST=localhost
+CALC_DIV_GRPC_PORT=50055
+
+# --- OpenTelemetry ---------------------------------------------------------
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+# OTEL_SERVICE_NAME is set per compose service (backend, frontend, calc_*).
+
+# --- Rauthy OIDC -----------------------------------------------------------
+# The issuer and redirect URI derive from WEBUI_SCHEME, PHX_HOST and
+# WEBUI_PORT by default; set these only to override.
+# OIDC_ISSUER=
+# RAUTHY_REDIRECT_URI=
+RAUTHY_CLIENT_ID=verteilter-taschenrechner
+RAUTHY_CLIENT_SECRET=replace-me
+RAUTHY_ADMIN_EMAIL=admin@example.invalid
+RAUTHY_ADMIN_PASSWORD=replace-me
+RAUTHY_TEST_USER_EMAIL=test@example.invalid
+RAUTHY_TEST_USER_PASSWORD=replace-me
+RAUTHY_TEST_CLIENT_ID=verteilter-taschenrechner-test
+RAUTHY_DATABASE_USER=rauthy
+RAUTHY_DATABASE_PASSWORD=replace-me
+RAUTHY_DATABASE_NAME=rauthy
+RAUTHY_HQL_SECRET_RAFT=replace-me
+RAUTHY_HQL_SECRET_API=replace-me
+RAUTHY_ENC_KEYS=replace-me
+RAUTHY_ENC_KEY_ACTIVE=replace-me
+RAUTHY_BOOTSTRAP_API_KEY_SECRET=replace-me
+# RAUTHY_BOOTSTRAP_API_KEY is the non-secret base64 JSON access spec and
+# defaults in podman-compose.yml.
+
+# --- step-ca / certificates ------------------------------------------------
+# The internal CA PKI is created by scripts/step-ca-init.sh in secrets/step-ca
+# and its public root is exported to certs/root_ca.crt.

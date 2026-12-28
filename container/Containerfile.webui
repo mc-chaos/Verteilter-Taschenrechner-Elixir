@@ -1,0 +1,25 @@
+# TLS sidecar for the WebUI: nginx terminates TLS on 8443 and proxies to
+# frontend:4000. Leaf certificates come from the internal step-ca and are
+# renewed in the background by config/webui/entrypoint.sh.
+#
+# Pinned images; runtime stays non-root (UID 101 from nginx-unprivileged).
+
+FROM docker.io/smallstep/step-cli:0.31.0 AS stepcli
+
+FROM docker.io/nginxinc/nginx-unprivileged:1.27.5-alpine-otel
+
+USER 0:0
+
+COPY --from=stepcli /usr/local/bin/step /usr/local/bin/step
+COPY config/webui/nginx.conf /etc/nginx/nginx.conf
+COPY config/webui/entrypoint.sh /usr/local/bin/entrypoint.sh
+
+RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/step \
+    && mkdir -p /certs \
+    && chown -R 101:101 /certs
+
+USER 101:101
+
+EXPOSE 8443
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

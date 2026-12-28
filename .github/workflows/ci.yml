@@ -79,27 +79,13 @@ jobs:
             ${{ runner.os }}-mix-
 
       - name: Install dependencies
-        run: |
-          if [ ! -f mix.exs ]; then
-            echo "mix.exs fehlt (Restart v2, code-loser Stand) - uebersprungen."
-            exit 0
-          fi
-          mix deps.get
+        run: mix deps.get
 
       - name: Check formatting
-        run: |
-          if [ ! -f mix.exs ]; then
-            echo "mix.exs fehlt (Restart v2, code-loser Stand) - uebersprungen."
-            exit 0
-          fi
-          mix format --check-formatted
+        run: mix format --check-formatted
 
       - name: Prepare test database
         run: |
-          if [ ! -f mix.exs ]; then
-            echo "mix.exs fehlt (Restart v2, code-loser Stand) - uebersprungen."
-            exit 0
-          fi
           if [ ! -f apps/backend/lib/backend/repo.ex ] || [ ! -f config/config.exs ]; then
             echo "Backend.Repo oder config/config.exs fehlt (Restart v2) - uebersprungen."
             exit 0
@@ -110,9 +96,4 @@ jobs:
           MIX_ENV: test
 
       - name: Run tests
-        run: |
-          if [ ! -f mix.exs ]; then
-            echo "mix.exs fehlt (Restart v2, code-loser Stand) - uebersprungen."
-            exit 0
-          fi
-          mix test
+        run: mix test
