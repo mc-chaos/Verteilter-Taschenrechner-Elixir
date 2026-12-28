@@ -73,7 +73,8 @@ defmodule Backend.PersistenceTest do
                status: "completed",
                result: "5",
                error: nil,
-               inserted_at: DateTime.to_iso8601(completed.inserted_at)
+               inserted_at: DateTime.to_iso8601(completed.inserted_at),
+               user_id: "user-a"
              }
     end
 
