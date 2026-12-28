@@ -1,0 +1,28 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "Distributed Calculator"
+msgstr "Distributed Calculator"
+
+msgid "Language"
+msgstr "Language"
+
+msgid "Left operand"
+msgstr "Left operand"
+
+msgid "Operator"
+msgstr "Operator"
+
+msgid "Right operand"
+msgstr "Right operand"
+
+msgid "Calculate"
+msgstr "Calculate"
+
+msgid "Result"
+msgstr "Result"
+
+msgid "Error"
+msgstr "Error"

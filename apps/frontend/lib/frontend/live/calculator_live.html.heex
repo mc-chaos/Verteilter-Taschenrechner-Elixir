@@ -1,0 +1,25 @@
+<section id="calculator">
+  <form id="calculator-form" phx-submit="calculate">
+    <div>
+      <label for="left">{gettext("Left operand")}</label>
+      <input id="left" name="left" type="text" inputmode="numeric" autocomplete="off" value={@left} />
+    </div>
+    <div>
+      <label for="operator">{gettext("Operator")}</label>
+      <select id="operator" name="operator">
+        <option value="+" selected={@operator == "+"}>+</option>
+        <option value="-" selected={@operator == "-"}>-</option>
+        <option value="*" selected={@operator == "*"}>*</option>
+        <option value="/" selected={@operator == "/"}>/</option>
+      </select>
+    </div>
+    <div>
+      <label for="right">{gettext("Right operand")}</label>
+      <input id="right" name="right" type="text" inputmode="numeric" autocomplete="off" value={@right} />
+    </div>
+    <button type="submit">{gettext("Calculate")}</button>
+  </form>
+
+  <p id="result">{gettext("Result")}: {@result}</p>
+  <p :if={@error} id="error">{gettext("Error")}: {@error}</p>
+</section>

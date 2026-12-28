@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang={@locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content={Plug.CSRFProtection.get_csrf_token()} />
+    <meta name="trace-id" content={@trace_id} />
+    <title>{gettext("Distributed Calculator")}</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; color: #1f2933; }
+      header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+      .locale-switch { display: flex; gap: 0.5rem; }
+      .locale-switch a[aria-current="true"] { font-weight: bold; }
+      form { display: grid; gap: 0.75rem; max-width: 28rem; margin-top: 1.5rem; }
+      label { display: block; font-weight: 600; }
+      input, select, button { font-size: 1rem; padding: 0.4rem; }
+      button { cursor: pointer; }
+      #result { font-size: 1.25rem; font-weight: 600; color: #0b6b3a; }
+      #error { color: #b42318; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>{gettext("Distributed Calculator")}</h1>
+      <nav class="locale-switch" aria-label={gettext("Language")}>
+        <a href="?lang=en" lang="en" aria-current={if @locale == "en", do: "true", else: nil}>English</a>
+        <a href="?lang=de" lang="de" aria-current={if @locale == "de", do: "true", else: nil}>Deutsch</a>
+      </nav>
+    </header>
+    {@inner_content}
+    <script src="/vendor/phoenix/phoenix.min.js"></script>
+    <script src="/vendor/phoenix_live_view/phoenix_live_view.min.js"></script>
+    <script>
+      (function () {
+        var csrfMeta = document.querySelector("meta[name='csrf-token']");
+        var traceMeta = document.querySelector("meta[name='trace-id']");
+        var params = {};
+        var traceId = traceMeta ? traceMeta.getAttribute("content") : null;
+        var csrf = csrfMeta ? csrfMeta.getAttribute("content") : "";
+        if (csrf) params._csrf_token = csrf;
+        if (traceId) params.trace_id = traceId;
+        var originalFetch = window.fetch;
+        if (traceId && originalFetch) {
+          window.fetch = function (input, init) {
+            var options = init || {};
+            var headers = new Headers(options.headers || {});
+            headers.set("x-trace-id", traceId);
+            options.headers = headers;
+            return originalFetch.call(window, input, options);
+          };
+        }
+        if (window.LiveView && window.Phoenix && window.Phoenix.Socket) {
+          var liveSocket = new window.LiveView.LiveSocket("/live", window.Phoenix.Socket, {params: params});
+          liveSocket.connect();
+          window.liveSocket = liveSocket;
+        }
+      })();
+    </script>
+  </body>
+</html>
