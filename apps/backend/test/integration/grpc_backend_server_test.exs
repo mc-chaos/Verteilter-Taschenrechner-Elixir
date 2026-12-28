@@ -209,6 +209,31 @@ defmodule Backend.Grpc.BackendServerTest do
       assert TestSupport.row_count() == 0
       assert TestSupport.stream_entries() == []
     end
+
+    test "rejects operands and operator that would only match after positional reordering" do
+      id = Ecto.UUID.generate()
+
+      response =
+        BackendServer.calculate(
+          %CalculateRequest{
+            id: id,
+            left: "+",
+            right: "2",
+            operator: "3",
+            user_id: "user-a"
+          },
+          nil
+        )
+
+      assert response.id == id
+      assert response.status == "failed"
+      assert response.result == ""
+      assert response.error in ["operator must be one of +, -, *, /", "left must be an integer"]
+
+      assert Backend.Calculations.get(id) == {:error, :not_found}
+      assert TestSupport.row_count() == 0
+      assert TestSupport.stream_entries() == []
+    end
   end
 
   describe "GetResult/2" do
@@ -267,6 +292,20 @@ defmodule Backend.Grpc.BackendServerTest do
 
       assert [%V1.Calculation{user_id: "user-a"}] =
                BackendServer.history(%HistoryRequest{user_id: "user-a"}, nil).calculations
+    end
+
+    test "denies another user while the owner and an empty user id still get the row" do
+      id = Ecto.UUID.generate()
+      TestSupport.accepted_row!(id: id, user_id: "user-a")
+
+      assert BackendServer.get_result(%GetResultRequest{id: id, user_id: "user-b"}, nil) ==
+               %V1.Calculation{}
+
+      assert %V1.Calculation{id: ^id, user_id: "user-a"} =
+               BackendServer.get_result(%GetResultRequest{id: id, user_id: "user-a"}, nil)
+
+      assert %V1.Calculation{id: ^id, user_id: "user-a"} =
+               BackendServer.get_result(%GetResultRequest{id: id, user_id: ""}, nil)
     end
 
     test "returns an empty calculation for an unknown or malformed id" do

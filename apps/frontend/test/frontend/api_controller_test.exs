@@ -120,6 +120,33 @@ defmodule Frontend.ApiControllerTest do
       assert row_count() == 0
       assert stream_entries() == []
     end
+
+    test "rejects positional overloading where left is an operator and operator is not" do
+      conn = post_calculation(%{"left" => "+", "right" => "2", "operator" => "3"})
+
+      assert conn.status == 400
+      body = json_response(conn, 400)
+      assert body["error"] in ["operator must be one of +, -, *, /", "left must be an integer"]
+      assert row_count() == 0
+      assert stream_entries() == []
+    end
+
+    test "rejects non-string JSON operands and operator with 400 and stores nothing" do
+      cases = [
+        %{"left" => "2", "right" => "3", "operator" => %{}},
+        %{"left" => [], "right" => "3", "operator" => "+"}
+      ]
+
+      for params <- cases do
+        conn = post_calculation(params)
+        assert conn.status == 400
+        body = json_response(conn, 400)
+        assert is_binary(body["error"]) and body["error"] != ""
+      end
+
+      assert row_count() == 0
+      assert stream_entries() == []
+    end
   end
 
   describe "GET /api/results/:id" do
@@ -178,6 +205,22 @@ defmodule Frontend.ApiControllerTest do
 
       assert json_response(json_authenticated_conn() |> get("/api/results/not-a-uuid"), 404) ==
                %{"error" => "calculation not found"}
+    end
+
+    test "returns 404 for another user's calculation and 200 for its owner" do
+      id = accepted_row!(user_id: "alice").id
+
+      forbidden =
+        json_authenticated_conn(subject: "bob", roles: ["user"])
+        |> get("/api/results/#{id}")
+
+      assert json_response(forbidden, 404) == %{"error" => "calculation not found"}
+
+      owner =
+        json_authenticated_conn(subject: "alice", roles: ["user"])
+        |> get("/api/results/#{id}")
+
+      assert json_response(owner, 200)["id"] == id
     end
   end
 
@@ -254,6 +297,21 @@ defmodule Frontend.ApiControllerTest do
       assert Enum.sort(Enum.map(admin_entries, & &1["id"])) == Enum.sort([alice, bob])
       assert Enum.all?(admin_entries, &(not Map.has_key?(&1, "user_id")))
     end
+
+    test "handles map and list query parameters without a server error" do
+      for query <- ["id[a]=b", "id[]=a"] do
+        conn = json_authenticated_conn() |> get("/api/history?#{query}")
+
+        assert conn.status in [200, 400]
+
+        if conn.status == 400 do
+          body = json_response(conn, 400)
+          assert is_binary(body["error"]) and body["error"] != ""
+        else
+          assert is_list(json_response(conn, 200))
+        end
+      end
+    end
   end
 
   describe "backend failures" do
@@ -295,6 +353,63 @@ defmodule Frontend.ApiControllerTest do
 
       assert json_response(conn, 503) == %{"error" => "backend is busy, try again later"}
       assert row_count() == 0
+    end
+
+    test "sanitizes internal failure details while keeping validation messages exact" do
+      validation = post_calculation(%{"left" => "0", "right" => "3", "operator" => "+"})
+      assert json_response(validation, 400) == %{"error" => "left must not be zero"}
+
+      unreachable_port = closed_port()
+      port_text = Integer.to_string(unreachable_port)
+
+      conn =
+        with_env(
+          %{"CALC_ADD_HOST" => "127.0.0.1", "CALC_ADD_GRPC_PORT" => port_text},
+          fn -> post_calculation(%{"left" => "2", "right" => "3", "operator" => "+"}) end
+        )
+
+      assert conn.status == 503
+      body = json_response(conn, 503)
+      assert map_size(body) == 1
+      error = body["error"]
+      assert is_binary(error) and error != ""
+
+      normalized = String.downcase(error)
+
+      for token <- [
+            "calc_add",
+            "calc-add",
+            "127.0.0.1",
+            ":#{port_text}",
+            port_text,
+            "grpc",
+            "rpcerror",
+            "mint",
+            "exception",
+            "changeset",
+            "ecto",
+            "connection refused",
+            "econnrefused",
+            "stacktrace"
+          ] do
+        refute String.contains?(normalized, token),
+               "expected a generic error without #{inspect(token)}, got: #{inspect(error)}"
+      end
+    end
+  end
+
+  defp with_env(vars, fun) do
+    previous = Map.new(vars, fn {key, _value} -> {key, System.get_env(key)} end)
+
+    Enum.each(vars, fn {key, value} -> System.put_env(key, value) end)
+
+    try do
+      fun.()
+    after
+      Enum.each(previous, fn
+        {key, nil} -> System.delete_env(key)
+        {key, value} -> System.put_env(key, value)
+      end)
     end
   end
 
