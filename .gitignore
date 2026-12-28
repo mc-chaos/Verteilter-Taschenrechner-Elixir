@@ -91,6 +91,8 @@ config/local-secrets.conf
 # Elixir / Mix
 _build/
 deps/
+# Local Hex package cache created by Mix
+hex/
 cover/
 doc/
 .elixir_ls/
