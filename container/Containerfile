@@ -1,0 +1,79 @@
+# Generic multi-target Containerfile for the umbrella releases.
+#
+# Build one release per compose service by passing the umbrella app name:
+#   podman build -f container/Containerfile --build-arg APP=backend -t localhost/vt-elixir-backend:0.2.0 .
+# Same for frontend, calc_add, calc_sub, calc_mul and calc_div.
+#
+# Hardening: pinned OTP 27 / Elixir 1.20 base images, runtime as non-root
+# UID/GID 10001, read-only-rootfs compatible (only /tmp is writable), and the
+# release cookie baked in by `mix release` is removed so RELEASE_COOKIE must
+# be supplied (RELEASE_DISTRIBUTION=none starts no distribution).
+
+FROM docker.io/hexpm/elixir:1.20.5-erlang-27.3.4.21-debian-bookworm-20261123-slim AS build
+
+ARG APP=backend
+ENV MIX_ENV=prod LANG=C.UTF-8
+
+WORKDIR /build
+
+RUN mix local.hex --force && mix local.rebar --force
+
+COPY mix.exs mix.lock ./
+COPY config ./config
+COPY apps ./apps
+
+# Never reuse build artifacts from the Docker context (the repository does not
+# always ship a .containerignore); the image builds from a clean tree.
+RUN rm -rf /build/_build /build/deps /build/apps/*/_build /build/apps/*/deps
+
+RUN mix deps.get --only prod \
+    && mix deps.compile \
+    && mix compile
+
+# Releases are built from the child app (the umbrella root defines no release
+# list); copy the shared umbrella config next to it so config/runtime.exs is
+# applied at boot.
+RUN mkdir -p "apps/${APP}/config" \
+    && cp config/config.exs config/runtime.exs "apps/${APP}/config/"
+
+WORKDIR /build/apps/${APP}
+
+RUN mix release --overwrite \
+    && cp -a "_build/prod/rel/${APP}" /release \
+    && rm -f /release/releases/COOKIE /release/releases/*/cookie
+
+FROM docker.io/library/debian:bookworm-20261123-slim AS runtime
+
+ARG APP=backend
+
+# Package versions come from the pinned bookworm snapshot base; apt version
+# pinning would break snapshot reproducibility.
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        libncurses6 \
+        libssl3 \
+        libstdc++6 \
+        openssl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --gid 10001 app \
+    && useradd --uid 10001 --gid 10001 --home-dir /app --shell /usr/sbin/nologin app
+
+COPY --from=build --chown=10001:10001 /release /app
+
+# Symlink a per-app launcher to /app/bin/start so compose can override the
+# entrypoint for the one-shot migrate service without knowing the app name.
+RUN ln -s "/app/bin/${APP}" /app/bin/start
+
+ENV LANG=C.UTF-8 \
+    HOME=/tmp \
+    RELEASE_TMP=/tmp \
+    ERL_CRASH_DUMP=/tmp/erl_crash.dump
+
+USER 10001:10001
+WORKDIR /app
+
+ENTRYPOINT ["/app/bin/start"]
+CMD ["start"]
