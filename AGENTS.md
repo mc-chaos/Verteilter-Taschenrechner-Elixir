@@ -329,7 +329,7 @@ git worktree add worktrees/M0-task-1-bootstrap -b M0/task-1-bootstrap
   Commits über Branch und PR nach `origin/main`, danach lokal
   `git pull --ff-only origin main`), bevor neue Arbeit beginnt.
 - **Lokaler Schutz gegen direkte Commits auf `main`:** Der `pre-commit`-Hook
-  `090-prevent-main-commit` lehnt direkte Commits auf `main` ab;
+  `090-main-commit-guard` lehnt direkte Commits auf `main` ab;
   Merge-Commits aus `git merge` (`.git/MERGE_HEAD`) bleiben erlaubt. Der
   `pre-push`-Schutz bleibt unverändert.
 - Die Repository-Sichtbarkeit (öffentlich oder privat) wird beim
