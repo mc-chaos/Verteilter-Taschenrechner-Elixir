@@ -13,5 +13,25 @@ defmodule Backend.MixProject do
     ]
   end
 
-  defp deps, do: []
+  def application do
+    [
+      extra_applications: [:logger],
+      mod: {Backend.Application, []}
+    ]
+  end
+
+  defp deps do
+    [
+      {:calc_proto, in_umbrella: true},
+      {:calc_add, in_umbrella: true},
+      {:calc_sub, in_umbrella: true},
+      {:calc_mul, in_umbrella: true},
+      {:calc_div, in_umbrella: true},
+      {:grpc, "~> 1.1"},
+      {:grpc_server, "~> 1.1"},
+      {:ecto_sql, "~> 3.15"},
+      {:postgrex, "~> 0.23.1"},
+      {:redix, "~> 1.10"}
+    ]
+  end
 end
