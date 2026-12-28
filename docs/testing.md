@@ -115,16 +115,18 @@ Project-specific convention for the M13 rebuild:
 
 - **ExUnit location:** `apps/<app>/test/unit/` and
   `apps/<app>/test/integration/`; currently populated for `calc_proto`,
-  `calc_add`, `calc_sub`, `calc_mul`, `calc_div` and `backend`.
+  `calc_add`, `calc_sub`, `calc_mul`, `calc_div` and `backend`. The frontend
+  ExUnit suites live in `apps/frontend/test/frontend/`, with helpers and test
+  doubles in `apps/frontend/test/support/`.
 - **File name:** `<name>_test.exs`; property tests use
   `<name>_property_test.exs`.
 - **Hook tests:** Bats tests live in `tests/unit/` (`autohook.bats`,
   `pre-commit-main-guard.bats`).
-- **Frontend and E2E:** `apps/frontend` has no test directory yet
-  (TASK-85.4.2 pending). The Playwright/Robot end-to-end suites under `test/`
-  are being rebuilt in TASK-86.1.1; `scripts/acceptance.sh` currently expects
-  the Playwright suite at `test/e2e/package.json` and reports it as failing
-  while that directory is absent.
+- **End-to-end tests:** the Playwright suite lives in `test/e2e/` (browser and
+  API acceptance, `npm run acceptance`) and the Robot Framework suite in
+  `test/robot/` (OIDC login flows through Rauthy, `uv run robot`). Both trust
+  `certs/root_ca.crt` and run against the compose stack; prerequisites and
+  variables are documented in [`test/README.md`](../test/README.md).
 
 Property tests with StreamData (`ExUnitProperties`) live in the same app
 test tree as the unit tests.
@@ -141,15 +143,24 @@ The project documents the concretely chosen tools and commands:
   PostgreSQL 16 on `localhost:5432` and Redis 7 on `localhost:6379` with the
   credentials from `config/test.exs` and `.github/workflows/ci.yml`.
   `bats tests/unit` runs the hook tests if `bats` is installed.
-  `scripts/acceptance.sh` runs ExUnit and the Playwright level (Playwright
-  currently fails until `test/e2e/package.json` exists).
+  `cd test/e2e && npm ci && npm run acceptance` runs the Playwright suite
+  (16 tests) against the running compose stack. The Robot OIDC suite (4 tests)
+  needs the Browser library binaries once (`uv run rfbrowser init chromium`)
+  and runs with:
+  `uv run robot --variable CERT:$PWD/certs/root_ca.crt --variable BASE_URL:https://localhost:8120 test/robot`
+  (`test/README.md`). `scripts/acceptance.sh` runs ExUnit and the Playwright
+  level (`npm run acceptance` in `test/e2e`) and prints one `PASS`/`FAIL` line
+  per level; it reports the Playwright level as failing if `test/e2e` or its
+  `package.json` is missing.
 - **Command for hook or CI:** CI (`.github/workflows/ci.yml`) runs
   `mix deps.get`, `mix format --check-formatted`, `mix ecto.create -r
   Backend.Repo`, `mix ecto.migrate -r Backend.Repo` and `mix test` with
   PostgreSQL 16 and Redis 7 service containers. The local hooks do not run
   ExUnit.
-- **Current inventory:** 107 ExUnit tests (70 in `calc_proto` and the four
-  `calc_*` apps, including 8 doctests; 37 in `backend`) and two Bats tests.
+- **Current inventory:** 182 ExUnit tests (70 in `calc_proto` and the four
+  `calc_*` apps, including 8 doctests; 37 in `backend`; 75 in `frontend`),
+  two Bats tests, 16 Playwright tests under `test/e2e` and 4 Robot tests under
+  `test/robot`.
 
 The gate configuration must execute the same documented check.
 Tool and command names are project-specific; this concept prescribes

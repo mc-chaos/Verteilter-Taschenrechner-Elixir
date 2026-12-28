@@ -23,9 +23,9 @@ backend service; it never talks to PostgreSQL or Redis directly.
 Still planned: browser polling of `GET /api/results/:id` and the frontend
 reading the result stream with `XREAD`. Those are marked *planned* in this
 document. The bilingual UI is implemented: an EN/DE toggle via `?lang`,
-English by default (`Frontend.Locale`; frontend tests are still being rebuilt
-in TASK-85.4.2). M11 adds Rauthy authentication and per-user history
-(section 6).
+English by default (`Frontend.Locale`; covered by the frontend ExUnit tests in
+`apps/frontend/test/frontend/`). M11 adds Rauthy authentication and per-user
+history (section 6).
 ADR-0001 keeps the external contract REST/JSON at the browser boundary;
 [ADR-0011](adr/ADR-0011-grpc-replaces-erlang-distribution.md) replaced the
 Erlang distribution with gRPC for the service-to-service calls.
