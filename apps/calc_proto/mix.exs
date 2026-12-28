@@ -13,5 +13,11 @@ defmodule CalcProto.MixProject do
     ]
   end
 
-  defp deps, do: []
+  defp deps do
+    [
+      {:protobuf, "~> 0.17"},
+      {:grpc, "~> 1.1"},
+      {:mint, "~> 1.9"}
+    ]
+  end
 end

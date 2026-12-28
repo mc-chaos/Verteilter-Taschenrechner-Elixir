@@ -13,5 +13,17 @@ defmodule CalcDiv.MixProject do
     ]
   end
 
-  defp deps, do: []
+  def application do
+    [
+      extra_applications: [:logger],
+      mod: {CalcDiv.Application, []}
+    ]
+  end
+
+  defp deps do
+    [
+      {:calc_proto, in_umbrella: true},
+      {:grpc_server, "~> 1.1"}
+    ]
+  end
 end
