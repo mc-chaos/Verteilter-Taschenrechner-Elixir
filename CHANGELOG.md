@@ -8,6 +8,46 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 
 ## [Unreleased]
 
+### M13 – Restart v2
+
+#### Added
+
+- Rebuilt Elixir umbrella under `apps/` with seven apps: `calc_proto`
+  (shared `calculator.v1` gRPC contract and `CalcProto.Validation`),
+  `calc_add`, `calc_sub`, `calc_mul`, `calc_div`, `backend` and `frontend`;
+  all `mix.exs` files and `VERSION` carry version `0.2.0`.
+- Runtime and operations artifacts: `config/config.exs`,
+  `config/runtime.exs`, `config/test.exs`, `config/env-template`,
+  `config/otel-collector.yaml`, `config/webui/nginx.conf`,
+  `config/webui/entrypoint.sh`, `container/Containerfile`,
+  `container/Containerfile.webui` and `podman-compose.yml` with `db`
+  (`postgres:16.6-alpine`), `mq` (`redis:7.4.1-alpine`), `migrate`,
+  `calc_*`, `backend`, `frontend`, `rauthy-init`/`rauthy:0.38.4`, `step-ca`
+  (`smallstep/step-ca:0.28.1`), `webui` and `otel-collector`
+  (`0.114.0`).
+- Scripts `scripts/acceptance.sh`, `scripts/db-backup.sh`,
+  `scripts/db-restore.sh`, `scripts/rauthy-bootstrap.sh` and
+  `scripts/step-ca-init.sh`.
+- ExUnit suites and CI on the rebuilt tree: 107 tests in the tree (70 across
+  `calc_proto` and the four `calc_*` apps, including 8 doctests; 37 in
+  `backend`); `.github/workflows/ci.yml` runs PostgreSQL 16 and Redis 7
+  service containers, `mix deps.get`, `mix format --check-formatted`,
+  `mix ecto.create`, `mix ecto.migrate` and `mix test`.
+
+#### Changed
+
+- Documentation aligned with the rebuilt tree: README prerequisites, setup,
+  start, test and script reference; `docs/index.md`, `docs/architecture.md`,
+  `docs/testing.md`, `docs/observability.md`, `docs/quality.md`,
+  `docs/security.md`, `docs/lsp.md`, `docs/task-management.md`,
+  `docs/PROJECT.md`, `docs/SPECS.md` and `docs/abnahme.md` (historical note)
+  reflect the actual apps, config, scripts, test layout, ports and current
+  instrumentation.
+- Frontend tests (TASK-85.4.2) and the Playwright/Robot end-to-end suites
+  under `test/` (TASK-86.1.1) are still in progress and not yet in the tree;
+  `scripts/acceptance.sh` therefore reports the Playwright level as failing
+  until `test/e2e/package.json` exists.
+
 ### M2 – Concept and specifications
 
 #### Added

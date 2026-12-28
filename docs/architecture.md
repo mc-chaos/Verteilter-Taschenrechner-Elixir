@@ -4,26 +4,28 @@
 
 ## 1. Overview
 
-The Distributed Calculator is an Elixir umbrella application with six apps:
-`frontend`, `backend`, `calc_add`, `calc_sub`, `calc_mul` and `calc_div`
-(`apps/`, umbrella version `0.2.0`). In the M5 service layer the browser
-talks to `frontend`, which serves both a Phoenix LiveView page and an
-HTTP/JSON API. Both call the `backend` service over gRPC, using the shared
-contract in `calc_proto`: the `calculator.v1.Backend` service (`Calculate`,
-`Validate`, `GetResult`, `History`) on port 50051. The backend validates the
-input, writes a row with status `"pending"` to PostgreSQL, dispatches the job
-to the `calc_*` service for the operator over gRPC
-(`calculator.v1.Calculator`, ports 50052-50055), stores the result
-(`"completed"`) or the error (`"failed"`) on that row, and publishes a
-completed result to a Redis Stream. The frontend reads single results and the
-history from the backend's PostgreSQL store over the same gRPC backend
-service; it never talks to PostgreSQL or Redis directly.
+The Distributed Calculator is an Elixir umbrella application with seven apps:
+`calc_proto`, `calc_add`, `calc_sub`, `calc_mul`, `calc_div`, `backend` and
+`frontend` (`apps/`, umbrella version `0.2.0`). This tree is the M13 Restart
+v2 rebuild. The browser talks to `frontend`, which serves both a Phoenix
+LiveView page and an HTTP/JSON API; the nginx `webui` sidecar terminates TLS
+and is the only host-published service. Both the page and the API call the
+`backend` service over gRPC, using the shared contract in `calc_proto`: the
+`calculator.v1.Backend` service (`Calculate`, `Validate`, `GetResult`,
+`History`) on port 50051. The backend validates the input, writes a row with
+status `"pending"` to PostgreSQL, dispatches the job to the `calc_*` service
+for the operator over gRPC (`calculator.v1.Calculator`, ports 50052-50055),
+stores the result (`"completed"`) or the error (`"failed"`) on that row, and
+publishes a completed result to a Redis Stream. The frontend reads single
+results and the history from the backend's PostgreSQL store over the same gRPC
+backend service; it never talks to PostgreSQL or Redis directly.
 
 Still planned: browser polling of `GET /api/results/:id` and the frontend
 reading the result stream with `XREAD`. Those are marked *planned* in this
 document. The bilingual UI is implemented: an EN/DE toggle via `?lang`,
-English by default (`Frontend.Locale`, `localization_test.exs`). M11 adds
-Rauthy authentication and per-user history (section 6).
+English by default (`Frontend.Locale`; frontend tests are still being rebuilt
+in TASK-85.4.2). M11 adds Rauthy authentication and per-user history
+(section 6).
 ADR-0001 keeps the external contract REST/JSON at the browser boundary;
 [ADR-0011](adr/ADR-0011-grpc-replaces-erlang-distribution.md) replaced the
 Erlang distribution with gRPC for the service-to-service calls.
@@ -54,20 +56,23 @@ Distributed Calculator ──OTLP──▶ OTel collector
 
 ## 4. Containers and Components (C4 Level 2/3)
 
-| Container/Component | Responsibility | Technology | M5 status |
+| Container/Component | Responsibility | Technology | Status |
 |---------------------|----------------|------------|-----------|
 | frontend | Web UI, REST API, reads results and history from the backend's PostgreSQL store | Phoenix LiveView, Elixir | Web UI at `/` and the four API routes implemented; browser polling and `XREAD` planned |
 | backend | Accept jobs, validate, dispatch, backpressure, persist status and result | Elixir | Implemented |
-| calc_add | Add two integers, OTel span | Elixir (umbrella app) | Implemented; runs as its own compose service |
+| calc_proto | Shared gRPC contract and operand validation | Elixir (umbrella library app) | Implemented |
+| calc_add | Add two integers | Elixir (umbrella app) | Implemented; runs as its own compose service |
 | calc_sub | Subtract two integers | Elixir (umbrella app) | Implemented; runs as its own compose service |
 | calc_mul | Multiply two integers | Elixir (umbrella app) | Implemented; runs as its own compose service |
 | calc_div | Truncating integer division | Elixir (umbrella app) | Implemented; runs as its own compose service |
-| PostgreSQL | Durable store of calculations | PostgreSQL 16 | Implemented; `calculations` table with status and error |
-| Redis | Result stream between backend and consumers | Redis 7 Streams | Implemented for `XADD`; `XREAD` in the frontend planned |
-| otel-collector | Collect and export telemetry | OpenTelemetry Collector Contrib 0.114.0 | Implemented |
+| PostgreSQL | Durable store of calculations | PostgreSQL 16.6 | Implemented; `calculations` table with status, error and owner |
+| Redis | Result stream between backend and consumers | Redis 7.4 Streams | Implemented for `XADD`; `XREAD` in the frontend planned |
+| otel-collector | Collect and export telemetry | OpenTelemetry Collector Contrib 0.114.0 | Implemented; debug exporter |
 | migrate | Apply database migrations once at startup | Ecto migrations | Implemented as a one-shot compose service; backend and frontend wait for it |
 | rauthy | OIDC identity provider: login, roles, clients | Rauthy 0.38.4, PostgreSQL store | Implemented (M11); internal only, reached by the frontend |
-| rauthy-init | Create Rauthy's database role/database and render the first-boot bootstrap JSON | `postgres:16-alpine`, `scripts/rauthy-bootstrap.sh` | Implemented (M11) as a one-shot compose service |
+| rauthy-init | Create Rauthy's database role/database and render the first-boot bootstrap JSON | `postgres:16.6-alpine`, `scripts/rauthy-bootstrap.sh` | Implemented (M11) as a one-shot compose service |
+| webui | TLS terminator and reverse proxy for the frontend | nginx-unprivileged 1.27.5 with step-cli | Implemented; only host-published service |
+| step-ca | Internal certificate authority for the webui leaf | smallstep/step-ca 0.28.1 | Implemented; PKI created by `scripts/step-ca-init.sh` |
 
 The frontend and backend run as separate compose services. The four
 `calc_*` applications also run as their own compose services, and the backend
@@ -87,32 +92,41 @@ configuration, not code; see
 
 | App | Module | Responsibility |
 |-----|--------|----------------|
-| frontend | `Frontend.Application` | Starts `Frontend.PubSub` and `Frontend.Endpoint` |
-| frontend | `Frontend.Endpoint` | Phoenix endpoint: LiveView socket `/live`, static vendor assets, session |
-| frontend | `Frontend.Router` | Browser pipeline and `live "/"`; API pipeline with `POST /api/calculate`, `GET /api/results/:id`, `GET /api/history`, `GET /api/health` |
+| frontend | `Frontend.Application` | Starts `Frontend.PubSub` and `Frontend.Endpoint`, runs `Frontend.Telemetry.setup/0` |
+| frontend | `Frontend.Endpoint` | Phoenix endpoint: LiveView socket `/live`, vendor assets, signed session cookie options and origin check |
+| frontend | `Frontend.Session` | Plug that initializes `Plug.Session` with `Frontend.Endpoint.session_options/0` |
+| frontend | `Frontend.Router` | Browser pipeline (locale, trace, CSRF), public API pipeline and protected API/LiveView routes |
 | frontend | `Frontend.ApiController` | JSON API: 202/400/404/503 for calculations, results, history and health |
-| frontend | `Frontend.CalculatorLive` | Calculator form (two operands, one operator), result and error display |
+| frontend | `Frontend.CalculatorLive` | Calculator form (two operands, one operator), result and error display, synchronous gRPC call |
 | frontend | `Frontend.BackendClient` | gRPC stub of `calculator.v1.Backend` (`Calculate`, `Validate`, `GetResult`, `History`); OTel span `frontend.backend_call`, 4500 ms default timeout; correlation ID in `x-correlation-id` metadata, trace context in `traceparent` |
-| frontend | `Frontend.Layouts` | HTML layouts |
+| frontend | `Frontend.Layouts` | HTML layouts with locale switch, CSRF token and `<meta name="trace-id">` |
+| frontend | `Frontend.Locale` | Resolves `?lang=en` or `?lang=de`, session locale, default English; sets the Gettext locale |
+| frontend | `Frontend.Gettext` | Gettext backend and translations for English and German |
+| frontend | `Frontend.Trace` | Per-request `frontend.request` span, trace ID in session, W3C `traceparent` helper |
+| frontend | `Frontend.Telemetry` | Best-effort OTel exporter setup and Phoenix instrumentation |
+| frontend | `Frontend.UUID` | UUIDv4 helper |
+| frontend | `Frontend.ErrorView` | Error views for the endpoint |
 | frontend | `Frontend.AuthController` | `/auth/login`, `/auth/callback`, `/auth/logout`; OIDC code flow with state and PKCE (S256), stores `subject`, `roles` and the ID token in the session |
 | frontend | `Frontend.AuthGuard` | Server-side guards: 401/403 plugs and the LiveView `on_mount` redirect to `/auth/login` |
 | frontend | `Frontend.Oidc` | OIDC client configuration: issuer, client ID and secret, exact redirect URI, token exchange, ID-token verification, end-session URI |
-| backend | `Backend.Application` | Starts `Backend.TaskSupervisor`, `Backend.Server`, and outside tests `Backend.Repo` and the Redix connection |
+| backend | `Backend.Application` | Starts `Backend.TaskSupervisor`, `Backend.Server`, the gRPC server on `BACKEND_GRPC_PORT`, and outside tests `Backend.Repo` and `Backend.RedisConnection` |
 | backend | `Backend.Server` | GenServer: validation, bounded worker pool, dispatch, persist status, publish |
 | backend | `Backend.Validation` | Operand/operator validation, zero and division-by-zero rejection |
 | backend | `Backend.Calculator` | `dispatch/3` to the `calc_*` gRPC service for the operator (`CALC_*_HOST`/`CALC_*_GRPC_PORT`), local fallback |
 | backend | `Backend.Grpc.BackendServer` | gRPC server of `calculator.v1.Backend` on port 50051; delegates to `Backend.Server`, `Backend.Validation` and `Backend.Calculations` |
 | backend | `Backend.Calculations` | `accept/1`, `complete/2`, `fail/2`, `get/1` and `history/1` via `Backend.Repo` |
-| backend | `Backend.Calculation` | Ecto schema of the `calculations` table with `status` and `error` |
+| backend | `Backend.Calculation` | Ecto schema of the `calculations` table with `status`, `error` and `user_id` |
 | backend | `Backend.Repo` | Ecto repository (PostgreSQL) |
 | backend | `Backend.Redis` | `XADD calculations:results` via `Backend.RedisConnection` |
-| backend | `Backend.Job` | Struct of a validated job (correlation ID, operands, operator, traceparent) |
-| backend | `Backend.Telemetry` | OTel helpers: inject/extract the W3C trace context |
-| calc_add | `CalcAdd` | `add/2` with an OTel span `calc_add.add` |
+| backend | `Backend.RedisConnection` | Redix connection (`REDIS_HOST`/`REDIS_PORT`) |
+| backend | `Backend.Job` | Struct of a validated job (correlation ID, operands, operator, user ID, traceparent) |
+| backend | `Backend.Telemetry` | W3C trace context and correlation-ID metadata helpers |
+| calc_add | `CalcAdd` | `add/2` |
 | calc_sub | `CalcSub` | `subtract/2` |
 | calc_mul | `CalcMul` | `multiply/2` |
 | calc_div | `CalcDiv` | `divide/2` (truncates toward zero) |
 | calc_add | `CalcAdd.Grpc.CalculatorServer` | gRPC server of `calculator.v1.Calculator` on `CALC_ADD_GRPC_PORT` (50052); `calc_sub`, `calc_mul` and `calc_div` have the same server on 50053-50055 |
+| calc_proto | `CalcProto.Validation` | `parse_operand/2`, `parse_operands/2`: integer parsing, 100-digit limit and zero rejection |
 | calc_proto | `Calculator.V1.*` | Shared `calculator.proto` contract and the generated protobuf/gRPC modules |
 
 ## 5. Data Model
@@ -124,8 +138,8 @@ configuration, not code; see
 - **Columns:** `id` (`uuid`, primary key, the correlation ID), `left_operand`
   (`text`, not null), `right_operand` (`text`, not null), `operator` (`text`,
   not null), `result` (`text`, nullable), `status` (`text`, not null, default
-  `"pending"`), `error` (`text`, nullable), `inserted_at` (`timestamptz`, not
-  null).
+  `"pending"`), `error` (`text`, nullable), `user_id` (`text`, not null),
+  `inserted_at` (`timestamptz`, not null).
 - **Types:** operands and result are stored as text because they are
   arbitrary-precision integers of up to 100 digits.
 - **Uniqueness:** the correlation ID is the primary key, so a repeated ID
@@ -146,9 +160,11 @@ configuration, not code; see
   publish error) stays in the table as a `"failed"` row with its message.
 - **Owner (M11):** `user_id` (`text`, not null) holds the verified OIDC `sub`
   claim of the session that created the row; there is no `users` table, so it
-  has no foreign key. `calculations_user_id_inserted_at_id_index` serves the
-  per-user history query. Pre-M11 anonymous rows are counted, backed up and
-  deleted in the migration before the column becomes `NOT NULL`
+  has no foreign key. The column is added in
+  `20261219020000_add_history_index_and_status_constraint.exs` (`NOT NULL
+  DEFAULT ''`, then the default is dropped) together with
+  `calculations_user_id_inserted_at_id_index`, which serves the per-user
+  history query
   ([PDR-0004](pdr/PDR-0004-m11-data-policy-and-test-user.md),
   [ADR-0002](adr/ADR-0002-auth-at-m11-rauthy.md);
   [ADR-0003](adr/ADR-0003-postgresql-history-store.md) for PostgreSQL as the
@@ -164,8 +180,8 @@ configuration, not code; see
 
 ## 6. Interfaces
 
-| Interface | Type | Description | M5 status |
-|-----------|------|-------------|-----------|
+| Interface | Type | Description | Status |
+|-----------|------|-------------|--------|
 | Browser ↔ frontend (LiveView) | HTML/WebSocket | LiveView page `/`, socket `/live`; form submit `phx-submit="calculate"` | Implemented |
 | `POST /api/calculate` | HTTP/JSON | Submit an expression; 202 `{"id": uuid, "status": "accepted"}`, 400 on invalid input, 503 when the backend is busy or unreachable | Implemented |
 | `GET /api/results/:id` | HTTP/JSON | One row from PostgreSQL as JSON; 404 for an unknown ID, 503 when the backend is unreachable | Implemented |
@@ -184,7 +200,7 @@ The JSON responses for a result or history row carry `id`, `left`, `right`,
 with `"backend is busy"`, `"backend unreachable"` or `"could not"` to 503 and
 every other message to 400 (`Frontend.ApiController`).
 
-Request flow in M5:
+Request flow in the current build:
 
 ```text
 Browser ──LiveView form (phx-submit)──▶ Frontend.CalculatorLive
@@ -233,7 +249,7 @@ rejected. Rejections carry a message naming the field.
 
 ## 7. Deployment and Operations
 
-The M5 runtime topology is defined by `podman-compose.yml`:
+The runtime topology is defined by `podman-compose.yml`:
 
 | Service | Image | Networks | Notes |
 |---------|-------|----------|-------|
@@ -244,9 +260,9 @@ The M5 runtime topology is defined by `podman-compose.yml`:
 | `calc_sub` | `localhost/vt-elixir-calc-sub:0.2.0` (built) | `app_net` | Hostname `calc-sub`; gRPC server on `CALC_SUB_GRPC_PORT=50053` |
 | `calc_mul` | `localhost/vt-elixir-calc-mul:0.2.0` (built) | `app_net` | Hostname `calc-mul`; gRPC server on `CALC_MUL_GRPC_PORT=50054` |
 | `calc_div` | `localhost/vt-elixir-calc-div:0.2.0` (built) | `app_net` | Hostname `calc-div`; gRPC server on `CALC_DIV_GRPC_PORT=50055` |
-| `db` | `postgres:16-alpine` | `core_net` | Volume `pgdata` |
-| `mq` | `redis:7-alpine` | `core_net` | Persistence off (`--save "" --appendonly no`), no authentication (internal network only) |
-| `rauthy-init` | `postgres:16-alpine` (psql only) | `core_net` | One-shot: creates Rauthy's database role and database, renders the bootstrap JSON into a volume; `restart: "no"` |
+| `db` | `postgres:16.6-alpine` | `core_net` | Volume `pgdata` |
+| `mq` | `redis:7.4.1-alpine` | `core_net` | Persistence off (`--save "" --appendonly no`), no authentication (internal network only) |
+| `rauthy-init` | `postgres:16.6-alpine` (psql only) | `core_net` | One-shot: creates Rauthy's database role and database, renders the bootstrap JSON into a volume; `restart: "no"` |
 | `rauthy` | `ghcr.io/sebadob/rauthy:0.38.4` (digest pinned) | `core_net`, `app_net` | Identity provider; `HIQLITE=false` with PostgreSQL on `db`; `PUB_URL`/`RP_ORIGIN` follow `WEBUI_SCHEME` and `WEBUI_PORT`; not host-published |
 | `webui` | `localhost/vt-elixir-webui:0.2.0` (built) | `edge_net`, `app_net` | nginx TLS sidecar; only published port `127.0.0.1:${WEBUI_PORT:-8120}:8443`; terminates TLS and proxies to `frontend:4000`; leaf from step-ca, renewed in the background |
 | `step-ca` | `docker.io/smallstep/step-ca:0.28.1` | `app_net` | Internal certificate authority for the `webui` leaf; no host port; PKI created by `scripts/step-ca-init.sh` |
@@ -298,13 +314,17 @@ The M5 runtime topology is defined by `podman-compose.yml`:
   (git-ignored). See [observability.md](observability.md) section 11.
 - **Hardening:** pinned image tags, read-only root filesystem, `/tmp` as
   tmpfs, `cap_drop: [ALL]` where the image allows it, `no-new-privileges`.
-- **Observability:** see [observability.md](observability.md). OTel/OTLP is
-  used from the start; the exporter uses gRPC to `otel-collector:4317`
-  (`http://localhost:4317` locally). Service names are `frontend`, `backend`,
-  `calc_add`, `calc_sub`, `calc_mul` and `calc_div`. Logs carry the
-  correlation ID and the trace ID where a span exists. The collector bounds
-  its memory with `memory_limiter` (256 MiB limit, 64 MiB spike) and exposes
-  the `health_check` extension on port 13133, which is internal only
+- **Observability:** see [observability.md](observability.md). The frontend
+  instruments Phoenix and its gRPC calls with OpenTelemetry and exports
+  OTLP/gRPC to `otel-collector:4317` (`http://localhost:4317` locally);
+  `OTEL_SERVICE_NAME` is set per compose service (`frontend`, `backend`,
+  `calc_add`, `calc_sub`, `calc_mul`, `calc_div`, `migrate`). The backend and
+  `calc_*` apps forward `traceparent` metadata and the correlation ID and put
+  the correlation ID and trace ID into Logger metadata, but in this M13
+  rebuild they have no OTel exporter dependency and no metric instrumentation.
+  The collector bounds its memory with `memory_limiter` (256 MiB limit, 64 MiB
+  spike), batches, exports with the `debug` exporter and exposes the
+  `health_check` extension on port 13133, which is internal only
   (`config/otel-collector.yaml`).
 
 ## 8. Cross-Cutting Concerns
@@ -322,10 +342,14 @@ The M5 runtime topology is defined by `podman-compose.yml`:
   failure after acceptance (unreachable calc node, persist or publish error)
   is stored as a `"failed"` row with its message; a completed result is
   published to the stream, a failed one is not.
-- **Trace propagation:** `Frontend.BackendClient` starts a span, injects the
+- **Trace propagation:** `Frontend.Trace` starts a `frontend.request` span and
+  `Frontend.BackendClient` starts a `frontend.backend_call` span, injects the
   W3C trace context and passes it in the `traceparent` gRPC metadata;
-  `Backend.Telemetry` extracts it in the worker process and the `calc_*`
-  spans become children. The correlation ID is a UUIDv4 created in
+  `Backend.Telemetry` extracts `traceparent` and `x-correlation-id` in
+  `Backend.Grpc.BackendServer`, the backend worker attaches correlation ID and
+  trace ID to Logger metadata, and `Backend.Calculator` forwards the metadata
+  to the selected `calc_*` service. The `calc_*` apps have no OTel spans in
+  the current rebuild. The correlation ID is a UUIDv4 created in
   `Backend.Server` when a job is accepted; it is attached to Logger metadata,
   stored in the database row, carried in the `x-correlation-id` gRPC metadata
   and in the stream entry.

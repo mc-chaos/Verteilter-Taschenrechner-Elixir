@@ -52,14 +52,14 @@ The **M5 status** column records the implemented state of the service layer:
 - **partial** — part of the requirement exists; the rest is planned.
 - **planned** — not implemented yet.
 
-The automated tests are the ExUnit integration test
-`apps/frontend/test/frontend/calculator_live_test.exs` (LiveView form through
-the real `Backend.Server` and `CalcAdd`, PostgreSQL and the Redis stream), the
-ExUnit acceptance test
-`apps/frontend/test/frontend/api_controller_acceptance_test.exs` (HTTP/JSON
-API: 202, 400, 503, history, result 404 and failed status/error) and the
-Playwright test `test/e2e/tests/calculator.spec.js` (browser against the
-compose stack). Requirements without a dedicated test stay `implemented`.
+The status column records the implemented state of the service layer. The
+current M13 Restart v2 tree carries ExUnit tests in
+`apps/<app>/test/unit/` and `apps/<app>/test/integration/` for `calc_proto`,
+`calc_add`, `calc_sub`, `calc_mul`, `calc_div` and `backend`; the frontend
+test suite and the Playwright/Robot end-to-end suites under `test/` are still
+being rebuilt (TASK-85.4.2, TASK-86.1.1). Requirements without a dedicated
+test stay `implemented`. The current test inventory is in
+[testing.md](testing.md#6-tools-and-commands).
 
 | ID | Requirement | Priority | Acceptance criterion | M5 status |
 |----|-------------|----------|----------------------|-----------|
@@ -218,10 +218,12 @@ User stories use sequential IDs `US-001`, `US-002`, and so on.
 - [ ] A trace for one calculation spans browser request, backend, calc
       service, database and stream.
 
-M5 evidence: the API acceptance test covers submit, result, 400, 503 and
-history; the `2 + 3` path is also covered end to end (section 4). The trace
-spans frontend, backend and the `calc_*` app; FR-002 to FR-008, FR-013, FR-014
-and FR-017 still lack dedicated tests.
+M5 evidence: the pre-restart evidence is historical; the current M13 tree has
+ExUnit coverage in `apps/*/test/` as listed in section 4 and
+[testing.md](testing.md). The rebuilt frontend has OTel spans on requests and
+gRPC calls, while the backend and `calc_*` apps forward trace context and log
+metadata without spans; FR-002 to FR-008, FR-013, FR-014 and FR-017 still lack
+dedicated tests.
 
 ## 10. Open Questions
 

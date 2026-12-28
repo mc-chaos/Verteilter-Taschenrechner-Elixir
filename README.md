@@ -25,9 +25,10 @@ distributed-system patterns. The behavior is specified in
   Bash ≥ 4.4 (because of `mapfile -d`); the other hooks run from Bash 4.0.
 - Node.js (only for the visual companion of the `brainstorming` skill)
 - Python ≥ 3.9 (only for the `omoslim-free-model-config` skill)
-- Elixir 1.20.5 with OTP 27
-- PostgreSQL 16 and Redis (locally or as containers)
-- rootless Podman with `podman-compose`
+- Elixir 1.20.5 with OTP 27 (the root `mix.exs` requires Elixir `~> 1.20`)
+- PostgreSQL 16 and Redis 7 for the ExUnit suite (locally on `localhost:5432`
+  and `localhost:6379`, or provided by the compose stack / CI services)
+- rootless Podman with `podman-compose` (stack and helper scripts)
 
 ## Setup
 
@@ -40,9 +41,11 @@ cd Verteilter-Taschenrechner-Elixir
 bash .githooks/autohook.sh install
 ```
 
-Local configuration is kept in `config/local-secrets.conf`, which is ignored by
-Git; `config/env-template` documents the variables. Copy the template and fill
-in your local values only in the copy. Never commit secrets.
+The repository ships placeholders only in `config/env-template`. Copy it to
+your untracked local environment file and fill in real values there:
+`.env` at the project root is read by `podman-compose`;
+`config/local-secrets.conf` is ignored by Git and used for a Mix run. Never
+commit secrets.
 
 Mix commands use the project-local Mix installation:
 
@@ -64,41 +67,61 @@ See [docs/lsp.md](docs/lsp.md) and [docs/tools.md](docs/tools.md) for details.
 The stack runs with rootless Podman and `podman-compose` under the compose
 project `verteilter-taschenrechner-elixir`.
 
-1. Configure the environment. Copy `config/env-template` to an untracked file
-   and fill in local values: `.env` at the project root is read by
-   `podman-compose`; `config/local-secrets.conf` is used for a Mix run. Never
-   commit real values.
+1. Initialize the internal certificate authority once and export its root
+   certificate:
 
-2. Start the stack:
+   ```bash
+   bash scripts/step-ca-init.sh
+   ```
+
+   This creates the git-ignored PKI under `secrets/step-ca/` and copies the
+   public root to `certs/root_ca.crt`. It is safe to re-run. Trust
+   `certs/root_ca.crt` in the browser and with `curl --cacert`; never disable
+   certificate verification.
+
+2. Configure the environment. Copy `config/env-template` to `.env` at the
+   project root for `podman-compose` (and optionally to
+   `config/local-secrets.conf` for a Mix run). Fill in real local values only
+   in the copy; never commit secrets. For a real session cookie,
+   `SECRET_KEY_BASE` must be at least 64 bytes.
+
+3. Start the stack:
 
    ```bash
    podman-compose up -d
    ```
 
-   This starts PostgreSQL (`db`), Redis (`mq`) and the OpenTelemetry collector
-   (`otel-collector`). Validate the file without starting anything with
-   `podman-compose config`. The application services (`frontend`, `backend`,
-   `calc_add`, `calc_sub`, `calc_mul`, `calc_div`) run as releases in the stack
-   (`podman-compose.yml`; their roles are described in
-   [docs/architecture.md](docs/architecture.md)). The web UI is the only
-   host-published port and listens on loopback only: `127.0.0.1:8120` by
-   default, taken from `WEBUI_PORT` in the environment file. It is served over
-   TLS by the nginx sidecar, so open it as `https://localhost:8120` and trust
-   the project root CA `certs/root_ca.crt` in the browser (generate the PKI
-   once with `scripts/step-ca-init.sh`). `WEBUI_SCHEME` selects the public
-   scheme used for the OIDC origin. The Elixir project owns the port block
-   8120-8129 with the WebUI on 8120 (directive 2026-12-21); 8090 is no longer
-   used.
+   This starts `db` (`postgres:16.6-alpine`), `mq` (`redis:7.4.1-alpine`),
+   `otel-collector`, `step-ca`, `rauthy-init`/`rauthy`, `webui`, the
+   `migrate` one-shot service and the application releases `frontend`,
+   `backend`, `calc_add`, `calc_sub`, `calc_mul` and `calc_div`
+   (`podman-compose.yml`; roles in [docs/architecture.md](docs/architecture.md)).
+   Validate the file without starting anything with `podman-compose config`.
 
-3. Apply the database migration:
+   The one-shot `migrate` service applies all Ecto migrations before
+   `backend` and `frontend` start; no manual migration is needed for the
+   compose stack. Because podman-compose 1.6.0 maps the completion condition
+   to `podman wait`, which exits 0 even for a failed container, check the
+   migration log after startup:
 
    ```bash
+   podman logs verteilter-taschenrechner-elixir_migrate_1
+   ```
+
+   For a Mix run outside compose, create and migrate the database explicitly:
+
+   ```bash
+   MIX_HOME=$PWD/.tools/mix mix ecto.create -r Backend.Repo
    MIX_HOME=$PWD/.tools/mix mix ecto.migrate -r Backend.Repo
    ```
 
-   This creates the `calculations` table from
-   `apps/backend/priv/repo/migrations/`; the connection values come from the
-   `DATABASE_*` environment variables.
+   The web UI is the only host-published port and listens on loopback only:
+   `127.0.0.1:8120` by default, taken from `WEBUI_PORT` in the environment
+   file. It is served over TLS by the nginx `webui` sidecar, so open it as
+   `https://localhost:8120` (or `https://localhost:${WEBUI_PORT}`). Phoenix
+   itself listens on plain HTTP port 4000 on the internal `app_net`. The
+   Elixir project owns the port block 8120-8129 with the WebUI on 8120
+   (directive 2026-12-21); 8090 is no longer used.
 
 The web UI is a Phoenix LiveView page at `/`: two operands, one operator and
 the result or error. A submit travels from the frontend over gRPC to the
@@ -112,44 +135,73 @@ Tests run with:
 MIX_HOME=$PWD/.tools/mix mix test
 ```
 
-The test stack is ExUnit with StreamData for property tests and Playwright for
-end-to-end tests (see [docs/testing.md](docs/testing.md)).
+The backend integration tests expect PostgreSQL on `localhost:5432` (database
+`calculator_dev`, user `calculator`, password `replace-me`) and Redis on
+`localhost:6379`, matching `config/test.exs` and `.github/workflows/ci.yml`.
+The current test suite has 107 ExUnit tests: 70 in `calc_proto` and the four
+`calc_*` apps (including 8 doctests) and 37 in `backend`. The frontend test
+suite and the Playwright/Robot end-to-end suites under `test/` are still
+being rebuilt in M13 (TASK-85.4.2 and TASK-86.1.1, not yet in the tree).
+`scripts/acceptance.sh` runs ExUnit plus Playwright (`test/e2e/package.json`)
+and reports the Playwright level as failing until that suite exists. See
+[docs/testing.md](docs/testing.md).
 
 ## Observability
 
-- Telemetry is exported with OTLP/gRPC. `OTEL_EXPORTER_OTLP_ENDPOINT` sets the
-  collector endpoint (default `http://localhost:4317`; inside the compose
-  network, use the collector service name). `OTEL_SERVICE_NAME` overrides the
-  service name, which otherwise defaults to the release name.
-- The `otel-collector` service receives OTLP on gRPC port 4317 and HTTP port
-  4318 and prints telemetry with the debug exporter; a real backend is added
-  later. Its configuration is `config/otel-collector.yaml`.
-- Trace context propagates from the frontend to the backend (W3C
-  `traceparent` in the gRPC metadata) and into the `calc_*` spans.
-- Log lines carry the calculation's correlation ID (the UUIDv4 job ID) and the
-  trace ID as Logger metadata.
+- The frontend instruments Phoenix and its gRPC calls with OpenTelemetry
+  (`opentelemetry_phoenix`; spans `frontend.request` and
+  `frontend.backend_call`) and exports OTLP/gRPC. `config/runtime.exs` reads
+  `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4317`; compose uses
+  `http://otel-collector:4317`) and sets the per-app `OTEL_SERVICE_NAME`.
+- The `otel-collector` service (`config/otel-collector.yaml`) receives OTLP on
+  gRPC port 4317 and HTTP port 4318, applies `memory_limiter` (256 MiB limit,
+  64 MiB spike) and `batch`, and prints telemetry with the debug exporter; a
+  real backend is added later. The collector has no published host port; its
+  `health_check` extension on port 13133 is internal only.
+- The backend and `calc_*` services forward the W3C `traceparent` metadata and
+  the correlation ID. The backend worker logs carry the calculation's
+  correlation ID (the UUIDv4 job ID) and trace ID as Logger metadata (format in
+  `config/config.exs`). The current rebuild has no OTel exporter or metric
+  instrumentation in the backend or `calc_*` apps yet.
+- Trace context travels from the frontend to the backend in gRPC metadata
+  (`x-correlation-id`, `traceparent`); the backend passes it to the selected
+  `calc_*` service.
 
 Details: [docs/observability.md](docs/observability.md) and
 [docs/architecture.md](docs/architecture.md).
 
 ## Authentication
 
-M11 adds Rauthy as the OIDC identity provider: the `rauthy` service plus the
-one-shot `rauthy-init` that runs before it. `podman-compose up -d` starts both;
-Rauthy is internal-only and only the web UI is published.
+Rauthy (`ghcr.io/sebadob/rauthy:0.38.4`) is the OIDC identity provider, with
+the one-shot `rauthy-init` that runs before it. `podman-compose up -d` starts
+both; Rauthy is internal-only and only the `webui` TLS sidecar is published.
 
 - Configure the `RAUTHY_*` values from `config/env-template` in your untracked
   environment file. The template contains placeholders only; never commit real
   values.
-- `rauthy-init` creates Rauthy's database and renders the first-boot bootstrap:
-  the `admin` and `user` roles, the frontend client and the test user (e-mail
-  from `RAUTHY_TEST_USER_EMAIL`, password from `RAUTHY_TEST_USER_PASSWORD`).
-  The bootstrap admin comes from `RAUTHY_ADMIN_EMAIL` and
-  `RAUTHY_ADMIN_PASSWORD` on the first start of an empty database.
+- `rauthy-init` creates Rauthy's database and renders the first-boot bootstrap
+  (`scripts/rauthy-bootstrap.sh`): the `admin` and `user` roles, the frontend
+  client and the test user (e-mail from `RAUTHY_TEST_USER_EMAIL`, password from
+  `RAUTHY_TEST_USER_PASSWORD`). The bootstrap admin comes from
+  `RAUTHY_ADMIN_EMAIL` and `RAUTHY_ADMIN_PASSWORD` on the first start of an
+  empty database.
 - The browser logs in at `/auth/login` and returns to `/`; roles are read from
   the `roles` claim and the API accepts the session cookie only.
+- The OIDC issuer and redirect URI derive from `WEBUI_SCHEME`, `PHX_HOST` and
+  `WEBUI_PORT` (`<scheme>://<host>:<port>/auth/v1` and `/auth/callback`).
 
-Details: [docs/security.md](docs/security.md) section 7,
+### TLS sidecar and internal CA
+
+The `webui` service (nginx, `config/webui/nginx.conf`) terminates TLS on port
+8443 and is the only host-published service:
+`127.0.0.1:${WEBUI_PORT:-8120}:8443`. It proxies to `frontend:4000` on the
+internal `app_net` and renews its leaf certificate in the background
+(`config/webui/entrypoint.sh`). Leaves come from the internal `step-ca`
+(`docker.io/smallstep/step-ca:0.28.1`), initialized by
+`scripts/step-ca-init.sh` (24 h leaf profile, 1 h minimum). `certs/root_ca.crt`
+is the development trust anchor and is not shipped to production.
+
+Details: [docs/security.md](docs/security.md) sections 7–9,
 [ADR-0010](docs/adr/ADR-0010-rauthy-integration-for-m11.md) and
 [PDR-0004](docs/pdr/PDR-0004-m11-data-policy-and-test-user.md).
 
@@ -157,16 +209,43 @@ Details: [docs/security.md](docs/security.md) section 7,
 
 | Path | Content |
 | ------ | -------- |
+| `apps/` | Elixir umbrella apps: `calc_proto`, `calc_add`, `calc_sub`, `calc_mul`, `calc_div`, `backend`, `frontend` |
+| `config/` | `config.exs`, `runtime.exs`, `test.exs`, `env-template`, collector and `webui` configuration |
+| `container/` | Multi-target `Containerfile` for the releases and `Containerfile.webui` for the TLS sidecar |
+| `scripts/` | Helper scripts (see [Scripts](#scripts)) |
+| `tests/` | Bats tests for the Git hooks (`tests/unit/`) |
 | `docs/` | Documentation (entry point: `docs/index.md`) |
 | `backlog/` | Task management with backlog.md |
 | `.githooks/` | Git hooks and the autohook dispatcher |
 | `.agents/` | Portable agent skills |
-| `config/` | Environment template and local secrets configuration |
+| `podman-compose.yml` | Local compose stack |
 | `worktrees/` | Git worktrees for feature branches (ignored by Git) |
 | `AGENTS.md` | Rules for agents and contributors |
 
-Source code is organized under `src/**` where possible, following Elixir
-conventions (`lib/`, `test/`, snake_case files with PascalCase modules).
+Elixir source follows the umbrella conventions: `apps/<app>/lib/` and
+`apps/<app>/test/{unit,integration}/`, snake_case files with PascalCase
+modules. Compose images are built from `container/Containerfile` with the
+`APP` build argument; `mix.exs` and every app `mix.exs` carry version `0.2.0`.
+
+## Scripts
+
+| Script | Purpose |
+| --- | --- |
+| `scripts/acceptance.sh` | Runs ExUnit and the Playwright suite (`test/e2e`), one `PASS`/`FAIL` line per level |
+| `scripts/backlog.sh` | Runs the `backlog` CLI in the git root (main checkout), also from a worktree |
+| `scripts/backlog-hygiene.sh` | Reports stale tasks, open PRs without matching task status and milestone anomalies |
+| `scripts/check-action-pins.sh` | Rejects unpinned `uses:` references in `.github/workflows/` |
+| `scripts/check-docs.sh` | Checks index links, relative links and anchors in `docs/` and `README.md` (`--strict` exits 1 on findings) |
+| `scripts/clean-tmp.sh` | Dry-run by default; `--apply` deletes old scratch entries in the configured temp directories |
+| `scripts/db-backup.sh` | `pg_dump --format=custom` of the compose database into `.tmp/db-backups/` |
+| `scripts/db-restore.sh` | Destructive `pg_restore --clean --if-exists` of a dump; needs `--yes` without a TTY |
+| `scripts/doctor.sh` | Start check: hooks, tools, version source, plus advisory doc/skill/backlog checks |
+| `scripts/normalize-markdown.sh` | Normalizes Markdown indentation to `.editorconfig` |
+| `scripts/rauthy-bootstrap.sh` | One-shot Rauthy DB role/database creation and bootstrap JSON rendering (runs in `rauthy-init`) |
+| `scripts/release.sh` | Release preview (`--dry-run`) and version-source update (`--apply`); never commits, tags or pushes |
+| `scripts/skills-review-check.sh` | Compares `skills-lock.json` with `docs/skills-review.md` |
+| `scripts/step-ca-init.sh` | Initializes the internal step-ca PKI in `secrets/step-ca/` and exports `certs/root_ca.crt` |
+| `scripts/worktree.sh` | Idempotent `create`/`list`/`remove` wrapper for task worktrees |
 
 ## Roadmap
 
@@ -184,9 +263,12 @@ conventions (`lib/`, `test/`, snake_case files with PascalCase modules).
 | M9 | GitHub CI |
 | M10 | Human acceptance |
 | M11 | Authentication (Rauthy IdP) |
+| M12 | Directive 2026-12-21 |
+| M13 | Restart v2 (active) |
 
 Milestone details are tracked in `backlog/` (see
-[docs/task-management.md](docs/task-management.md)).
+[docs/task-management.md](docs/task-management.md)) and in
+[docs/PROJECT.md](docs/PROJECT.md).
 
 ## Documentation
 
@@ -328,11 +410,11 @@ lifecycle hooks run `uv sync --frozen` only if a lockfile and `uv` are present.
 ## Configuration and secrets
 
 The template for local configuration is `config/env-template`. Copy it to
-`config/local-secrets.conf` and enter local values only in the copy.
-`config/local-secrets.conf` is excluded in `.gitignore` and is never committed.
-Secrets (passwords, tokens, API keys) belong exclusively there, never in
-Markdown files or in Git. The template contains only placeholders and
-comments.
+`.env` (read by `podman-compose`) or `config/local-secrets.conf` (used for a
+Mix run) and enter local values only in the copy. Both files are excluded in
+`.gitignore` and are never committed. Secrets (passwords, tokens, API keys)
+belong exclusively there, never in Markdown files or in Git. The template
+contains only placeholders and comments.
 
 ## Test automation (ATDD)
 

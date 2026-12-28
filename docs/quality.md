@@ -47,6 +47,7 @@ Version keine Dateiliste annehmen kann.
 | `pre-commit/040-typos` | Gestagte Textdateien vieler Erweiterungen | Nur Hinweis, kein Blocker |
 | `pre-commit/050-markdown-links` | Gestagte `*.md`-Dateien außer Pfaden unter `.agents/` | Lokal `lychee` (offline, mit Ankerprüfung), dann Podman-Image, andernfalls klare Meldung „übersprungen“; `.agents/` bleibt als vendorte Fremd-Skills außen vor |
 | `pre-commit/060-role-write-scope` | Gestagte Pfade gegen die Schreibhoheit der Rolle | Blockiert Pfade außerhalb der Erlaubnisliste; `role_denied_paths` schlägt die Erlaubnisliste (`smith` schreibt keine Testpfade); ohne `Role:`-Trailer blockiert der Hook, sobald `backlog/` existiert; Details in Abschnitt 7 |
+| `pre-commit/070-project-start` | Projektstart-Voraussetzungen und Marker | Prüft die Projektstart-Punkte und Marker; inaktiv, solange `backlog/` fehlt; Details in [project-start.md](project-start.md#1-startschuss) |
 | `pre-commit/080-backlog-worktree` | Backlog nur im Haupt-Checkout ändern | Blockiert, wenn in einem verknüpften Worktree Pfade unter `backlog/` gestaged sind; im Haupt-Checkout keine Wirkung |
 | `pre-commit/090-main-commit-guard` | Direkte Commits auf `main` | Blockiert Commits auf `main` mit dem Präfix `[main-commit-guard]`; Merge-Commits aus `git merge` bleiben erlaubt, `MERGE_HEAD` wird worktree-sicher über `git rev-parse --git-path MERGE_HEAD` bestimmt; `pre-push/010` bleibt unverändert |
 
