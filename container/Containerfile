@@ -4,12 +4,13 @@
 #   podman build -f container/Containerfile --build-arg APP=backend -t localhost/vt-elixir-backend:0.2.0 .
 # Same for frontend, calc_add, calc_sub, calc_mul and calc_div.
 #
-# Hardening: pinned OTP 27 / Elixir 1.20 base images, runtime as non-root
-# UID/GID 10001, read-only-rootfs compatible (only /tmp is writable), and the
-# release cookie baked in by `mix release` is removed so RELEASE_COOKIE must
-# be supplied (RELEASE_DISTRIBUTION=none starts no distribution).
+# Hardening: pinned OTP 27 / Elixir 1.20 base images by tag plus digest,
+# runtime as non-root UID/GID 10001, read-only-rootfs compatible (only /tmp is
+# writable), and the release cookie baked in by `mix release` is removed so
+# RELEASE_COOKIE must be supplied (RELEASE_DISTRIBUTION=none starts no
+# distribution).
 
-FROM docker.io/hexpm/elixir:1.20.5-erlang-27.3.4.21-debian-bookworm-20261123-slim AS build
+FROM docker.io/hexpm/elixir:1.20.5-erlang-27.3.4.21-debian-bookworm-20261123-slim@sha256:81821a9fbd1d9970422c470260f2dc71b2d830ecd4bffad1174be2bb61cdd92c AS build
 
 ARG APP=backend
 ENV MIX_ENV=prod LANG=C.UTF-8
@@ -22,8 +23,8 @@ COPY mix.exs mix.lock ./
 COPY config ./config
 COPY apps ./apps
 
-# Never reuse build artifacts from the Docker context (the repository does not
-# always ship a .containerignore); the image builds from a clean tree.
+# The root .containerignore keeps local secrets/PKI/worktrees out of the build
+# context; also remove any build artifacts in case a context slips through.
 RUN rm -rf /build/_build /build/deps /build/apps/*/_build /build/apps/*/deps
 
 RUN mix deps.get --only prod \
@@ -42,7 +43,7 @@ RUN mix release --overwrite \
     && cp -a "/build/_build/prod/rel/${APP}" /release \
     && rm -f /release/releases/COOKIE /release/releases/*/cookie
 
-FROM docker.io/library/debian:bookworm-20261123-slim AS runtime
+FROM docker.io/library/debian:bookworm-20261123-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
 
 ARG APP=backend
 

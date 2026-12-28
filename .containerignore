@@ -1,0 +1,43 @@
+# Keep local secrets, PKI material, environment files, worktrees and tooling
+# out of the container build context. Only source, config and Containerfiles
+# are needed by container/Containerfile and container/Containerfile.webui.
+.git
+.gitignore
+.githooks
+.github
+.en*
+config/local-secrets.conf
+secrets/
+certs/
+worktrees/
+backlog/
+.tmp/
+tmp/
+.tools/
+.venv/
+node_modules/
+**/node_modules/
+_build/
+deps/
+hex/
+cover/
+doc/
+reports/
+review/
+tests/
+test/
+docs/
+examples/
+.agents/
+.opencode/
+.claude/
+.cursorrules
+.bus
+.superpowers/
+.security/
+pyproject.toml
+uv.lock
+skills-lock.json
+README.md
+CHANGELOG.md
+SECURITY.md

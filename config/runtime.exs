@@ -12,6 +12,24 @@ get_env = fn name, default ->
   end
 end
 
+# Reject the repository placeholder and values that are too short for their
+# purpose instead of silently signing with a repo-known value.
+validate_secret = fn name, value, min_bytes ->
+  if is_binary(value) do
+    if value == "replace-me" do
+      raise "environment variable #{name} still holds the placeholder from " <>
+              "config/env-template; set a real random value"
+    end
+
+    if byte_size(value) < min_bytes do
+      raise "environment variable #{name} must be at least #{min_bytes} bytes, " <>
+              "got #{byte_size(value)}"
+    end
+  end
+
+  value
+end
+
 parse_int = fn name, default ->
   case System.get_env(name) do
     nil ->
@@ -84,18 +102,41 @@ config :calc_div, :grpc, bind: "0.0.0.0", port: calc_div_port
 
 # --- Frontend (Phoenix endpoint, OIDC) -------------------------------------
 
+# No placeholder fallback: podman-compose requires both values, and a direct
+# Mix/release start without them leaves them absent so the endpoint fails
+# closed. In test env only, deterministic non-placeholder fixtures keep
+# `mix test` self-contained without weakening prod/dev validation.
+test_secret_key_base =
+  "test-only-fixed-secret-key-base-not-for-production-use-0123456789abcdef"
+
+test_signing_salt = "test-only-signing-salt"
+
+secret_key_base =
+  if config_env() == :test and get_env.("SECRET_KEY_BASE", nil) == nil do
+    validate_secret.("SECRET_KEY_BASE", test_secret_key_base, 64)
+  else
+    validate_secret.("SECRET_KEY_BASE", get_env.("SECRET_KEY_BASE", nil), 64)
+  end
+
+signing_salt =
+  if config_env() == :test and get_env.("LIVE_VIEW_SIGNING_SALT", nil) == nil do
+    validate_secret.("LIVE_VIEW_SIGNING_SALT", test_signing_salt, 8)
+  else
+    validate_secret.("LIVE_VIEW_SIGNING_SALT", get_env.("LIVE_VIEW_SIGNING_SALT", nil), 8)
+  end
+
 config :frontend, Frontend.Endpoint,
   server: config_env() != :test,
   http: [ip: {0, 0, 0, 0}, port: parse_int.("PORT", 4000)],
   url: [host: phx_host, port: webui_port, scheme: webui_scheme],
-  secret_key_base: get_env.("SECRET_KEY_BASE", "replace-me"),
-  live_view: [signing_salt: get_env.("LIVE_VIEW_SIGNING_SALT", "replace-me")]
+  secret_key_base: secret_key_base,
+  live_view: [signing_salt: signing_salt]
 
 # The issuer, client and redirect URI follow WEBUI_SCHEME, PHX_HOST and
 # WEBUI_PORT by default; the redirect URI is exact and includes the port.
 issuer = get_env.("OIDC_ISSUER", "#{public_origin}/auth/v1")
 client_id = get_env.("OIDC_CLIENT_ID", get_env.("RAUTHY_CLIENT_ID", "verteilter-taschenrechner"))
-client_secret = get_env.("OIDC_CLIENT_SECRET", get_env.("RAUTHY_CLIENT_SECRET", "replace-me"))
+client_secret_value = get_env.("OIDC_CLIENT_SECRET", get_env.("RAUTHY_CLIENT_SECRET", nil))
 
 redirect_uri =
   get_env.(
@@ -113,7 +154,7 @@ internal_issuer =
 config :frontend, Frontend.Oidc,
   issuer: issuer,
   client_id: client_id,
-  client_secret: client_secret, # placeholder / environment value
+  client_secret: client_secret_value, # placeholder / environment value
   redirect_uri: redirect_uri,
   authorization_endpoint: "#{issuer_base}/oidc/authorize",
   token_endpoint: "#{internal_issuer}/oidc/token",

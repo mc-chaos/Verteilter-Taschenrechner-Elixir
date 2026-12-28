@@ -6,15 +6,17 @@
 # Initializes the internal step-ca PKI for compose (secrets/step-ca, git-
 # ignored) and exports the dev trust anchor certs/root_ca.crt (also ignored).
 # Uses the standalone deployment type and a JWK provisioner named "admin".
-# The generated password is stored in secrets/step-ca/secrets/password, where
-# the step-ca container expects it and the unprivileged webui sidecar can read
-# it to request and renew its 24 h leaf certificate.
+# The generated password is stored 0600 in secrets/step-ca/secrets/password;
+# only that file and certs/root_ca.crt are mounted individually read-only into
+# the unprivileged webui sidecar (which maps its UID 101 via keep-id).
 #
-# Safe to re-run: an existing PKI is never removed; its root is re-exported.
+# Safe to re-run: an existing PKI is never removed; its permissions are
+# repaired and its root is re-exported.
 set -euo pipefail
+umask 077
 
 readonly PROG="${0##*/}"
-readonly STEP_CLI_IMAGE="docker.io/smallstep/step-cli:0.31.0"
+readonly STEP_CLI_IMAGE="docker.io/smallstep/step-cli:0.31.0@sha256:107e8497646c0e7c06cc5b6fd6fa13b5d2001909df6d7da3706b8541ed42bddf"
 readonly CA_NAME="Verteilter Taschenrechner Dev CA"
 readonly PROVISIONER="admin"
 
@@ -57,7 +59,7 @@ root_cert="$pki_dir/certs/root_ca.crt"
 
 export_root() {
   [ -s "$root_cert" ] || die "root certificate missing: $root_cert"
-  # Readable by the unprivileged webui sidecar through the read-only mount.
+  # Public trust anchor: readable by clients; private keys stay in secrets/.
   chmod 0644 -- "$root_cert"
   mkdir -p -- "$certs_dir"
   cp -- "$root_cert" "$certs_dir/root_ca.crt"
@@ -65,9 +67,36 @@ export_root() {
   printf 'Exported root certificate: %s\n' "$certs_dir/root_ca.crt"
 }
 
+harden_permissions() {
+  if [ -d "$pki_dir" ]; then
+    chmod 0700 -- "$pki_dir"
+  fi
+  local dir
+  for dir in config certs secrets db templates; do
+    if [ -d "$pki_dir/$dir" ]; then
+      chmod 0700 -- "$pki_dir/$dir"
+    fi
+  done
+  if [ -d "$pki_dir/config" ]; then
+    find "$pki_dir/config" -type f -exec chmod 0600 -- {} +
+  fi
+  if [ -d "$pki_dir/db" ]; then
+    find "$pki_dir/db" -type f -exec chmod 0600 -- {} +
+  fi
+  if [ -d "$pki_dir/secrets" ]; then
+    find "$pki_dir/secrets" -type f -exec chmod 0600 -- {} +
+  fi
+  if [ -f "$root_cert" ]; then
+    chmod 0644 -- "$root_cert"
+  fi
+  if [ -f "$password_file" ]; then
+    chmod 0600 -- "$password_file"
+  fi
+}
+
 if [ -f "$ca_config" ]; then
-  chmod 0644 -- "$password_file" 2> /dev/null || true
-  printf 'PKI already initialized in %s; re-exporting root.\n' "$pki_dir" >&2
+  printf 'PKI already initialized in %s; repairing permissions and re-exporting root.\n' "$pki_dir" >&2
+  harden_permissions
   export_root
   exit 0
 fi
@@ -78,16 +107,15 @@ if ! podman image exists "$STEP_CLI_IMAGE" > /dev/null 2>&1; then
 fi
 
 mkdir -p -- "$pki_dir/config" "$pki_dir/certs" "$pki_dir/secrets"
-chmod 0755 -- "$pki_dir" "$pki_dir/config" "$pki_dir/certs" "$pki_dir/secrets"
+chmod 0700 -- "$pki_dir" "$pki_dir/config" "$pki_dir/certs" "$pki_dir/secrets"
 
 if [ ! -s "$password_file" ]; then
-  password="$(dd if=/dev/urandom bs=24 count=1 2> /dev/null | base64 | tr -d '\n')"
-  [ -n "$password" ] || die "could not generate a password for the CA"
-  (umask 077; printf '%s\n' "$password" > "$password_file")
-  unset password
+  ca_pw="$(dd if=/dev/urandom bs=24 count=1 2> /dev/null | base64 | tr -d '\n')"
+  [ -n "$ca_pw" ] || die "could not generate a password for the CA"
+  (umask 077; printf '%s\n' "$ca_pw" > "$password_file")
+  unset ca_pw
 fi
-# Readable by the unprivileged webui sidecar through the read-only bind mount.
-chmod 0644 -- "$password_file"
+chmod 0600 -- "$password_file"
 
 printf 'Initializing step-ca PKI in %s ...\n' "$pki_dir" >&2
 
@@ -106,5 +134,6 @@ podman run --rm \
   --provisioner-password-file /home/step/secrets/password \
   --with-ca-url https://step-ca:9000
 
+harden_permissions
 export_root
 printf 'step-ca PKI ready in %s.\n' "$pki_dir" >&2

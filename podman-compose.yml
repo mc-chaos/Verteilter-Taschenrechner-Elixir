@@ -12,10 +12,11 @@
 # 0 even for a failed container. After startup check the migrate logs and exit
 # code (`podman logs verteilter-taschenrechner-elixir_migrate_1`).
 #
-# Hardening: pinned image tags, read_only rootfs, /tmp as tmpfs, cap_drop ALL
-# where the image allows it, no-new-privileges. Deviations are documented at
-# the service. Application containers have no compose healthcheck because the
-# runtime image ships no probe tool; the frontend exposes GET /api/health.
+# Hardening: third-party images are pinned by tag plus digest, local images are
+# built from this tree; read_only rootfs, /tmp as tmpfs, cap_drop ALL where the
+# image allows it, no-new-privileges. Deviations are documented at the service.
+# Application containers have no compose healthcheck because the runtime image
+# ships no probe tool; the frontend exposes GET /api/health.
 
 name: verteilter-taschenrechner-elixir
 
@@ -50,13 +51,13 @@ services:
       WEBUI_PORT: ${WEBUI_PORT:-8120}
       BACKEND_GRPC_HOST: backend
       BACKEND_GRPC_PORT: "50051"
-      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-replace-me}
-      LIVE_VIEW_SIGNING_SALT: ${LIVE_VIEW_SIGNING_SALT:-replace-me}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?required, >=64 bytes; see config/env-template}
+      LIVE_VIEW_SIGNING_SALT: ${LIVE_VIEW_SIGNING_SALT:?required; see config/env-template}
       OIDC_ISSUER: ${OIDC_ISSUER:-}
       OIDC_INTERNAL_ISSUER: ${OIDC_INTERNAL_ISSUER:-http://rauthy:8080/auth/v1}
       RAUTHY_REDIRECT_URI: ${RAUTHY_REDIRECT_URI:-}
       OIDC_CLIENT_ID: ${RAUTHY_CLIENT_ID:-verteilter-taschenrechner}
-      OIDC_CLIENT_SECRET: ${RAUTHY_CLIENT_SECRET:-replace-me}
+      OIDC_CLIENT_SECRET: ${RAUTHY_CLIENT_SECRET:-}  # empty, no placeholder fallback
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
       OTEL_SERVICE_NAME: frontend
@@ -249,7 +250,7 @@ services:
       RELEASE_COOKIE: ${RELEASE_COOKIE:-replace-me}
 
   db:
-    image: docker.io/library/postgres:16.6-alpine
+    image: docker.io/library/postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef  # yamllint disable-line rule:line-length
     hostname: db
     restart: unless-stopped
     read_only: true
@@ -287,7 +288,7 @@ services:
       start_period: 10s
 
   mq:
-    image: docker.io/library/redis:7.4.1-alpine
+    image: docker.io/library/redis:7.4.1-alpine@sha256:c1e88455c85225310bbea54816e9c3f4b5295815e6dbf80c34d40afc6df28275  # yamllint disable-line rule:line-length
     hostname: mq
     restart: unless-stopped
     # Non-root image user (redis: uid 999, gid 1000); no persistence and no
@@ -321,7 +322,7 @@ services:
   rauthy-init:
     # One-shot: creates Rauthy's PostgreSQL role/database and renders the
     # first-boot bootstrap JSON into the rauthy_bootstrap volume.
-    image: docker.io/library/postgres:16.6-alpine
+    image: docker.io/library/postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef  # yamllint disable-line rule:line-length
     hostname: rauthy-init
     restart: "no"
     read_only: true
@@ -353,7 +354,7 @@ services:
       RAUTHY_DATABASE_PASSWORD: ${RAUTHY_DATABASE_PASSWORD:-replace-me}
       RAUTHY_DATABASE_NAME: ${RAUTHY_DATABASE_NAME:-rauthy}
       RAUTHY_CLIENT_ID: ${RAUTHY_CLIENT_ID:-verteilter-taschenrechner}
-      RAUTHY_CLIENT_SECRET: ${RAUTHY_CLIENT_SECRET:-replace-me}
+      RAUTHY_CLIENT_SECRET: ${RAUTHY_CLIENT_SECRET:-}  # empty, no placeholder fallback
       RAUTHY_TEST_CLIENT_ID: ${RAUTHY_TEST_CLIENT_ID:-verteilter-taschenrechner-test}
       RAUTHY_TEST_USER_EMAIL: ${RAUTHY_TEST_USER_EMAIL:-test@example.invalid}
       RAUTHY_TEST_USER_PASSWORD: ${RAUTHY_TEST_USER_PASSWORD:-replace-me}
@@ -365,7 +366,7 @@ services:
       RAUTHY_REDIRECT_URI: ${RAUTHY_REDIRECT_URI:-}
 
   rauthy:
-    image: ghcr.io/sebadob/rauthy:0.38.4
+    image: ghcr.io/sebadob/rauthy:0.38.4@sha256:59681c630b6665947a28561fd25267741c6163663eb5ec7acd048bb2846fe51c  # yamllint disable-line rule:line-length
     hostname: rauthy
     restart: unless-stopped
     read_only: true
@@ -446,6 +447,10 @@ services:
       dockerfile: container/Containerfile.webui
     hostname: webui
     restart: unless-stopped
+    # Maps the host user to the image's UID/GID 101 so the narrow 0600 PKI
+    # password file is readable without making it world-readable on the host.
+    userns_mode: "keep-id:uid=101,gid=101"
+    user: "101:101"
     read_only: true
     tmpfs:
       - /tmp
@@ -460,7 +465,9 @@ services:
       - "127.0.0.1:${WEBUI_PORT:-8120}:8443"
     volumes:
       - webui_certs:/certs
-      - ./secrets/step-ca:/step-ca:ro,z
+      # Only the two individually required files; never the whole PKI tree.
+      - ./secrets/step-ca/certs/root_ca.crt:/step-ca/certs/root_ca.crt:ro,z
+      - ./secrets/step-ca/secrets/password:/step-ca/secrets/password:ro,z  # not a placeholder
     depends_on:
       step-ca:
         condition: service_healthy
@@ -489,7 +496,7 @@ services:
       start_period: 15s
 
   step-ca:
-    image: docker.io/smallstep/step-ca:0.28.1
+    image: docker.io/smallstep/step-ca:0.28.1@sha256:a8308bddba866f5fccb2740c8bb2e5dea8cdde4b5856058539a7f5170894a9c0  # yamllint disable-line rule:line-length
     hostname: step-ca
     restart: unless-stopped
     # Runs as the image's non-root `step` user (uid 1000). keep-id maps it to
@@ -526,7 +533,7 @@ services:
       start_period: 10s
 
   otel-collector:
-    image: docker.io/otel/opentelemetry-collector-contrib:0.114.0
+    image: docker.io/otel/opentelemetry-collector-contrib:0.114.0@sha256:37fa87091cfaaec7234a27e4e395a40c31c2bfaea97a349a4afef6d9e9681197  # yamllint disable-line rule:line-length
     hostname: otel-collector
     restart: unless-stopped
     read_only: true

@@ -2,6 +2,15 @@
 # Yamllint-Konfiguration fuer dieses Repository.
 extends: default
 
+ignore: |
+  .agents/
+  .git/
+  .tmp/
+  .tools/
+  .venv/
+  node_modules/
+  worktrees/
+
 rules:
   # GitHub-Actions-Schluessel "on" ist in YAML 1.1 ein Boolean, aber gewollt.
   truthy:

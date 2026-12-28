@@ -27,8 +27,14 @@ PHX_HOST=localhost
 PORT=4000
 
 # --- Phoenix / session secrets (required, generate real values) ------------
-SECRET_KEY_BASE=replace-me
-LIVE_VIEW_SIGNING_SALT=replace-me
+# Both values are required: podman-compose refuses to render/start the frontend
+# without them, and runtime.exs rejects the placeholder "replace-me" or a
+# SECRET_KEY_BASE shorter than 64 bytes. Leave them empty in the template and
+# fill in local generated values in the untracked copy, e.g.
+#   SECRET_KEY_BASE=$(head -c 64 /dev/urandom | base64)
+#   LIVE_VIEW_SIGNING_SALT=$(head -c 32 /dev/urandom | base64)
+SECRET_KEY_BASE=
+LIVE_VIEW_SIGNING_SALT=
 
 # --- gRPC ------------------------------------------------------------------
 BACKEND_GRPC_HOST=localhost
@@ -52,7 +58,9 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
 # OIDC_ISSUER=
 # RAUTHY_REDIRECT_URI=
 RAUTHY_CLIENT_ID=verteilter-taschenrechner
-# Must be exactly 64 alphanumeric characters (Rauthy client secret rule).
+# Required; must be exactly 64 alphanumeric characters (Rauthy client secret
+# rule). podman-compose no longer injects a repo-known fallback into the
+# frontend, and rauthy-bootstrap.sh rejects placeholders.
 RAUTHY_CLIENT_SECRET=replace-me
 RAUTHY_ADMIN_EMAIL=admin@example.invalid
 RAUTHY_ADMIN_PASSWORD=replace-me
