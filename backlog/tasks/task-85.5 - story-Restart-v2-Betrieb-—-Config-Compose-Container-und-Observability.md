@@ -1,10 +1,14 @@
 ---
 id: TASK-85.5
 title: '[story] Restart v2: Betrieb — Config, Compose, Container und Observability'
-status: To Do
+status: Done
 assignee:
   - warden
 created_date: '2026-12-28T14:51:48Z'
+updated_date: '2026-12-28T16:07:56Z'
+field_updated_at:
+  status: '2026-12-28T16:07:56.320Z'
+  content: '2026-12-28T16:07:56.320Z'
 labels: []
 milestone: m-13
 dependencies: []
@@ -17,6 +21,10 @@ ordinal: 118000
 workflow_history:
   - at: '2026-12-28T14:51:48Z'
     status: To Do
+  - at: '2026-12-28T16:07:56Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -27,7 +35,20 @@ Workroot TASK-2: Betriebsartefakte neu aufbauen: config/ (runtime/config/test), 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Config, Container und Compose entsprechen docs/architecture.md Abschnitt 7 und docs/observability.md
-- [ ] #2 Produktskripte sind wiederhergestellt und shellcheck-konform
-- [ ] #3 CI führt Mix-/ExUnit-Schritte wieder aus und ist grün
+- [x] #1 Config, Container und Compose entsprechen docs/architecture.md Abschnitt 7 und docs/observability.md
+- [x] #2 Produktskripte sind wiederhergestellt und shellcheck-konform
+- [x] #3 CI führt Mix-/ExUnit-Schritte wieder aus und ist grün
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-28T16:07:56Z
+
+---
+
+Story abgeschlossen: 85.5.1 (Betriebsartefakte, PR #147, Follow-up PR #151) und 85.5.2 (CI-DB-Guard, spaeter durch PR #151 entfernt) Done; Merge-Commits c51aa82, e1438c9; CI Mix-/ExUnit-Schritte laufen gruen.
+
+---
+<!-- COMMENTS:END -->

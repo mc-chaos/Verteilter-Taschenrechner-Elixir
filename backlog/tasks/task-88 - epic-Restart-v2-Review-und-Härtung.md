@@ -1,10 +1,14 @@
 ---
 id: TASK-88
 title: '[epic] Restart v2: Review und Härtung'
-status: To Do
+status: Done
 assignee:
   - warden
 created_date: '2026-12-28T14:50:59Z'
+updated_date: '2026-12-28T18:42:39Z'
+field_updated_at:
+  status: '2026-12-28T18:42:39.303Z'
+  content: '2026-12-28T18:42:39.303Z'
 labels: []
 milestone: m-13
 dependencies: []
@@ -17,6 +21,10 @@ ordinal: 113000
 workflow_history:
   - at: '2026-12-28T14:51:00Z'
     status: To Do
+  - at: '2026-12-28T18:42:39Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -27,6 +35,19 @@ Workroot TASK-2: Review- und Härtungs-Epic des Restarts. Unabhängiges Security
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Unabhängiges Review (paladin) des neu aufgebauten Codes ist durchgeführt
-- [ ] #2 Review-Befunde sind behoben oder begründet dokumentiert; finale Checks grün
+- [x] #1 Unabhängiges Review (paladin) des neu aufgebauten Codes ist durchgeführt
+- [x] #2 Review-Befunde sind behoben oder begründet dokumentiert; finale Checks grün
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-28T18:42:39Z
+
+---
+
+Erledigt: unabhaengiges paladin-Review durchgefuehrt (initial fail, Re-Review pass), Befunde F1-F7 behoben, F8/F9+R1-R3 dokumentiert, finale Checks gruen (PRs #162-#165).
+
+---
+<!-- COMMENTS:END -->
