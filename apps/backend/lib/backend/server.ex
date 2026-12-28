@@ -142,7 +142,10 @@ defmodule Backend.Server do
 
   @impl true
   def handle_call({:calculate, params}, from, state) do
-    case Validation.validate(params[:left], params[:right], params[:operator]) do
+    left = normalize_operand(params[:left])
+    right = normalize_operand(params[:right])
+
+    case Validation.validate(left, right, params[:operator]) do
       {:error, message} ->
         {:reply, {:error, message}, state}
 
@@ -342,6 +345,9 @@ defmodule Backend.Server do
   defp presence(nil), do: nil
   defp presence(""), do: nil
   defp presence(value), do: value
+
+  defp normalize_operand(value) when is_integer(value), do: Integer.to_string(value)
+  defp normalize_operand(value), do: value
 
   defp persist_error(reason), do: "could not persist calculation: #{format_reason(reason)}"
 

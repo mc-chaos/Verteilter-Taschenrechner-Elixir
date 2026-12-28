@@ -171,7 +171,9 @@ defmodule Backend.Calculations do
   defp presence(""), do: nil
   defp presence(value), do: value
 
-  defp to_map(%Calculation{} = calculation) do
+  @doc "Maps a persisted calculation to the row map exposed by reads."
+  @spec to_map(Calculation.t()) :: map()
+  def to_map(%Calculation{} = calculation) do
     %{
       id: calculation.id,
       left: calculation.left_operand,
@@ -180,7 +182,8 @@ defmodule Backend.Calculations do
       status: calculation.status,
       result: calculation.result,
       error: calculation.error,
-      inserted_at: format_timestamp(calculation.inserted_at)
+      inserted_at: format_timestamp(calculation.inserted_at),
+      user_id: calculation.user_id
     }
   end
 
