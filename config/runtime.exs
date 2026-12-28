@@ -103,21 +103,38 @@ redirect_uri =
     get_env.("RAUTHY_REDIRECT_URI", "#{public_origin}/auth/callback")
   )
 
+# The public issuer is used for browser-facing authorization/logout and token
+# validation; token exchange and JWKS are fetched over the internal compose
+# network from Rauthy directly (no discovery fallback needed).
+issuer_base = String.trim_trailing(issuer, "/")
+internal_issuer =
+  String.trim_trailing(get_env.("OIDC_INTERNAL_ISSUER", "http://rauthy:8080/auth/v1"), "/")
+
 config :frontend, Frontend.Oidc,
   issuer: issuer,
   client_id: client_id,
   client_secret: client_secret, # placeholder / environment value
-  redirect_uri: redirect_uri
+  redirect_uri: redirect_uri,
+  authorization_endpoint: "#{issuer_base}/oidc/authorize",
+  token_endpoint: "#{internal_issuer}/oidc/token",
+  jwks_uri: "#{internal_issuer}/oidc/certs",
+  end_session_endpoint: "#{issuer_base}/oidc/logout"
 
 # --- OpenTelemetry (OTLP/gRPC, batch) --------------------------------------
+
+otel_endpoint = get_env.("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")
 
 config :opentelemetry,
   traces_exporter: :otlp,
   metrics_exporter: :otlp,
   logs_exporter: :otlp,
   otlp_protocol: :grpc,
-  otlp_endpoint: get_env.("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317"),
+  otlp_endpoint: otel_endpoint,
   span_processor: :batch
+
+config :opentelemetry_exporter,
+  otlp_protocol: :grpc,
+  otlp_endpoint: otel_endpoint
 
 config :backend, :otel, service_name: get_env.("OTEL_SERVICE_NAME", "backend")
 config :frontend, :otel, service_name: get_env.("OTEL_SERVICE_NAME", "frontend")

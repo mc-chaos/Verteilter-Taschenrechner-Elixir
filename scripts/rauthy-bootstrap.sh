@@ -5,8 +5,8 @@
 #
 # One-shot Rauthy bootstrap for the compose stack:
 #   1. creates (idempotently) Rauthy's PostgreSQL role and database;
-#   2. renders roles.json, users.json and clients.json for Rauthy's first-boot
-#      bootstrap into the bootstrap volume.
+#   2. renders roles.json, users.json and clients.json for Rauthy 0.38.4's
+#      first-boot bootstrap into the bootstrap volume (RAUTHY_BOOTSTRAP_DIR).
 #
 # All secret values come from the environment; nothing is committed. Values
 # that would need JSON escaping (double quote, backslash, control characters)
@@ -55,7 +55,8 @@ test_user_password="${RAUTHY_TEST_USER_PASSWORD:-replace-me}"
 webui_scheme="${WEBUI_SCHEME:-https}"
 webui_port="${WEBUI_PORT:-8120}"
 phx_host="${PHX_HOST:-localhost}"
-redirect_uri="${RAUTHY_REDIRECT_URI:-${webui_scheme}://${phx_host}:${webui_port}/auth/callback}"
+origin="${webui_scheme}://${phx_host}:${webui_port}"
+redirect_uri="${RAUTHY_REDIRECT_URI:-${origin}/auth/callback}"
 
 require_json_safe() {
   local name="$1" value="$2"
@@ -79,6 +80,11 @@ require_json_safe "RAUTHY_TEST_CLIENT_ID" "$test_client_id"
 require_json_safe "RAUTHY_TEST_USER_EMAIL" "$test_user_email"
 require_json_safe "RAUTHY_TEST_USER_PASSWORD" "$test_user_password"
 require_json_safe "RAUTHY_REDIRECT_URI" "$redirect_uri"
+
+# Rauthy validates confidential client secrets as exactly 64 alphanumeric
+# characters (SECRET_LEN_CLIENTS in the Rauthy source).
+[[ "$client_secret" =~ ^[A-Za-z0-9]{64}$ ]] ||
+  die "RAUTHY_CLIENT_SECRET must be exactly 64 alphanumeric characters"
 
 [[ "$rauthy_user" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] ||
   die "invalid Rauthy database role: $rauthy_user"
@@ -123,18 +129,10 @@ write_file() {
   mv -- "$tmp" "${bootstrap_dir}/${name}"
 }
 
-write_file roles.json <<EOF
+write_file roles.json <<'EOF'
 [
-  {
-    "role": "admin",
-    "group": "admin",
-    "description": "Administrator"
-  },
-  {
-    "role": "user",
-    "group": "user",
-    "description": "Standard user"
-  }
+  {"name": "admin"},
+  {"name": "user"}
 ]
 EOF
 
@@ -144,9 +142,10 @@ write_file users.json <<EOF
     "email": "${test_user_email}",
     "given_name": "Test",
     "family_name": "User",
-    "password": "${test_user_password}",
-    "language": "en",
-    "roles": ["user"]
+    "password": {"Plain": "${test_user_password}"},
+    "roles": ["user"],
+    "enabled": true,
+    "email_verified": true
   }
 ]
 EOF
@@ -156,32 +155,37 @@ write_file clients.json <<EOF
   {
     "id": "${client_id}",
     "name": "Verteilter Taschenrechner",
-    "enabled": true,
-    "confidential": true,
-    "client_secret": "${client_secret}",
+    "secret": {"Plain": "${client_secret}"},
     "redirect_uris": ["${redirect_uri}"],
-    "post_logout_redirect_uris": ["${webui_scheme}://${phx_host}:${webui_port}/"],
-    "allowed_origins": ["${webui_scheme}://${phx_host}:${webui_port}"],
+    "post_logout_redirect_uris": ["${origin}/"],
+    "allowed_origins": ["${origin}"],
+    "enabled": true,
     "flows_enabled": ["authorization_code", "refresh_token"],
+    "challenges": ["S256"],
     "access_token_alg": "EdDSA",
     "id_token_alg": "EdDSA",
     "auth_code_lifetime": 60,
     "access_token_lifetime": 1800,
-    "scopes": ["openid", "profile", "email"]
+    "scopes": ["openid", "profile", "email"],
+    "default_scopes": ["openid", "profile", "email"],
+    "force_mfa": false
   },
   {
     "id": "${test_client_id}",
     "name": "Verteilter Taschenrechner Test",
-    "enabled": true,
-    "confidential": false,
     "redirect_uris": ["${redirect_uri}"],
-    "allowed_origins": ["${webui_scheme}://${phx_host}:${webui_port}"],
+    "post_logout_redirect_uris": ["${origin}/"],
+    "allowed_origins": ["${origin}"],
+    "enabled": true,
     "flows_enabled": ["authorization_code", "refresh_token"],
+    "challenges": ["S256"],
     "access_token_alg": "EdDSA",
     "id_token_alg": "EdDSA",
     "auth_code_lifetime": 60,
     "access_token_lifetime": 1800,
-    "scopes": ["openid", "profile", "email"]
+    "scopes": ["openid", "profile", "email"],
+    "default_scopes": ["openid", "profile", "email"],
+    "force_mfa": false
   }
 ]
 EOF

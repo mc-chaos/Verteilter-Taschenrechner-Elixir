@@ -53,10 +53,12 @@ services:
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:-replace-me}
       LIVE_VIEW_SIGNING_SALT: ${LIVE_VIEW_SIGNING_SALT:-replace-me}
       OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_INTERNAL_ISSUER: ${OIDC_INTERNAL_ISSUER:-http://rauthy:8080/auth/v1}
       RAUTHY_REDIRECT_URI: ${RAUTHY_REDIRECT_URI:-}
       OIDC_CLIENT_ID: ${RAUTHY_CLIENT_ID:-verteilter-taschenrechner}
       OIDC_CLIENT_SECRET: ${RAUTHY_CLIENT_SECRET:-replace-me}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
       OTEL_SERVICE_NAME: frontend
       RELEASE_DISTRIBUTION: none
       RELEASE_COOKIE: ${RELEASE_COOKIE:-replace-me}
@@ -363,7 +365,7 @@ services:
       RAUTHY_REDIRECT_URI: ${RAUTHY_REDIRECT_URI:-}
 
   rauthy:
-    image: ghcr.io/sebadoh/rauthy:0.38.4
+    image: ghcr.io/sebadob/rauthy:0.38.4
     hostname: rauthy
     restart: unless-stopped
     read_only: true
@@ -383,34 +385,59 @@ services:
         condition: service_completed_successfully
     volumes:
       - rauthy_bootstrap:/app/bootstrap:ro
+      # Rauthy writes WAL/data state under /app/data; :U fixes ownership.
+      - rauthy_data:/app/data:U
     environment:
       HIQLITE: "false"
-      # Connection URL derived from the Rauthy database values.
-      DATABASE_URL: "postgresql://${RAUTHY_DATABASE_USER:-rauthy}:${RAUTHY_DATABASE_PASSWORD:-replace-me}@db:5432/${RAUTHY_DATABASE_NAME:-rauthy}"  # yamllint disable-line rule:line-length
+      PG_HOST: db
+      PG_PORT: "5432"
+      PG_USER: ${RAUTHY_DATABASE_USER:-rauthy}
+      PG_PASSWORD: ${RAUTHY_DATABASE_PASSWORD:-replace-me}
+      PG_DB_NAME: ${RAUTHY_DATABASE_NAME:-rauthy}
+      PG_TLS: disable
+      # Public origin is host:port only; the HTTPS scheme comes from
+      # PROXY_MODE + X-Forwarded-Proto set by the nginx TLS sidecar.
+      PUB_URL: ${PHX_HOST:-localhost}:${WEBUI_PORT:-8120}
+      LISTEN_SCHEME: http
+      PROXY_MODE: "true"
+      TRUSTED_PROXIES: "10.0.0.0/8"
+      LISTEN_ADDRESS: 0.0.0.0
+      LISTEN_PORT_HTTP: "8080"
+      RP_ID: ${PHX_HOST:-localhost}
+      RP_ORIGIN: ${WEBUI_SCHEME:-https}://${PHX_HOST:-localhost}:${WEBUI_PORT:-8120}
       HQL_SECRET_RAFT: ${RAUTHY_HQL_SECRET_RAFT:-replace-me}
       HQL_SECRET_API: ${RAUTHY_HQL_SECRET_API:-replace-me}
+      HQL_NODE_ID: "1"
+      HQL_NODES: "1 localhost:8100 localhost:8200"
       ENC_KEYS: ${RAUTHY_ENC_KEYS:-replace-me}
       ENC_KEY_ACTIVE: ${RAUTHY_ENC_KEY_ACTIVE:-replace-me}
       BOOTSTRAP_API_KEY_SECRET: ${RAUTHY_BOOTSTRAP_API_KEY_SECRET:-replace-me}
       # Non-secret base64 JSON access spec for the bootstrap API key.
-      BOOTSTRAP_API_KEY: &placeholder "${RAUTHY_BOOTSTRAP_API_KEY:-W3siZ3JvdXAiOiJib290c3Ry\
-        YXAiLCJhY2Nlc3NfcmlnaHRz\
-        IjpbImNsaWVudHNfZ2V0Iiwi\
-        Y2xpZW50c19jcmVhdGUiLCJj\
-        bGllbnRzX3VwZGF0ZSIsImNs\
-        aWVudHNfZGVsZXRlIiwicm9s\
-        ZXNfZ2V0Iiwicm9sZXNfY3Jl\
-        YXRlIiwicm9sZXNfdXBkYXRl\
-        Iiwicm9sZXNfZGVsZXRlIiwi\
-        dXNlcnNfZ2V0IiwidXNlcnNf\
-        Y3JlYXRlIiwidXNlcnNfdXBk\
-        YXRlIiwidXNlcnNfZGVsZXRl\
-        Il19XQ==}"
+      BOOTSTRAP_API_KEY: &placeholder "${RAUTHY_BOOTSTRAP_API_KEY:-eyJuYW1lIjoiYm9vdHN0\
+        cmFwIiwiYWNjZXNzIjpb\
+        eyJncm91cCI6IkNsaWVu\
+        dHMiLCJhY2Nlc3Nfcmln\
+        aHRzIjpbInJlYWQiLCJj\
+        cmVhdGUiLCJ1cGRhdGUi\
+        LCJkZWxldGUiXX0seyJn\
+        cm91cCI6IlJvbGVzIiwi\
+        YWNjZXNzX3JpZ2h0cyI6\
+        WyJyZWFkIiwiY3JlYXRl\
+        IiwidXBkYXRlIiwiZGVs\
+        ZXRlIl19LHsiZ3JvdXAi\
+        OiJHcm91cHMiLCJhY2Nl\
+        c3NfcmlnaHRzIjpbInJl\
+        YWQiLCJjcmVhdGUiLCJ1\
+        cGRhdGUiLCJkZWxldGUi\
+        XX0seyJncm91cCI6IlVz\
+        ZXJzIiwiYWNjZXNzX3Jp\
+        Z2h0cyI6WyJyZWFkIiwi\
+        Y3JlYXRlIiwidXBkYXRl\
+        IiwiZGVsZXRlIl19XX0=}"
       BOOTSTRAP_RECONCILE: "true"
-      ADMIN_EMAIL: ${RAUTHY_ADMIN_EMAIL:-admin@example.invalid}
-      ADMIN_PASSWORD: ${RAUTHY_ADMIN_PASSWORD:-replace-me}
-      PUB_URL: ${WEBUI_SCHEME:-https}://${PHX_HOST:-localhost}:${WEBUI_PORT:-8120}
-      RP_ORIGIN: ${WEBUI_SCHEME:-https}://${PHX_HOST:-localhost}:${WEBUI_PORT:-8120}
+      BOOTSTRAP_DIR: /app/bootstrap
+      BOOTSTRAP_ADMIN_EMAIL: ${RAUTHY_ADMIN_EMAIL:-admin@example.invalid}
+      BOOTSTRAP_ADMIN_PASSWORD_PLAIN: ${RAUTHY_ADMIN_PASSWORD:-replace-me}
 
   webui:
     image: localhost/vt-elixir-webui:0.2.0
@@ -531,4 +558,5 @@ networks:
 volumes:
   pgdata:
   rauthy_bootstrap:
+  rauthy_data:
   webui_certs:
