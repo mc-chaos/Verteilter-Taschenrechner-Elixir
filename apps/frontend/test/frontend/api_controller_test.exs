@@ -359,9 +359,12 @@ defmodule Frontend.ApiControllerTest do
       validation = post_calculation(%{"left" => "0", "right" => "3", "operator" => "+"})
       assert json_response(validation, 400) == %{"error" => "left must not be zero"}
 
+      unreachable_port = closed_port()
+      port_text = Integer.to_string(unreachable_port)
+
       conn =
         with_env(
-          %{"CALC_ADD_HOST" => "127.0.0.1", "CALC_ADD_GRPC_PORT" => "50052"},
+          %{"CALC_ADD_HOST" => "127.0.0.1", "CALC_ADD_GRPC_PORT" => port_text},
           fn -> post_calculation(%{"left" => "2", "right" => "3", "operator" => "+"}) end
         )
 
@@ -377,8 +380,8 @@ defmodule Frontend.ApiControllerTest do
             "calc_add",
             "calc-add",
             "127.0.0.1",
-            ":50052",
-            "50052",
+            ":#{port_text}",
+            port_text,
             "grpc",
             "rpcerror",
             "mint",
