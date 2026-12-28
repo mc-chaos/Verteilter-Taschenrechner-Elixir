@@ -157,10 +157,10 @@ The project documents the concretely chosen tools and commands:
   Backend.Repo`, `mix ecto.migrate -r Backend.Repo` and `mix test` with
   PostgreSQL 16 and Redis 7 service containers. The local hooks do not run
   ExUnit.
-- **Current inventory:** 182 ExUnit tests (70 in `calc_proto` and the four
-  `calc_*` apps, including 8 doctests; 37 in `backend`; 75 in `frontend`),
-  two Bats tests, 16 Playwright tests under `test/e2e` and 4 Robot tests under
-  `test/robot`.
+- **Current inventory:** 189 ExUnit tests (70 in `calc_proto` and the four
+  `calc_*` apps, including 8 doctests; 39 in `backend`; 80 in `frontend`),
+  8 Bats tests in `tests/unit/` (two files), 16 Playwright tests under
+  `test/e2e` and 4 Robot tests under `test/robot`.
 
 The gate configuration must execute the same documented check.
 Tool and command names are project-specific; this concept prescribes

@@ -138,8 +138,8 @@ MIX_HOME=$PWD/.tools/mix mix test
 The backend integration tests expect PostgreSQL on `localhost:5432` (database
 `calculator_dev`, user `calculator`, password `replace-me`) and Redis on
 `localhost:6379`, matching `config/test.exs` and `.github/workflows/ci.yml`.
-The current test suite has 182 ExUnit tests: 70 in `calc_proto` and the four
-`calc_*` apps (including 8 doctests), 37 in `backend` and 75 in `frontend`.
+The current test suite has 189 ExUnit tests: 70 in `calc_proto` and the four
+`calc_*` apps (including 8 doctests), 39 in `backend` and 80 in `frontend`.
 The end-to-end suites live under `test/`: 16 Playwright tests in `test/e2e`
 (`npm run acceptance`, prerequisites in `test/e2e/README.md`) and 4 Robot OIDC
 tests in `test/robot` (`uv run robot`; run `uv run rfbrowser init chromium`

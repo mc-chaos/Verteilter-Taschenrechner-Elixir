@@ -28,8 +28,8 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 - Scripts `scripts/acceptance.sh`, `scripts/db-backup.sh`,
   `scripts/db-restore.sh`, `scripts/rauthy-bootstrap.sh` and
   `scripts/step-ca-init.sh`.
-- Test suites on the rebuilt tree: 182 ExUnit tests (70 across `calc_proto`
-  and the four `calc_*` apps, including 8 doctests; 37 in `backend`; 75 in
+- Test suites on the rebuilt tree: 189 ExUnit tests (70 across `calc_proto`
+  and the four `calc_*` apps, including 8 doctests; 39 in `backend`; 80 in
   `frontend`), 16 Playwright tests under `test/e2e` (`npm run acceptance`)
   and 4 Robot OIDC tests under `test/robot` (`uv run robot`, prerequisite
   `uv run rfbrowser init chromium`); `.github/workflows/ci.yml` runs
@@ -52,6 +52,26 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   and the Robot OIDC suite in `test/robot` are in the tree; `docs/testing.md`,
   `README.md`, `docs/PROJECT.md`, `docs/SPECS.md` and `docs/architecture.md`
   describe the current suites and runner commands instead of pending ones.
+
+#### Fixed
+
+- Review/hardening fixes from TASK-88.1.1 (initial review on `5941cc4`,
+  final re-review on `d462dc7` with verdict pass):
+  - owner check on `GetResult` and `Calculations.get/2` (F1);
+  - runtime and compose fail closed on the `replace-me` placeholder and on
+    `SECRET_KEY_BASE` shorter than 64 bytes or `LIVE_VIEW_SIGNING_SALT`
+    shorter than 8 bytes (F2);
+  - `step-ca` PKI created with `0700`/`0600` permissions and only the
+    certificate and password file mounted into `webui` (F3);
+  - all external images digest-pinned plus a root `.containerignore` (F4);
+  - `Backend.Server` no longer reorders positional arguments by guessing
+    operator positions (F5);
+  - API errors are generic client messages while details are logged with the
+    trace/correlation ID (F6);
+  - non-string JSON and query values are rejected safely instead of causing
+    HTTP 500 (F7);
+  - regression tests for F1/F5/F6/F7 added; final run evidence in
+    `docs/nachweise/TASK-88.1.1.md`.
 
 ### M2 – Concept and specifications
 
