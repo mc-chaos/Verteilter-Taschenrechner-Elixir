@@ -2,12 +2,13 @@
 
 [README](../README.md) → [docs/index.md](index.md) → **abnahme.md**
 
-> **Historical record:** this report documents the acceptance state of
-> 2026-12-19, before the M13 Restart v2 rebuild. File references such as
+> **Historical record:** §1–§11 document the acceptance state of 2026-12-19,
+> before the M13 Restart v2 rebuild. File references such as
 > `apps/frontend/test/...` and `test/e2e/...` refer to the pre-restart tree.
-> The current rebuilt state and its open test items are in
-> [PROJECT.md](PROJECT.md) and [testing.md](testing.md); the M13 acceptance
-> matrix and overall run are tracked as TASK-86.1.2.
+> The current rebuilt state is in [PROJECT.md](PROJECT.md) and
+> [testing.md](testing.md); the M13 Restart v2 acceptance matrix and its run
+> evidence are in [§12](#12-m13-restart-v2-acceptance-matrix) and
+> [nachweise/TASK-86.1.2.md](nachweise/TASK-86.1.2.md).
 
 Filled instance of the acceptance catalog for this project.
 Product: **Verteilter Taschenrechner (Distributed Calculator)**.
@@ -387,3 +388,30 @@ Labels are unique for this document.
 - [adr/README.md](adr/README.md) – architecture decisions
 - [pdr/README.md](pdr/README.md) – product decisions
 - [index.md](index.md) – documentation index
+
+## 12. M13 Restart v2 acceptance matrix
+
+This section summarizes the acceptance matrix of the rebuilt M13 tree. The
+durable evidence (commands, exit codes, counts, state invariant, full ADR/PDR
+and FR matrices) is in [nachweise/TASK-86.1.2.md](nachweise/TASK-86.1.2.md);
+that file is the single source for the M13 run results.
+
+State: `main` `5941cc4`, checked paths last changed in `9d6f151`; the checked
+paths are unchanged since then. Regenerate the evidence if a checked file
+changes.
+
+| Area | Result |
+| --- | --- |
+| Suites | ExUnit 182 (calc 70 incl. 8 doctests, backend 37, frontend 75), Playwright 16, Robot 4, Bats 8 — all green |
+| Stack | 13 compose services healthy, `/api/health` HTTP 200, collector proof recorded (173 `frontend.request`, 54 `frontend.backend_call`, 54 `correlation_id`, 402 `Trace ID`) |
+| ADR/PDR | ADR-0001 met/superseded; ADR-0002/0003/0006/0008/0009/0010/0011 green; ADR-0004/0005/0007 partial; PDR-0001/0002 superseded; PDR-0003/0005 green; PDR-0004 partial |
+| FR | FR-001..013, FR-015, FR-016, FR-018 green; FR-014 partial (no retry path); FR-017 partial (no restart test) |
+| NFR | NFR-001/002 green; NFR-003/004 planned (ADR-0009); NFR-005/006 partial; NFR-007 config-verified |
+| AB1–AB4 | partial (fixed values/no per-run artifact; backend/calc spans absent; log/metric correlation proof absent; threat-model placeholders, `webui`/`step-ca` not covered) |
+| AB5 | not met (open FR/NFR items, open SPECS §10 question, no M13 vote) |
+| AB6 | not verified (historical pre-restart vote only; M13 approval pending) |
+| AB7 | not verified (human checklist not re-run on the rebuilt stack) |
+
+No red test and no product blocker was found. The open points are listed in
+[nachweise/TASK-86.1.2.md](nachweise/TASK-86.1.2.md) section 6 and need
+follow-up by governance and the human.

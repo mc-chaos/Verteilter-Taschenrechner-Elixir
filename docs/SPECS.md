@@ -55,10 +55,10 @@ The **M5 status** column records the implemented state of the service layer:
 The status column records the implemented state of the service layer. The
 current M13 Restart v2 tree carries ExUnit tests in
 `apps/<app>/test/unit/` and `apps/<app>/test/integration/` for `calc_proto`,
-`calc_add`, `calc_sub`, `calc_mul`, `calc_div` and `backend`; the frontend
-test suite and the Playwright/Robot end-to-end suites under `test/` are still
-being rebuilt (TASK-85.4.2, TASK-86.1.1). Requirements without a dedicated
-test stay `implemented`. The current test inventory is in
+`calc_add`, `calc_sub`, `calc_mul`, `calc_div`, `backend` and `frontend`
+(`apps/frontend/test/frontend/`); the Playwright suite lives in `test/e2e` and
+the Robot OIDC suite in `test/robot`. Requirements without a dedicated test
+stay `implemented`. The current test inventory is in
 [testing.md](testing.md#6-tools-and-commands).
 
 | ID | Requirement | Priority | Acceptance criterion | M5 status |

@@ -28,11 +28,16 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 - Scripts `scripts/acceptance.sh`, `scripts/db-backup.sh`,
   `scripts/db-restore.sh`, `scripts/rauthy-bootstrap.sh` and
   `scripts/step-ca-init.sh`.
-- ExUnit suites and CI on the rebuilt tree: 107 tests in the tree (70 across
-  `calc_proto` and the four `calc_*` apps, including 8 doctests; 37 in
-  `backend`); `.github/workflows/ci.yml` runs PostgreSQL 16 and Redis 7
-  service containers, `mix deps.get`, `mix format --check-formatted`,
-  `mix ecto.create`, `mix ecto.migrate` and `mix test`.
+- Test suites on the rebuilt tree: 182 ExUnit tests (70 across `calc_proto`
+  and the four `calc_*` apps, including 8 doctests; 37 in `backend`; 75 in
+  `frontend`), 16 Playwright tests under `test/e2e` (`npm run acceptance`)
+  and 4 Robot OIDC tests under `test/robot` (`uv run robot`, prerequisite
+  `uv run rfbrowser init chromium`); `.github/workflows/ci.yml` runs
+  PostgreSQL 16 and Redis 7 service containers, `mix deps.get`,
+  `mix format --check-formatted`, `mix ecto.create`, `mix ecto.migrate` and
+  `mix test`.
+- `scripts/acceptance.sh` runs ExUnit and the Playwright suite (`test/e2e`)
+  and prints one `PASS`/`FAIL` line per level.
 
 #### Changed
 
@@ -43,10 +48,10 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
   `docs/PROJECT.md`, `docs/SPECS.md` and `docs/abnahme.md` (historical note)
   reflect the actual apps, config, scripts, test layout, ports and current
   instrumentation.
-- Frontend tests (TASK-85.4.2) and the Playwright/Robot end-to-end suites
-  under `test/` (TASK-86.1.1) are still in progress and not yet in the tree;
-  `scripts/acceptance.sh` therefore reports the Playwright level as failing
-  until `test/e2e/package.json` exists.
+- Frontend tests (`apps/frontend/test`), the Playwright suite in `test/e2e`
+  and the Robot OIDC suite in `test/robot` are in the tree; `docs/testing.md`,
+  `README.md`, `docs/PROJECT.md`, `docs/SPECS.md` and `docs/architecture.md`
+  describe the current suites and runner commands instead of pending ones.
 
 ### M2 – Concept and specifications
 

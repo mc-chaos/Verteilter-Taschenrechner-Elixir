@@ -22,6 +22,7 @@ under `docs/` are reachable from here. The README links to this index and to
 | Security | [security.md](security.md) | Security rules |
 | Acceptance | [abnahme.md](abnahme.md) | Acceptance catalog and report for the current state: parameters, AB1–AB7, FR matrix, reproducible evidence and pending votes (single source of truth) |
 | Acceptance report (redirect) | [abnahme-bericht.md](abnahme-bericht.md) | Redirect to abnahme.md, without its own content |
+| Acceptance evidence (M13) | [nachweise/TASK-86.1.2.md](nachweise/TASK-86.1.2.md) | Durable run evidence and ADR/PDR/FR/AB matrix for TASK-86.1.2 |
 | Threat model | [threat-model.md](threat-model.md) | Threats per component (STRIDE) |
 | Project documentation | [PROJECT.md](PROJECT.md) | Project overview (target picture, scope, architecture) |
 | Architecture | [architecture.md](architecture.md) | Architecture skeleton (C4, interfaces) |

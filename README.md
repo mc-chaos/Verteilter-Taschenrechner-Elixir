@@ -138,12 +138,14 @@ MIX_HOME=$PWD/.tools/mix mix test
 The backend integration tests expect PostgreSQL on `localhost:5432` (database
 `calculator_dev`, user `calculator`, password `replace-me`) and Redis on
 `localhost:6379`, matching `config/test.exs` and `.github/workflows/ci.yml`.
-The current test suite has 107 ExUnit tests: 70 in `calc_proto` and the four
-`calc_*` apps (including 8 doctests) and 37 in `backend`. The frontend test
-suite and the Playwright/Robot end-to-end suites under `test/` are still
-being rebuilt in M13 (TASK-85.4.2 and TASK-86.1.1, not yet in the tree).
-`scripts/acceptance.sh` runs ExUnit plus Playwright (`test/e2e/package.json`)
-and reports the Playwright level as failing until that suite exists. See
+The current test suite has 182 ExUnit tests: 70 in `calc_proto` and the four
+`calc_*` apps (including 8 doctests), 37 in `backend` and 75 in `frontend`.
+The end-to-end suites live under `test/`: 16 Playwright tests in `test/e2e`
+(`npm run acceptance`, prerequisites in `test/e2e/README.md`) and 4 Robot OIDC
+tests in `test/robot` (`uv run robot`; run `uv run rfbrowser init chromium`
+once, see [`test/README.md`](test/README.md) for prerequisites and the exact
+runner command). `scripts/acceptance.sh` runs ExUnit and the Playwright suite
+and prints one `PASS`/`FAIL` line per level. See
 [docs/testing.md](docs/testing.md).
 
 ## Observability
@@ -213,6 +215,7 @@ Details: [docs/security.md](docs/security.md) sections 7–9,
 | `config/` | `config.exs`, `runtime.exs`, `test.exs`, `env-template`, collector and `webui` configuration |
 | `container/` | Multi-target `Containerfile` for the releases and `Containerfile.webui` for the TLS sidecar |
 | `scripts/` | Helper scripts (see [Scripts](#scripts)) |
+| `test/` | End-to-end suites: Playwright (`test/e2e/`) and Robot Framework OIDC (`test/robot/`), see [`test/README.md`](test/README.md) |
 | `tests/` | Bats tests for the Git hooks (`tests/unit/`) |
 | `docs/` | Documentation (entry point: `docs/index.md`) |
 | `backlog/` | Task management with backlog.md |

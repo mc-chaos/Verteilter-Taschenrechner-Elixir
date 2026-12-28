@@ -147,11 +147,13 @@ frontend ──OTLP/gRPC──▶ otel-collector
 - **Linting/format:** `mix format` and the Git hooks (details in
   [quality.md](quality.md))
 - **Tests:** ExUnit with StreamData property tests in `apps/*/test/unit` and
-  `apps/*/test/integration`; Bats hook tests in `tests/unit/`. The current
-  tree has 107 ExUnit tests (70 in `calc_proto` and `calc_*`, including 8
-  doctests; 37 in `backend`). CI runs `mix format --check-formatted`,
-  `mix ecto.create`, `mix ecto.migrate` and `mix test` with PostgreSQL 16 and
-  Redis 7 (`.github/workflows/ci.yml`).
+  `apps/*/test/integration` plus the frontend suites in
+  `apps/frontend/test/frontend`; Bats hook tests in `tests/unit/`; Playwright
+  in `test/e2e` (16 tests) and Robot OIDC in `test/robot` (4 tests). The
+  current tree has 182 ExUnit tests (70 in `calc_proto` and `calc_*`,
+  including 8 doctests; 37 in `backend`; 75 in `frontend`). CI runs
+  `mix format --check-formatted`, `mix ecto.create`, `mix ecto.migrate` and
+  `mix test` with PostgreSQL 16 and Redis 7 (`.github/workflows/ci.yml`).
 - **Reviews:** A pull request is mandatory (see `.github/PULL_REQUEST_TEMPLATE.md`
   and [workflow.md](workflow.md))
 
@@ -189,13 +191,14 @@ Current technical state of the M13 rebuild:
   and the scripts `acceptance.sh`, `db-backup.sh`, `db-restore.sh`,
   `rauthy-bootstrap.sh`, `step-ca-init.sh`; CI runs ExUnit with PostgreSQL 16
   and Redis 7.
-- Tests in the current tree: 107 ExUnit tests (70 in `calc_proto` and `calc_*`
-  including 8 doctests; 37 in `backend`) plus two Bats hook tests under
-  `tests/unit/`.
-- Open in M13: frontend tests (TASK-85.4.2), the Playwright/Robot end-to-end
-  suites under `test/` (TASK-86.1.1) and the M13 acceptance matrix
-  (TASK-86.1.2). Backend and `calc_*` apps currently forward trace context and
-  log metadata but ship no OTel exporter or metric instrumentation.
+- Tests in the current tree: 182 ExUnit tests (70 in `calc_proto` and `calc_*`
+  including 8 doctests; 37 in `backend`; 75 in `frontend`), two Bats hook
+  tests under `tests/unit/`, 16 Playwright tests in `test/e2e` and 4 Robot
+  OIDC tests in `test/robot` (`scripts/acceptance.sh` runs ExUnit and
+  Playwright).
+- Open in M13: the M13 acceptance matrix and overall test run (TASK-86.1.2).
+  Backend and `calc_*` apps currently forward trace context and log metadata
+  but ship no OTel exporter or metric instrumentation.
 
 The ID follows the pattern `M<number>` or `M<number>.<number>` (for example
 `M1` or `M1.1`). Allowed status values are `geplant`, `aktiv`, `abgeschlossen`
@@ -232,3 +235,4 @@ The current state of the wire format and of the milestone scope is tracked in
 |-------|---------|----------|-------|
 | `2026-12-18` | `0.0.0` | Initial skeleton | `governance` |
 | `2026-12-28` | `0.2.0` | Record M13 Restart v2 technical state, tests, ops artifacts and open items | `governance` |
+| `2026-12-28` | `0.2.0` | Align test inventory and runner commands with the rebuilt M13 suites (TASK-86.1.2.1) | `governance` |
