@@ -32,7 +32,7 @@ if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
   exit 1
 fi
 
-repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
+repo_root="$(git rev-parse --show-toplevel 2> /dev/null || pwd -P)"
 cd "$repo_root"
 
 targets=()
@@ -71,7 +71,7 @@ changed_lines=0
 for file in "${targets[@]}"; do
   [ -f "$file" ] || continue
   result="$(
-    python3 - "$file" <<'PY'
+    python3 - "$file" << 'PY'
 import pathlib
 import sys
 

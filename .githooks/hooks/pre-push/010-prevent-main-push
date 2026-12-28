@@ -13,11 +13,16 @@
 # Backlog-Branch `backlog/<JJJJ-MM-TT>` entsprechen. BRANCH_PATTERN
 # ersetzt das Muster (POSIX-ERE), BRANCH_CHECK=off deaktiviert die
 # Branch-Pruefung. Die main-Sperre bleibt davon unberuehrt.
+#
+# Fuer einen Branch M<n>/task-... wird zusaetzlich geprueft, ob M<n> der
+# aktive Meilenstein ist. Ist genau ein anderer Meilenstein aktiv, wird der
+# Push blockiert; ist mehr als einer aktiv oder die Abfrage nicht moeglich,
+# wird nur gewarnt.
 
 set -euo pipefail
 
 repo_root="$(git rev-parse --show-toplevel)"
-default_pattern='^(M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)?(-[a-z0-9-]+)?|backlog/[0-9]{4}-[0-9]{2}-[0-9]{2})$'
+default_pattern='^(M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)*(-[a-z0-9-]+)?|backlog/[0-9]{4}-[0-9]{2}-[0-9]{2})$'
 
 has_backlog=0
 if [ -d "$repo_root/backlog" ]; then
@@ -30,6 +35,53 @@ if [ "${BRANCH_CHECK:-}" = "off" ]; then
 fi
 
 branch_pattern="${BRANCH_PATTERN:-$default_pattern}"
+
+# Namen der aktiven Meilensteine aus `backlog milestone list --plain`.
+active_milestone_names() {
+  awk '
+    /^Active milestones/ { active = 1; next }
+    active && /^[[:space:]]*$/ { next }
+    active && /^[^[:space:]]/ { active = 0 }
+    active && /\([0-9]+\/[0-9]+ done\)/ {
+      line = $0
+      sub(/^[[:space:]]*[^:]+:[[:space:]]*/, "", line)
+      sub(/[[:space:]]*\([0-9]+\/[0-9]+ done\).*$/, "", line)
+      print line
+    }
+  '
+}
+
+# Prueft einen M<n>/task-... Branch gegen die aktiven Meilensteine.
+# $1 Branch, $2 Ausgabe von `backlog milestone list --plain`.
+# Exit 1 nur bei genau einem aktiven Meilenstein, der nicht M<n> ist.
+check_milestone() {
+  local branch="$1" list="$2" milestone active count name
+  if [[ ! "$branch" =~ ^M([0-9]+(\.[0-9]+)?)/task- ]]; then
+    return 0
+  fi
+  milestone="M${BASH_REMATCH[1]}"
+  if ! printf '%s\n' "$list" | grep -q '^Active milestones'; then
+    echo "[pre-push] WARNUNG: Meilenstein-Format unbekannt - Pruefung uebersprungen." >&2
+    return 0
+  fi
+  active="$(printf '%s\n' "$list" | active_milestone_names)"
+  count="$(printf '%s\n' "$active" | grep -c . || true)"
+  if [ "$count" -gt 1 ]; then
+    echo "[pre-push] WARNUNG: Mehr als ein aktiver Meilenstein (${count}) - Push wird nicht blockiert." >&2
+    return 0
+  fi
+  if [ "$count" -eq 0 ]; then
+    echo "[pre-push] WARNUNG: Kein aktiver Meilenstein gefunden - '$milestone' nicht pruefbar." >&2
+    return 0
+  fi
+  name="$(printf '%s' "$active" | head -n1)"
+  if printf '%s\n' "$name" | grep -Eq "^${milestone//./\\.}([[:space:]]|$)"; then
+    return 0
+  fi
+  echo "[pre-push] FEHLER: Branch '$branch' gehoert zu Meilenstein '$milestone', aktiv ist aber '$name'." >&2
+  echo "[pre-push] Es ist immer nur ein Meilenstein aktiv." >&2
+  return 1
+}
 
 protected_branches=(main)
 
@@ -80,6 +132,15 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
 
   branch="${remote_ref#refs/heads/}"
   if [[ "$branch" =~ $branch_pattern ]]; then
+    if [[ "$branch" =~ ^M[0-9] ]]; then
+      if [ ! -x "$repo_root/scripts/backlog.sh" ]; then
+        echo "[pre-push] WARNUNG: scripts/backlog.sh nicht ausfuehrbar - Meilenstein-Pruefung uebersprungen." >&2
+      elif milestone_output="$("$repo_root/scripts/backlog.sh" milestone list --plain 2> /dev/null)"; then
+        check_milestone "$branch" "$milestone_output" || exit 1
+      else
+        echo "[pre-push] WARNUNG: Meilenstein-Abfrage fehlgeschlagen - Push wird fortgesetzt." >&2
+      fi
+    fi
     continue
   fi
 

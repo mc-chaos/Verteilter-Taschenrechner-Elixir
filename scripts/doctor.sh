@@ -27,6 +27,36 @@ fail() {
   failures=$((failures + 1))
 }
 
+# Fuehrt ein beratendes Pruefskript aus und uebersetzt seine Zeilen
+# "[prefix] WARN|OK|SKIP|INFO text" in die doctor-Zaehler. Der Exitcode des
+# Skripts zaehlt nicht - diese Pruefungen sind Hinweise, keine Gates.
+advisory() {
+  local label="$1" script="$2" output line kind rest
+  if [ ! -f "$script" ]; then
+    na "$label: $script fehlt"
+    return 0
+  fi
+  output="$(bash "$script" 2>&1 || true)"
+  if [ -z "$output" ]; then
+    na "$label: keine Ausgabe"
+    return 0
+  fi
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    if [[ "$line" =~ ^\[[^]]+\]\ (WARN|OK|SKIP|INFO)\ (.*)$ ]]; then
+      kind="${BASH_REMATCH[1]}"
+      rest="${BASH_REMATCH[2]}"
+      case "$kind" in
+        WARN) warn "$label: $rest" ;;
+        OK) ok "$label: $rest" ;;
+        SKIP | INFO) na "$label: $rest" ;;
+      esac
+    else
+      warn "$label: $line"
+    fi
+  done <<< "$output"
+}
+
 # Immer vom Repository-Root aus arbeiten, damit die Ergebnisse nicht von
 # dem Verzeichnis abhängen, aus dem das Skript aufgerufen wurde.
 repo_root=""
@@ -368,6 +398,14 @@ else
   warn "Backlog nicht initialisiert (backlog init ausführen)"
 fi
 
+echo "== Skill-Review =="
+
+advisory "Skill-Review" scripts/skills-review-check.sh
+
+echo "== Dokumentations-Links =="
+
+advisory "Dokumentation" scripts/check-docs.sh
+
 echo "== Backlog in Worktrees =="
 
 # Verknuepfte Worktrees mit nicht-leerem backlog/-Status melden (nur warn).
@@ -405,6 +443,41 @@ if [ -n "$repo_root" ]; then
   fi
 else
   na "Backlog in Worktrees: kein Git-Repository"
+fi
+
+echo "== Backlog-Hygiene =="
+
+# Hygiene-Check einbinden, sofern vorhanden. Seine Warnungen zaehlen als
+# Warnungen, nicht als harte Fehler - der Check ist ein Hinweis, kein Gate.
+hygiene_script="scripts/backlog-hygiene.sh"
+if [ ! -f "$hygiene_script" ]; then
+  na "Backlog-Hygiene: $hygiene_script fehlt"
+else
+  hygiene_output="$(bash "$hygiene_script" 2>&1 || true)"
+  if [ -z "$hygiene_output" ]; then
+    na "Backlog-Hygiene: keine Ausgabe"
+  else
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      case "$line" in
+        "[backlog-hygiene] WARN "*)
+          warn "Backlog-Hygiene: ${line#"[backlog-hygiene] WARN "}"
+          ;;
+        "[backlog-hygiene] OK "*)
+          ok "Backlog-Hygiene: ${line#"[backlog-hygiene] OK "}"
+          ;;
+        "[backlog-hygiene] SKIP "*)
+          na "Backlog-Hygiene: ${line#"[backlog-hygiene] SKIP "}"
+          ;;
+        "[backlog-hygiene] INFO "*)
+          na "Backlog-Hygiene: ${line#"[backlog-hygiene] INFO "}"
+          ;;
+        *)
+          warn "Backlog-Hygiene: $line"
+          ;;
+      esac
+    done <<< "$hygiene_output"
+  fi
 fi
 
 echo "== Projektstart =="

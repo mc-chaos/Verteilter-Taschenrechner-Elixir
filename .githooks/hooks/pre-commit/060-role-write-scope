@@ -15,6 +15,14 @@
 # pnpm-lock.yaml, tsconfig.json. Der Prover schreibt Tests, keine Manifeste;
 # Manifeste sind Sache von `smith`.
 #
+# Neben der Erlaubnisliste (`role_paths`) gibt es eine Sperrliste
+# (`role_denied_paths`) je Rolle. Ein Pfad, der beide Listen trifft, gilt als
+# gesperrt. `smith` ist damit von den Testpfaden `*/src/test/*`,
+# `*/__tests__/*`, `*/spec/*`, `*_test.go`, `*_test.py`, `test_*.py`,
+# `*Test.java`, `*Tests.java`, `*IT.java`, `*.test.*` und `*.spec.*`
+# ausgeschlossen; diese Pfade gehoeren der Pruefrolle `prover`, die sie in
+# ihrer Erlaubnisliste hat.
+#
 # `Role: orchestrator` darf `AGENTS.md`, die Codemap-Dateien
 # (`.slim/codemap.json`, `codemap.md`, `*/codemap.md`) und Pfade unter
 # `backlog/` schreiben. Eintraege mit `*` in der Pfadliste gelten als
@@ -78,6 +86,7 @@ fi
 
 # Pfadlisten je Rolle. Mehrere Praefixe je Rolle sind erlaubt.
 role_paths=""
+role_denied_paths=""
 case "$role" in
 orchestrator)
   role_paths="AGENTS.md .slim/codemap.json codemap.md */codemap.md backlog/"
@@ -87,12 +96,13 @@ governance)
   ;;
 smith)
   role_paths="src/ crates/ services/backend/ services/frontend/ services/webui/ pyproject.toml uv.lock Cargo.toml Cargo.lock package.json tsconfig.json tests/Cargo.toml lib/ apps/*/lib/* mix.exs apps/*/mix.exs mix.lock .formatter.exs priv/ apps/*/priv/* apps/*/assets/*"
+  role_denied_paths="*/src/test/* */__tests__/* */spec/* *_test.go *_test.py test_*.py *Test.java *Tests.java *IT.java *.test.* *.spec.*"
   ;;
 prover)
   role_paths="tests/ test/ apps/*/test/*"
   ;;
 warden)
-  role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .github/ .githooks/ .tools/ opencode.jsonc VERSION .megalinter.yaml .yamllint .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json container/ Containerfile Containerfile.*"
+  role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .github/ .cursorrules .githooks/ .tools/ opencode.jsonc VERSION .megalinter.yaml .yamllint .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json container/ Containerfile Containerfile.*"
   ;;
 backlog)
   role_paths="backlog/"
@@ -116,35 +126,49 @@ is_manifest() {
   esac
 }
 
-violations=()
-manifest_violations=()
 # Kein Pathname-Expansion der Pfadliste: Glob-Muster wie `*/codemap.md`
 # sollen unveraendert in die case-Pruefung gehen, nicht vorher zu
 # existierenden Dateien expandieren.
 set -f
-for file in "${staged[@]}"; do
-  allowed=0
-  for prefix in $role_paths; do
-    case "$prefix" in
+
+# Prueft, ob die Datei einem Eintrag der Leerzeichen-getrennten Liste
+# entspricht. Glob-Muster (mit `*`) werden per case geprueft, Eintraege mit
+# abschliessendem `/` als Praefix, alle anderen exakt.
+matches_list() {
+  local file="$1" patterns="$2" pattern
+  for pattern in $patterns; do
+    case "$pattern" in
     */)
       case "$file" in
-      "$prefix"*) allowed=1 ;;
+      "$pattern"*) return 0 ;;
       esac
       ;;
     *\**)
       # shellcheck disable=SC2254
       case "$file" in
-      $prefix) allowed=1 ;;
+      $pattern) return 0 ;;
       esac
       ;;
     *)
-      if [ "$file" = "$prefix" ]; then
-        allowed=1
+      if [ "$file" = "$pattern" ]; then
+        return 0
       fi
       ;;
     esac
   done
-  if [ "$allowed" -eq 0 ]; then
+  return 1
+}
+
+violations=()
+manifest_violations=()
+test_violations=()
+for file in "${staged[@]}"; do
+  # Sperrliste schlaegt Erlaubnisliste.
+  if [ -n "$role_denied_paths" ] && matches_list "$file" "$role_denied_paths"; then
+    test_violations+=("$file")
+    continue
+  fi
+  if ! matches_list "$file" "$role_paths"; then
     violations+=("$file")
   fi
   if [ "$role" = "prover" ]; then
@@ -163,6 +187,14 @@ if [ "${#manifest_violations[@]}" -gt 0 ]; then
   echo "[role-write-scope] FEHLER: Rolle 'prover' schreibt Tests, keine Manifeste:" >&2
   printf '  %s\n' "${manifest_violations[@]}" >&2
   echo "[role-write-scope]   Manifest-Dateien gehoeren smith (siehe docs/agents.md)." >&2
+  exit 1
+fi
+
+if [ "${#test_violations[@]}" -gt 0 ]; then
+  echo "[role-write-scope] FEHLER: Testpfade gehoeren der Pruefrolle prover." >&2
+  printf '  %s\n' "${test_violations[@]}" >&2
+  echo "[role-write-scope]   Rolle '$role' darf diese Pfade nicht schreiben: $role_denied_paths" >&2
+  echo "[role-write-scope]   Tabelle: docs/agents.md." >&2
   exit 1
 fi
 

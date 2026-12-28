@@ -38,7 +38,7 @@ project_start_direct_checks() {
   key="git-repo"
   if _project_start_is_waived "$repo_root" "$key"; then
     echo "OK $key (entfaellt: $PROJECT_START_MARKER_DIR/$key-entfaellt.ok)"
-  elif git -C "$repo_root" rev-parse --git-dir >/dev/null 2>&1; then
+  elif git -C "$repo_root" rev-parse --git-dir > /dev/null 2>&1; then
     echo "OK $key"
   else
     echo "FEHLT $key Git-Repository nicht erkannt"
@@ -60,8 +60,8 @@ project_start_direct_checks() {
   key="milestone-m1"
   if _project_start_is_waived "$repo_root" "$key"; then
     echo "OK $key (entfaellt: $PROJECT_START_MARKER_DIR/$key-entfaellt.ok)"
-  elif command -v backlog >/dev/null 2>&1; then
-    if (cd "$repo_root" && backlog milestone list --plain 2>/dev/null | grep -q 'M1'); then
+  elif command -v backlog > /dev/null 2>&1; then
+    if (cd "$repo_root" && backlog milestone list --plain 2> /dev/null | grep -q 'M1'); then
       echo "OK $key"
     else
       echo "FEHLT $key Milestone M1 nicht in 'backlog milestone list'"
@@ -74,8 +74,8 @@ project_start_direct_checks() {
 
   # gh
   key="gh"
-  if command -v gh >/dev/null 2>&1; then
-    if gh auth status >/dev/null 2>&1; then
+  if command -v gh > /dev/null 2>&1; then
+    if gh auth status > /dev/null 2>&1; then
       echo "OK $key"
     else
       echo "FEHLT $key gh nicht angemeldet"
@@ -93,8 +93,8 @@ project_start_direct_checks() {
   else
     _lsp_ok=0
     if [ -f "$repo_root/opencode.jsonc" ]; then
-      if command -v python3 >/dev/null 2>&1; then
-        if python3 - "$repo_root/opencode.jsonc" <<'PY' >/dev/null 2>&1
+      if command -v python3 > /dev/null 2>&1; then
+        if python3 - "$repo_root/opencode.jsonc" << 'PY' > /dev/null 2>&1
 import json, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 out = []
@@ -146,7 +146,7 @@ PY
     if [ "$_lsp_ok" -eq 1 ]; then
       echo "OK $key"
     else
-      if command -v python3 >/dev/null 2>&1; then
+      if command -v python3 > /dev/null 2>&1; then
         echo "FEHLT $key opencode.jsonc enthaelt keinen gueltigen lsp-Schluessel"
       else
         echo "FEHLT $key opencode.jsonc enthaelt keinen lsp-Schluessel (Textpruefung, python3 fehlt)"
@@ -162,8 +162,8 @@ PY
   else
     _mcp_ok=0
     if [ -f "$repo_root/opencode.jsonc" ]; then
-      if command -v python3 >/dev/null 2>&1; then
-        if python3 - "$repo_root/opencode.jsonc" <<'PY' >/dev/null 2>&1
+      if command -v python3 > /dev/null 2>&1; then
+        if python3 - "$repo_root/opencode.jsonc" << 'PY' > /dev/null 2>&1
 import json, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 out = []
@@ -215,7 +215,7 @@ PY
     if [ "$_mcp_ok" -eq 1 ]; then
       echo "OK $key"
     else
-      if command -v python3 >/dev/null 2>&1; then
+      if command -v python3 > /dev/null 2>&1; then
         echo "FEHLT $key opencode.jsonc enthaelt keinen nichtleeren .mcp.servers-Block"
       else
         echo "FEHLT $key opencode.jsonc enthaelt keinen .mcp.servers-Block (Textpruefung, python3 fehlt)"

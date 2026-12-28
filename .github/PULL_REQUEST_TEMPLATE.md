@@ -9,12 +9,25 @@
 - Task ID: <!-- e.g. TASK-23; "none" only before project start -->
 - Milestone: <!-- e.g. M3 -->
 
+## Changes
+
+<!-- Bullet points, affected files/modules. -->
+
+## How tested
+
+<!-- Commands, exit status, evidence (docs/nachweise/<task-id>.md). -->
+
 ## Checks
 
+- [ ] Task acceptance criteria fulfilled
 - [ ] `MIX_HOME=$PWD/.tools/mix mix test`
 - [ ] `MIX_HOME=$PWD/.tools/mix mix format --check-formatted`
+- [ ] Tests red before the change, green after
 - [ ] Git hooks installed (`bash .githooks/autohook.sh install`) and passing
 - [ ] Markdown links checked (`pre-commit/050-markdown-links`)
+- [ ] Documentation, CHANGELOG and index updated
+- [ ] Gates green (Test, Judge, Devil, Review, Documentation)
+- [ ] No changes outside the task scope
 
 ## Commit trailers
 

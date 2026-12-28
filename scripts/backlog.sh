@@ -9,12 +9,12 @@
 
 set -euo pipefail
 
-if ! git rev-parse --git-dir >/dev/null 2>&1; then
+if ! git rev-parse --git-dir > /dev/null 2>&1; then
   echo "backlog.sh: kein Git-Repository gefunden." >&2
   exit 1
 fi
 
-common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || {
+common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2> /dev/null)" || {
   echo "backlog.sh: Git-Wurzel konnte nicht ermittelt werden." >&2
   exit 1
 }
