@@ -266,7 +266,7 @@ else
   # "}" nach "{4}" die Parameter-Expansion vorzeitig schließen.
   branch_pattern="${BRANCH_PATTERN:-}"
   if [ -z "$branch_pattern" ]; then
-    branch_pattern='^(M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)?(-[a-z0-9-]+)?|backlog/[0-9]{4}-[0-9]{2}-[0-9]{2})$'
+    branch_pattern='^(M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)*(-[a-z0-9-]+)?|backlog/[0-9]{4}-[0-9]{2}-[0-9]{2})$'
   fi
   current_branch=""
   if [ -n "$repo_root" ]; then
