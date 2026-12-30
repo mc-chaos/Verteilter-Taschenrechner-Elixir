@@ -23,8 +23,13 @@ Ab Projektstart gehört jeder Feature-Branch und jeder Worktree genau zu einem
 Task. Das Task-Muster lautet:
 
 ```text
-^M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)?(-[a-z0-9-]+)?$
+^M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)*(-[a-z0-9-]+)?$
 ```
+
+The milestone part remains `M<number>` with at most one dotted sublevel
+(for example, `M13` or `M13.1`). The task part may have any number of dotted
+numeric components; there is no one-suffix limit. For example,
+`M13/task-92.1.2-fr014-retry-tests` is a valid branch for task `TASK-92.1.2`.
 
 Zusätzlich ist für den Backlog der tägliche Branch `backlog/<JJJJ-MM-TT>`
 zulässig. Er ist eine Ausnahme vom Task-Branch und braucht keinen eigenen
@@ -60,15 +65,17 @@ Beispiele:
 | `M1/task-12` | Meilenstein M1, Task 12 |
 | `M2/task-7-fix-lychee` | Meilenstein M2, Task 7, Slug `fix-lychee` |
 | `M1.1/task-3.2` | Unter-Meilenstein M1.1, Task 3.2 |
+| `M13/task-92.1.2-fr014-retry-tests` | Meilenstein M13, Task 92.1.2, Slug `fr014-retry-tests` |
 | `backlog/2026-12-09` | täglicher Backlog-Branch |
 
 - Die Meilenstein-Kennung folgt den
   [Meilenstein-Regeln](task-management.md#6-meilensteine). Im Branch steht die
   **Projekt-Kennung** (`M1`, `M1.1`), nicht die Backlog-ID des Meilensteins
   (`m-0`). Backlog vergibt diese ID selbst und lässt sie sich nicht umbenennen.
-- Die Task-Nummer im Branch ist die Zahl aus dem Dateinamen `task-<n>` unter
-  `backlog/tasks/`; die Anzeige-ID `TASK-<n>` ist dieselbe Nummer in
-  Großschreibung.
+- Die Task-ID im Branch ist die vollständige Zahl aus dem Dateinamen
+  `task-<n>` unter `backlog/tasks/`; sie kann beliebig viele durch Punkte
+  getrennte numerische Komponenten enthalten. Die Anzeige-ID `TASK-<n>` ist
+  dieselbe ID in Großschreibung.
 - Backlog legt einen unbekannten Meilenstein, der als `--milestone` übergeben wird,
   ohne Fehler neu an. Prüfe die vergebenen IDs mit
   `backlog milestone list --plain`, bevor du einen Branch benennst.
