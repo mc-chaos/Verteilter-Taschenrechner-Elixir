@@ -185,7 +185,7 @@ elif [ ! -x "$backlog_wrapper" ]; then
   skip "scripts/backlog.sh nicht ausfuehrbar - Pruefung A uebersprungen"
 else
   list_output="$("$backlog_wrapper" task list --plain --status "In Progress" 2> /dev/null || true)"
-  in_progress_ids="$(printf '%s\n' "$list_output" | sed -nE 's/^[[:space:]]+([A-Za-z]+-[0-9]+(\.[0-9]+)?)[[:space:]]+-.*/\1/p')"
+  in_progress_ids="$(printf '%s\n' "$list_output" | sed -nE 's/^[[:space:]]+([A-Za-z]+-[0-9]+(\.[0-9]+)*)[[:space:]]+-.*/\1/p')"
   if [ -z "$in_progress_ids" ]; then
     ok "keine offenen Tasks mit Status 'In Progress'"
   else
@@ -227,7 +227,7 @@ else
     checked=0
     while IFS=$'\t' read -r pr_number branch _title url; do
       [ -n "$branch" ] || continue
-      if [[ "$branch" =~ ^M[0-9]+(\.[0-9]+)?/task-([0-9]+(\.[0-9]+)?)(-|$) ]]; then
+      if [[ "$branch" =~ ^M[0-9]+(\.[0-9]+)?/task-([0-9]+(\.[0-9]+)*)(-|$) ]]; then
         task_id="$(printf '%s-%s' "$task_prefix" "${BASH_REMATCH[2]}" | tr '[:lower:]' '[:upper:]')"
       else
         info "PR #${pr_number}: Branch '${branch}' ohne Task-ID - uebersprungen"
