@@ -98,6 +98,7 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 | [ADR-0009](ADR-0009-keep-synchronous-rpc-result-delivery.md) | Keep the synchronous RPC result delivery | `accepted` |
 | [ADR-0010](ADR-0010-rauthy-integration-for-m11.md) | Rauthy integration for M11 authentication | `accepted` |
 | [ADR-0011](ADR-0011-grpc-replaces-erlang-distribution.md) | gRPC replaces the Erlang distribution for internal service communication | `accepted` |
+| [ADR-0021](ADR-0021-task-92.1.4-evidence-bound-rerun.md) | One-time evidence-bound restart-test rerun | `accepted` |
 
 ## Prozess
 
