@@ -78,12 +78,16 @@ erneut zu wiederholen.
 
 | Hook | Prüfung | Verhalten |
 |------|---------|-----------|
-| `pre-push/010` | Geschützte Branches, Branch-Bindung an Tasks und aktiver Meilenstein | Blockiert `main` und den dynamisch ermittelten Default-Branch; `PROTECTED_BRANCHES` ergänzt weitere Branches, `main` bleibt immer geschützt. Mit vorhandenem `backlog/` muss jeder gepushte, nicht geschützte Branch dem Task-Muster `M<Zahl>(.<Zahl>)?/task-<ID>(.<ID>)?(-<slug>)?` oder `backlog/<JJJJ-MM-TT>` entsprechen; `BRANCH_PATTERN` ersetzt das Muster (POSIX-ERE), `BRANCH_CHECK=off` deaktiviert die Branch-Prüfung. Für `M<n>/task-...` prüft der Hook zusätzlich, ob `M<n>` der aktive Meilenstein ist: genau ein anderer aktiver Meilenstein blockiert, mehr als einer oder eine nicht mögliche Abfrage ergibt nur eine Warnung. Ohne `backlog/`: keine Branch-Prüfung |
+| `pre-push/010` | Geschützte Branches, Branch-Bindung an Tasks und aktiver Meilenstein | Blockiert `main` und den dynamisch ermittelten Default-Branch; `PROTECTED_BRANCHES` ergänzt weitere Branches, `main` bleibt immer geschützt. Mit vorhandenem `backlog/` muss jeder gepushte, nicht geschützte Branch dem Task-Muster `M<Zahl>(.<Zahl>)?/task-<Zahl>(.<Zahl>)*(-<slug>)?` oder `backlog/<JJJJ-MM-TT>` entsprechen; `BRANCH_PATTERN` ersetzt das Muster (POSIX-ERE), `BRANCH_CHECK=off` deaktiviert die Branch-Prüfung. Für `M<n>/task-...` prüft der Hook zusätzlich, ob `M<n>` der aktive Meilenstein ist: genau ein anderer aktiver Meilenstein blockiert, mehr als einer oder eine nicht mögliche Abfrage ergibt nur eine Warnung. Ohne `backlog/`: keine Branch-Prüfung |
 | `pre-push/020` | Push von Tags gegen die Projektversion | Nur bei tatsächlich gepushten `refs/tags/v*`. Versionsquelle wie in [workflow.md](workflow.md#5-semver--und-release-regeln) beschrieben (erste vorhandene Datei aus `pyproject.toml`, `package.json`, `VERSION`); der Tag muss exakt `v` plus Version sein; fehlt die Quelle oder das nötige Werkzeug: Hinweis und Exit 0 |
 | `pre-push/030` | `uv lock --check` | Wird ohne `uv.lock` oder `uv` übersprungen |
 | `pre-push/040` | Tatsächlich gepushte Refs gegen `origin/<default-branch>` | Fehlt der Remote-Default-Branch oder `cz`/`uvx`: Hinweis und Exit 0 |
 | `commit-msg/010` | Conventional-Commit-Format und `Task:`-Trailer | `conventional-pre-commit`, danach `uvx` mit Version `conventional-pre-commit==4.5.0`, danach eingebaute Bash-Regel; Formatverstöße blockieren auch ohne externe Abhängigkeit. Ab vorhandenem `backlog/` verlangt der Hook zusätzlich den `Task:`-Trailer; Ausnahme ist der Backlog-Branch mit `Role: backlog`. Bestehende Commits bleiben unberührt |
 | `post-merge/010`, `post-checkout/010` | `uv sync --frozen` | No-Op ohne `uv.lock` oder `uv` |
+
+The milestone portion allows at most one dotted sublevel; the task ID may
+contain any number of dot-separated numeric components. For example,
+`M13/task-92.1.2-fr014-retry-tests` is valid.
 
 Für den Commit-Nachrichten-Check ist `conventional-pre-commit==4.5.0`
 gepinnt und bei Bedarf anzupassen. `commitizen==4.20.1` ist ebenfalls gepinnt.

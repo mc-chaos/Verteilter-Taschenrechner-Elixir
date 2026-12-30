@@ -146,6 +146,11 @@ Verknüpfung: `Epic → Story → Task → Subtask`. Ein Child erhält die ID se
 direkten Parents über `--parent`. Tasks dürfen auch direkt unter einem Epic
 liegen, wenn keine Story-Ebene erforderlich ist.
 
+Task IDs may contain any number of dot-separated numeric components, for
+example `TASK-92.1.2` (filename `task-92.1.2`); there is no one-sublevel
+limit. The branch uses the complete numeric ID after `task-`. This is separate
+from the milestone identifier, whose format is defined in section 6.
+
 ### Definition of Ready nach Ebene
 
 - **Epic:** Ziel, Scope und messbares Ergebnis sind beschrieben; die Stories
